@@ -236,7 +236,25 @@ export default function CheckoutPage() {
   const [completedOrder, setCompletedOrder] = useState<SaleRecord | null>(null);
   const [wompiCancelledNotice, setWompiCancelledNotice] = useState<string | null>(null);
 
-  // Detectar si el usuario regresó de la pasarela de Wompi sin completar el pago
+  // Detectar si el usuario regresó de la pasarela de Wompi sin completar el pago (por enlace de retorno o botón Atrás del celular)
+  const cancelAbandonedWompiAttempt = React.useCallback((orderId?: string | null, num?: string | null, reason?: string) => {
+    if (!orderId && !num) return;
+    fetch('/api/ecommerce/orders', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        orderId: orderId || undefined,
+        orderNumber: num || undefined,
+        orderStatus: 'CANCELADO',
+        paymentStatus: 'CANCELLED',
+        notes: reason || '[Pago no completado: Usuario regresó de la pasarela de Wompi]',
+        restock: true,
+      }),
+    }).catch((err) => console.error('Error cancelando orden abandonada:', err));
+
+    setWompiCancelledNotice(num ? `Pedido #${num}` : 'Tu intento de pago');
+  }, []);
+
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
     const params = new URLSearchParams(window.location.search);
@@ -245,31 +263,51 @@ export default function CheckoutPage() {
     const orderId = params.get('orderId');
 
     if (isCancelled && (orderId || num)) {
-      fetch('/api/ecommerce/orders', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          orderId: orderId || undefined,
-          orderNumber: num || undefined,
-          orderStatus: 'CANCELADO',
-          paymentStatus: 'CANCELLED',
-          notes: '[Pago no completado: Usuario regresó de la pasarela de Wompi]',
-          restock: true,
-        }),
-      }).catch((err) => console.error('Error cancelando orden abandonada:', err));
-
-      setWompiCancelledNotice(num ? `Pedido #${num}` : 'Tu intento de pago');
+      try {
+        sessionStorage.removeItem('aromaniak_active_wompi_attempt');
+      } catch (_) {}
+      cancelAbandonedWompiAttempt(orderId, num, '[Pago no completado: Usuario regresó de la pasarela de Wompi]');
       window.history.replaceState({}, '', '/checkout');
+      return;
     }
-  }, []);
 
-  // Restablecer el botón si el usuario regresa con el botón de atrás del navegador (bfcache)
+    try {
+      const rawAttempt = sessionStorage.getItem('aromaniak_active_wompi_attempt');
+      if (rawAttempt) {
+        sessionStorage.removeItem('aromaniak_active_wompi_attempt');
+        const parsed = JSON.parse(rawAttempt);
+        if (parsed && (parsed.orderId || parsed.orderNumber) && Date.now() - Number(parsed.ts || 0) < 30 * 60 * 1000) {
+          cancelAbandonedWompiAttempt(
+            parsed.orderId,
+            parsed.orderNumber,
+            '[Pago no completado: Usuario regresó con botón Atrás desde Wompi]'
+          );
+        }
+      }
+    } catch (_) {}
+  }, [cancelAbandonedWompiAttempt]);
+
+  // Restablecer el botón y activar aviso de rescate si el usuario regresa con el botón de atrás del navegador (bfcache)
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
 
     const handleReset = () => {
       setIsSubmitting(false);
       setWompiStatusText(null);
+      try {
+        const rawAttempt = sessionStorage.getItem('aromaniak_active_wompi_attempt');
+        if (rawAttempt) {
+          sessionStorage.removeItem('aromaniak_active_wompi_attempt');
+          const parsed = JSON.parse(rawAttempt);
+          if (parsed && (parsed.orderId || parsed.orderNumber) && Date.now() - Number(parsed.ts || 0) < 30 * 60 * 1000) {
+            cancelAbandonedWompiAttempt(
+              parsed.orderId,
+              parsed.orderNumber,
+              '[Pago no completado: Usuario regresó con botón Atrás desde Wompi]'
+            );
+          }
+        }
+      } catch (_) {}
     };
 
     window.addEventListener('pageshow', handleReset);
@@ -279,7 +317,7 @@ export default function CheckoutPage() {
       window.removeEventListener('pageshow', handleReset);
       window.removeEventListener('focus', handleReset);
     };
-  }, []);
+  }, [cancelAbandonedWompiAttempt]);
 
   // Asegurar que al entrar al checkout la vista inicie arriba
   useIsomorphicLayoutEffect(() => {
@@ -341,7 +379,8 @@ export default function CheckoutPage() {
   const shippingCost = metodoEntrega === 'RETIRO' ? 0 : 2.90;
   const totalConEnvio = Number((subtotal + (cart.length > 0 ? shippingCost : 0)).toFixed(2));
 
-  const validateCheckoutForm = (): boolean => {
+  const validateCheckoutForm = (overrideEntrega?: 'ENVIO' | 'RETIRO'): boolean => {
+    const activeEntrega = overrideEntrega || metodoEntrega;
     const errors: Partial<Record<FieldKey, string>> = {};
     const orderedKeys: FieldKey[] = [];
 
@@ -373,7 +412,7 @@ export default function CheckoutPage() {
       flag('email', 'Revisa el formato de tu correo electrónico.');
     }
 
-    if (metodoEntrega === 'ENVIO') {
+    if (activeEntrega === 'ENVIO') {
       if (!departamento) {
         flag('departamento', 'Selecciona tu departamento de entrega.');
       }
@@ -398,7 +437,7 @@ export default function CheckoutPage() {
       if (!giro.trim()) {
         flag('giro', 'Selecciona tu giro o actividad económica de Hacienda.');
       }
-      if (metodoEntrega === 'RETIRO') {
+      if (activeEntrega === 'RETIRO') {
         if (!departamento) {
           flag('departamento', 'Selecciona tu departamento fiscal.');
         }
@@ -420,9 +459,9 @@ export default function CheckoutPage() {
 
       if (typeof document !== 'undefined') {
         const targetId =
-          firstKey === 'departamento' && metodoEntrega === 'RETIRO'
+          firstKey === 'departamento' && activeEntrega === 'RETIRO'
             ? 'checkout-departamento-fiscal'
-            : firstKey === 'municipio' && metodoEntrega === 'RETIRO'
+            : firstKey === 'municipio' && activeEntrega === 'RETIRO'
             ? 'checkout-municipio-fiscal'
             : FIELD_DOM_IDS[firstKey];
 
@@ -442,11 +481,21 @@ export default function CheckoutPage() {
     return true;
   };
 
-  const handleSubmitOrder = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const executeCheckoutSubmit = async (
+    overridePayment?: 'CARD' | 'TRANSFER' | 'CASH',
+    overrideEntrega?: 'ENVIO' | 'RETIRO'
+  ) => {
+    const activePayment = overridePayment || metodoPago;
+    const activeEntrega = overrideEntrega || metodoEntrega;
+    const activeShippingCost = activeEntrega === 'RETIRO' ? 0 : 2.90;
+    const activeTotalConEnvio = Number((subtotal + (cart.length > 0 ? activeShippingCost : 0)).toFixed(2));
+
+    if (overridePayment) setMetodoPago(overridePayment);
+    if (overrideEntrega) setMetodoEntrega(overrideEntrega);
+
     setSubmitErrorBanner(null);
 
-    if (!validateCheckoutForm()) {
+    if (!validateCheckoutForm(activeEntrega)) {
       return;
     }
 
@@ -458,7 +507,7 @@ export default function CheckoutPage() {
     setIsSubmitting(true);
     let countdownTimer: NodeJS.Timeout | null = null;
 
-    if (metodoPago === 'CARD') {
+    if (activePayment === 'CARD') {
       setWompiStatusText('Redirigiendo a Wompi, por favor espere (5s)...');
       let elapsedMs = 0;
       countdownTimer = setInterval(() => {
@@ -498,11 +547,11 @@ export default function CheckoutPage() {
       const saleId = `sale-${Date.now()}`;
       const now = new Date().toISOString();
       const resolvedDepto =
-        metodoEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador' : departamento;
+        activeEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador' : departamento;
       const resolvedMuni =
-        metodoEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador' : municipio;
+        activeEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador' : municipio;
       const direccionFinal =
-        metodoEntrega === 'RETIRO'
+        activeEntrega === 'RETIRO'
           ? 'Retiro en Local San Salvador (Centro Comercial El Rosal, Calle El Progreso) - Aromaniak'
           : `${direccion}, ${municipio}, ${departamento}`;
       const effectiveClientName =
@@ -514,15 +563,15 @@ export default function CheckoutPage() {
         saleNumber: orderNumber,
         orderNumber,
         createdAt: now,
-        total: totalConEnvio,
+        total: activeTotalConEnvio,
         subtotal: subtotal,
         ivaTotal: Number((subtotal - subtotal / 1.13).toFixed(2)),
-        paymentMethod: metodoPago,
+        paymentMethod: activePayment,
         tipoComprobante,
         channel: 'ONLINE',
-        shippingCost,
+        shippingCost: activeShippingCost,
         deliveryNotes:
-          metodoEntrega === 'RETIRO'
+          activeEntrega === 'RETIRO'
             ? 'Retiro en Sucursal / Centro Comercial El Rosal, Calle El Progreso, San Salvador'
             : `Envío a domicilio - Departamento: ${departamento}, Municipio: ${municipio}. Ref: ${referencia || 'Sin referencias específicas'}`,
         status: 'PENDING_PREPARATION',
@@ -626,11 +675,11 @@ export default function CheckoutPage() {
           municipality: resolvedMuni,
           shippingAddress: direccionFinal,
           fiscalAddress: effectiveFiscalAddress,
-          deliveryReference: metodoEntrega === 'RETIRO' ? 'Retiro en Sucursal' : referencia || 'N/A',
+          deliveryReference: activeEntrega === 'RETIRO' ? 'Retiro en Sucursal' : referencia || 'N/A',
           subtotal,
-          shippingCost,
-          total: totalConEnvio,
-          paymentMethod: metodoPago,
+          shippingCost: activeShippingCost,
+          total: activeTotalConEnvio,
+          paymentMethod: activePayment,
           items: cart.map((it) => {
             const origPrice = it.originalUnitPrice ?? it.unitPrice;
             const finalPrice = it.unitPrice;
@@ -649,7 +698,7 @@ export default function CheckoutPage() {
             };
           }),
           notes: `Entrega: ${
-            metodoEntrega === 'RETIRO' ? 'Retiro en Local San Salvador' : 'Envío a Domicilio'
+            activeEntrega === 'RETIRO' ? 'Retiro en Local San Salvador' : 'Envío a Domicilio'
           } - Doc: ${tipoComprobante}`,
           numDoc: numDoc || null,
           nrc: nrc || null,
@@ -679,7 +728,7 @@ export default function CheckoutPage() {
         throw new Error(orderData?.error || 'No fue posible confirmar el pedido');
       }
 
-      const finalOrderTotal = Number(orderData.order?.total ?? totalConEnvio);
+      const finalOrderTotal = Number(orderData.order?.total ?? activeTotalConEnvio);
       const finalOrderSubtotal = Number(orderData.order?.subtotal ?? subtotal);
       newOrder.total = finalOrderTotal;
       newOrder.subtotal = finalOrderSubtotal;
@@ -706,7 +755,7 @@ export default function CheckoutPage() {
         municipality: municipio || prevGuest.municipality,
         address: effectiveFiscalAddress,
         reference: referencia || undefined,
-        metodoEntrega,
+        metodoEntrega: activeEntrega,
         documentType: tipoComprobante === '03' ? 'NIT' : 'DUI',
         documentNum: numDoc || undefined,
         tipoComprobante,
@@ -722,7 +771,7 @@ export default function CheckoutPage() {
         price: it.unitPrice,
       }));
 
-      trackMetaAddPaymentInfo(cart, finalOrderTotal, metodoPago);
+      trackMetaAddPaymentInfo(cart, finalOrderTotal, activePayment);
 
       try {
         sessionStorage.setItem(
@@ -740,8 +789,8 @@ export default function CheckoutPage() {
         createdAt: now,
         total: finalOrderTotal,
         subtotal: finalOrderSubtotal,
-        shippingCost: shippingCost,
-        paymentMethod: metodoPago,
+        shippingCost: activeShippingCost,
+        paymentMethod: activePayment,
         paymentStatus: 'PENDING',
         orderStatus: 'NUEVO',
         customerName: nombre,
@@ -761,7 +810,7 @@ export default function CheckoutPage() {
         })),
       });
 
-      if (metodoPago === 'CARD') {
+      if (activePayment === 'CARD') {
         const wompiRes = await fetch('/api/wompi/create-checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -799,6 +848,17 @@ export default function CheckoutPage() {
         if (countdownTimer) clearInterval(countdownTimer);
         setWompiStatusText('Redirigiendo...');
 
+        try {
+          sessionStorage.setItem(
+            'aromaniak_active_wompi_attempt',
+            JSON.stringify({
+              orderId: orderData.order?.id || '',
+              orderNumber: finalOrderNumber,
+              ts: Date.now(),
+            })
+          );
+        } catch (_) {}
+
         window.location.href = wompiData.urlEnlace;
 
         setTimeout(() => {
@@ -808,9 +868,14 @@ export default function CheckoutPage() {
         return;
       }
 
+      try {
+        sessionStorage.removeItem('aromaniak_active_wompi_attempt');
+      } catch (_) {}
+      setWompiCancelledNotice(null);
+
       trackMetaPurchase({
         orderNumber: finalOrderNumber,
-        totalValue: totalConEnvio,
+        totalValue: activeTotalConEnvio,
         items: metaItems,
       });
 
@@ -845,6 +910,20 @@ export default function CheckoutPage() {
         );
       }
       scrollCheckoutToTop();
+    }
+  };
+
+  const handleSubmitOrder = async (e: React.FormEvent) => {
+    e.preventDefault();
+    await executeCheckoutSubmit();
+  };
+
+  const handleOneClickRescueOrder = async (mode: 'TRANSFER' | 'CASH_PICKUP') => {
+    if (isSubmitting) return;
+    if (mode === 'TRANSFER') {
+      await executeCheckoutSubmit('TRANSFER', metodoEntrega);
+    } else {
+      await executeCheckoutSubmit('CASH', 'RETIRO');
     }
   };
 
@@ -1174,26 +1253,51 @@ export default function CheckoutPage() {
         </div>
       </header>
 
-      {/* Aviso si el usuario regresó de Wompi sin completar pago */}
+      {/* Aviso si el usuario regresó de Wompi sin completar pago + Rescate en 1 clic */}
       {wompiCancelledNotice && (
-        <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl flex items-start justify-between gap-3">
-          <div className="flex items-start gap-3">
-            <AlertCircle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
-            <div className="space-y-0.5 text-xs">
-              <p className="font-bold text-amber-950">Pago no completado en Wompi</p>
-              <p className="text-amber-950 leading-relaxed">
-                No se realizó ningún cargo a tu tarjeta y la orden anterior ({wompiCancelledNotice}) fue anulada. Tus productos siguen intactos en el carrito.
-              </p>
+        <div className="p-4 sm:p-5 bg-amber-50 border-2 border-amber-300 rounded-2xl space-y-3.5 shadow-xs">
+          <div className="flex items-start justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <AlertCircle className="w-5 h-5 text-amber-700 shrink-0 mt-0.5" />
+              <div className="space-y-1 text-xs sm:text-sm">
+                <p className="font-extrabold text-amber-950">
+                  ¿Tu banco o Wompi rechazó la tarjeta? Tus productos y datos siguen listos
+                </p>
+                <p className="text-amber-900 leading-relaxed text-xs">
+                  No se realizó ningún cargo a tu tarjeta ({wompiCancelledNotice} fue anulada). Puedes confirmar este mismo pedido ahora mismo con <strong className="font-bold text-amber-950">1 solo clic</strong> sin volver a llenar tus datos:
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={() => setWompiCancelledNotice(null)}
+              className="text-amber-800 hover:text-amber-950 p-1 rounded text-xs font-bold cursor-pointer shrink-0"
+              aria-label="Cerrar aviso"
+            >
+              ✕
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={() => setWompiCancelledNotice(null)}
-            className="text-amber-800 hover:text-amber-950 p-1 rounded text-xs font-bold cursor-pointer shrink-0"
-            aria-label="Cerrar aviso"
-          >
-            ✕
-          </button>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleOneClickRescueOrder('TRANSFER')}
+              className="w-full py-2.5 px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+            >
+              <Building className="w-4 h-4 shrink-0" />
+              <span>Cambiar a Transferencia Bancaria (1 clic)</span>
+            </button>
+            <button
+              type="button"
+              disabled={isSubmitting}
+              onClick={() => handleOneClickRescueOrder('CASH_PICKUP')}
+              className="w-full py-2.5 px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-xs transition-colors cursor-pointer"
+            >
+              <Store className="w-4 h-4 shrink-0" />
+              <span>Pagar al Retirar en Sucursal (1 clic)</span>
+            </button>
+          </div>
         </div>
       )}
 

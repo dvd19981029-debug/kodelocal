@@ -148,7 +148,7 @@ export async function createWompiPaymentLink(params: CreatePaymentLinkParams): P
       permitirPagoConPuntoAgricola: true,
       permitirPagoEnCuotasAgricola: false,
       permitirPagoEnBitcoin: false,
-      permitePagoQuickPay: true,
+      permitePagoQuickPay: false,
     },
     infoProducto: {
       descripcionProducto: params.productDescription || `Perfumes y fragancias finas Aromaniak SV - Pedido #${params.orderNumber}`,
