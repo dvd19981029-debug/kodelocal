@@ -346,7 +346,7 @@ export function buildMetaCatalogRows(
         ? `Caja de Regalo Edición Fiestas para Perfume 100ml (Unidad) | Aromaniak`
         : `${insumoName} - Empaque e Insumo de Perfumería | Aromaniak`;
       const desc = isFestiveBox
-        ? `Caja de presentación Edición Fiestas en cartulina blanca mate con diseño fino en tinta violeta (frascos de perfume, destellos y esferas) y recuadro frontal limpio para colocar el sticker de tu marca o escribir una dedicatoria de regalo. Diseñada a la medida para frascos de perfume de 100ml. Precio por unidad: $${livePrice.toFixed(2)} USD. Disponible en tienda C.C. El Rosal, San Salvador y envíos a todo El Salvador por $2.90.`
+        ? `Caja de presentación Edición Fiestas en cartulina blanca mate con diseño fino en tinta violeta (frascos de perfume, destellos y esferas) y recuadro frontal limpio para colocar el sticker de tu marca o escribir una dedicatoria de regalo. Medidas: 10 cm de ancho × 14 cm de alto × 5.5 cm de profundidad (caben todos nuestros modelos de botes de 100 ml dentro). Precio por unidad: $${livePrice.toFixed(2)} USD. Disponible en tienda C.C. El Rosal, San Salvador y envíos a todo El Salvador por $2.90.`
         : `${p.description || insumoName} Empaque e insumo de perfumería fina ideal para presentar o enviar tus perfumes de 100ml con esencias puras Aromaniak. Precio: $${livePrice.toFixed(2)} USD. Disponible en tienda física C.C. El Rosal, San Salvador y envíos a todo El Salvador por $2.90.`;
 
       rows.push({

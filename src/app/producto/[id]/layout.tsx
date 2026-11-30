@@ -125,7 +125,7 @@ export async function generateMetadata({
     : isGalaxolide
     ? `Galaxolide 50% DEP (MP-99, CAS 1222-05-5) en gotero de 20 ml: fijador de perfumería almizclado (musk dulce floral) y potenciador de estela para perfumería fina en El Salvador. Norma IFRA sin alérgenos. Entregas a domicilio o retiro en local.`
     : isFestiveBox
-    ? `Caja de Regalo Edición Fiestas en cartulina blanca mate con ilustraciones en tinta violeta y recuadro frontal limpio para personalizar con tu sticker o escribir una dedicatoria. Diseñada para frascos de perfume de 100ml en El Salvador ($0.60 c/u). Entregas a domicilio o retiro en C.C. El Rosal.`
+    ? `Caja de Regalo Edición Fiestas (10 cm ancho × 14 cm alto × 5.5 cm profundidad) en cartulina blanca mate con ilustraciones en tinta violeta y recuadro frontal para sticker o dedicatoria. Caben todos los modelos de botes de 100 ml dentro ($0.60 c/u). Entregas a domicilio en El Salvador o retiro en C.C. El Rosal.`
     : isGiftBox
     ? `${displayName} para frasco de perfume de 100ml en El Salvador. Ideal para presentación, envíos y emprendedores de perfumería. Entregas a domicilio a todo El Salvador o retiro en local.`
     : `${displayName} - Insumos y fijadores para elaboración de perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`;
@@ -254,7 +254,7 @@ export default async function ProductLayout({
       : isGalaxolide
       ? `Galaxolide 50% DEP (MP-99, CAS 1222-05-5) en gotero de 20 ml: fijador de perfumería almizclado (musk dulce floral) y potenciador de estela para perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
       : isFestiveBox
-      ? `Caja de Regalo Edición Fiestas en cartulina blanca mate con diseño fino en tinta violeta y recuadro frontal para etiqueta de tu marca o dedicatoria. Ideal para frascos de perfume de 100ml en El Salvador ($0.60 c/u). Entregas a domicilio a todo El Salvador o retiro en local.`
+      ? `Caja de Regalo Edición Fiestas (10 cm ancho × 14 cm alto × 5.5 cm profundidad) en cartulina blanca mate con diseño fino en tinta violeta y recuadro frontal para etiqueta o dedicatoria. Caben todos nuestros modelos de botes de 100 ml dentro ($0.60 c/u). Entregas a domicilio a todo El Salvador o retiro en local.`
       : isGiftBox
       ? `${displayName} para frasco de perfume de 100ml en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
       : `Esencia concentrada ${displayName} para elaboración de perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`,

@@ -2314,15 +2314,19 @@ export default function ProductDetailPage() {
                   </div>
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
-                      <span className="text-[10px] font-black uppercase text-slate-400">Material</span>
+                      <span className="text-[10px] font-black uppercase text-slate-400">
+                        {product.id.includes('fiestas') ? 'Medidas Exactas' : 'Material'}
+                      </span>
                       <strong className="text-xs sm:text-sm font-bold text-slate-800">
-                        {product.id.includes('fiestas') ? 'Cartulina Blanca Mate' : 'Cartón Kraft'}
+                        {product.id.includes('fiestas') ? '10 × 14 × 5.5 cm' : 'Cartón Kraft'}
                       </strong>
                     </div>
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
-                      <span className="text-[10px] font-black uppercase text-slate-400">Diseño</span>
+                      <span className="text-[10px] font-black uppercase text-slate-400">
+                        {product.id.includes('fiestas') ? 'Compatibilidad' : 'Diseño'}
+                      </span>
                       <strong className="text-xs sm:text-sm font-bold text-slate-800">
-                        {product.id.includes('fiestas') ? 'Edición Fiestas (Violeta)' : 'Liso sin marca'}
+                        {product.id.includes('fiestas') ? 'Todos los botes 100 ml' : 'Liso sin marca'}
                       </strong>
                     </div>
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
@@ -2332,6 +2336,14 @@ export default function ProductDetailPage() {
                       </strong>
                     </div>
                   </div>
+                  {product.id.includes('fiestas') && (
+                    <div className="p-3 rounded-2xl bg-indigo-50/70 border border-indigo-200/80 text-xs font-bold text-indigo-950 flex items-center gap-2">
+                      <Check className="w-4 h-4 text-indigo-600 shrink-0" />
+                      <span>
+                        Nota: Por sus medidas (10 cm ancho × 14 cm alto × 5.5 cm profundidad), caben todos nuestros diseños de botes de 100 ml dentro.
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
@@ -2459,13 +2471,17 @@ export default function ProductDetailPage() {
           ) : (
             <div className="grid grid-cols-3 gap-2 pt-1 text-center">
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
-                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Capacidad</span>
-                <span className="text-xs font-bold text-slate-800">Frasco 100 ml</span>
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Compatibilidad</span>
+                <span className="text-xs font-bold text-slate-800">
+                  {product.id.includes('fiestas') ? 'Todos los botes 100 ml' : 'Frasco 100 ml'}
+                </span>
               </div>
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
-                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Material</span>
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">
+                  {product.id.includes('fiestas') ? 'Medidas' : 'Material'}
+                </span>
                 <span className="text-xs font-bold text-slate-800">
-                  {product.id.includes('fiestas') ? 'Cartulina Blanca' : 'Cartón Kraft'}
+                  {product.id.includes('fiestas') ? '10 × 14 × 5.5 cm' : 'Cartón Kraft'}
                 </span>
               </div>
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
