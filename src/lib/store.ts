@@ -1930,6 +1930,26 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     "stockHalf": 0
   },
   {
+    "id": "caja-regalo-edicion-fiestas",
+    "sku": "EMP-CAJ-FIE",
+    "barcode": "741999000EMP-CAJ-FIE",
+    "name": "Caja de presentación Edición Fiestas para frasco de 100ml con recuadro frontal para etiqueta o dedicatoria",
+    "officialName": "Caja de Regalo Edición Fiestas",
+    "brand": "",
+    "gender": "Unisex",
+    "category": "Insumos y Materia Prima",
+    "unit": "Unidad",
+    "price": 0.6,
+    "cost": 0.21,
+    "stock": 1160,
+    "minStock": 50,
+    "imageUrl": "/images/insumos/caja_edicion_fiestas.jpg",
+    "description": "Caja de presentación Edición Fiestas en cartulina blanca mate con ilustraciones finas en tinta violeta (frascos de perfume, destellos y esferas) y recuadro frontal limpio ideal para colocar el sticker de tu marca o escribir una dedicatoria de regalo.",
+    "isAvailableOnline": true,
+    "puesto": "C2",
+    "stockHalf": 0
+  },
+  {
     "id": "caja-carton-generica",
     "sku": "EMP-CAJ-GEN",
     "barcode": "741999000EMP-CAJ-GEN",

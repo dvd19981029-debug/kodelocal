@@ -2315,15 +2315,21 @@ export default function ProductDetailPage() {
                   <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
                       <span className="text-[10px] font-black uppercase text-slate-400">Material</span>
-                      <strong className="text-xs sm:text-sm font-bold text-slate-800">Cartón Kraft</strong>
+                      <strong className="text-xs sm:text-sm font-bold text-slate-800">
+                        {product.id.includes('fiestas') ? 'Cartulina Blanca Mate' : 'Cartón Kraft'}
+                      </strong>
                     </div>
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
                       <span className="text-[10px] font-black uppercase text-slate-400">Diseño</span>
-                      <strong className="text-xs sm:text-sm font-bold text-slate-800">Liso sin marca</strong>
+                      <strong className="text-xs sm:text-sm font-bold text-slate-800">
+                        {product.id.includes('fiestas') ? 'Edición Fiestas (Violeta)' : 'Liso sin marca'}
+                      </strong>
                     </div>
                     <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
                       <span className="text-[10px] font-black uppercase text-slate-400">Personalización</span>
-                      <strong className="text-xs sm:text-sm font-bold text-indigo-700">Lista para tu logo</strong>
+                      <strong className="text-xs sm:text-sm font-bold text-indigo-700">
+                        {product.id.includes('fiestas') ? 'Marco para sticker / regalo' : 'Lista para tu logo'}
+                      </strong>
                     </div>
                   </div>
                 </div>
@@ -2458,11 +2464,15 @@ export default function ProductDetailPage() {
               </div>
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
                 <span className="text-[9.5px] font-black uppercase text-slate-400 block">Material</span>
-                <span className="text-xs font-bold text-slate-800">Cartón Kraft</span>
+                <span className="text-xs font-bold text-slate-800">
+                  {product.id.includes('fiestas') ? 'Cartulina Blanca' : 'Cartón Kraft'}
+                </span>
               </div>
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
                 <span className="text-[9.5px] font-black uppercase text-slate-400 block">Uso</span>
-                <span className="text-xs font-bold text-indigo-700">Envíos / Tu Marca</span>
+                <span className="text-xs font-bold text-indigo-700">
+                  {product.id.includes('fiestas') ? 'Regalo / Tu Marca' : 'Envíos / Tu Marca'}
+                </span>
               </div>
             </div>
           )}

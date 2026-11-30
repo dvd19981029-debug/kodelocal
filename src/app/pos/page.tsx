@@ -953,7 +953,7 @@ export default function PosPage() {
         selectedCategory === 'Todos' ||
         product.category === selectedCategory ||
         ((selectedCategory === 'Empaque' || selectedCategory === 'Insumos y Materia Prima') &&
-          product.id === 'caja-carton-generica');
+          (product.id === 'caja-carton-generica' || product.id === 'caja-regalo-edicion-fiestas'));
       const matchesGender = 
         selectedGender === 'Todos' || 
         (product.gender && product.gender.toLowerCase() === selectedGender.toLowerCase());

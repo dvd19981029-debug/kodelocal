@@ -110,7 +110,14 @@ export default function CartDrawer() {
       ) {
         hasFijador = true;
       }
-      if (pid.includes('caja-carton') || pname.includes('caja de cartón') || poff.includes('caja minimalista')) {
+      if (
+        pid.includes('caja-carton') ||
+        pid.includes('caja-regalo') ||
+        pname.includes('caja de cartón') ||
+        pname.includes('caja de presentación') ||
+        poff.includes('caja minimalista') ||
+        poff.includes('caja de regalo')
+      ) {
         hasCaja = true;
       }
     }
@@ -147,7 +154,7 @@ export default function CartDrawer() {
     });
     const cajaItems = findSupply((p) =>
       `${p.id} ${p.name} ${p.officialName || ''}`.toLowerCase().includes('caja')
-    );
+    ).sort((a, b) => (a.id === 'caja-regalo-edicion-fiestas' ? -1 : b.id === 'caja-regalo-edicion-fiestas' ? 1 : 0));
 
     const ordered: Array<{ product: ProductItem; tag: string }> = [];
     const seen = new Set<string>();
