@@ -647,27 +647,13 @@ function buildSectionPagePlan<T extends { genderLabel: string; sectionLabel?: st
 ): Array<CatalogPagePlanItem<T>> {
   if (items.length === 0) return [];
 
-  const groupedBySection = new Map<string, T[]>();
-  for (const item of items) {
-    const key = item.sectionLabel || item.genderLabel;
-    const existing = groupedBySection.get(key);
-    if (existing) {
-      existing.push(item);
-    } else {
-      groupedBySection.set(key, [item]);
-    }
-  }
-
   const pages: Array<CatalogPagePlanItem<T>> = [];
-  for (const [genderLabel, genderItems] of groupedBySection.entries()) {
-    pages.push({ type: 'GENDER_DIVIDER', genderLabel });
-    for (let i = 0; i < genderItems.length; i += itemsPerPage) {
-      pages.push({
-        type: 'GRID',
-        sectionMode,
-        items: genderItems.slice(i, i + itemsPerPage),
-      });
-    }
+  for (let i = 0; i < items.length; i += itemsPerPage) {
+    pages.push({
+      type: 'GRID',
+      sectionMode,
+      items: items.slice(i, i + itemsPerPage),
+    });
   }
 
   return pages;
