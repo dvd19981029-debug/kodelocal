@@ -228,6 +228,8 @@ export default async function ProductLayout({
   const isBottle = product && !isSticker ? (product.category?.toLowerCase().includes('bote') || product.name.toLowerCase().includes('bote')) : false;
   const isDipropilenglicol = product ? (product.id.includes('dipropilenglicol') || product.name.toLowerCase().includes('dipropilenglicol')) : false;
   const isGalaxolide = product ? (product.id.includes('galaxolide') || product.name.toLowerCase().includes('galaxolide')) : false;
+  const isGiftBox = product ? (product.id.includes('caja-') || product.name.toLowerCase().includes('caja')) : false;
+  const isFestiveBox = product?.id === 'caja-regalo-edicion-fiestas';
   const isFixativeOrSolvent = isDipropilenglicol || isGalaxolide;
 
   const jsonLd = product ? {
@@ -251,8 +253,12 @@ export default async function ProductLayout({
       ? `MP-191 Dipropilenglicol (DPG, CAS 25265-71-8) en gotero de 20 ml: fijador de perfumería, solvente, cosolvente y humectante 100% inodoro para aumentar la fijación y duración de perfumes en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
       : isGalaxolide
       ? `Galaxolide 50% DEP (MP-99, CAS 1222-05-5) en gotero de 20 ml: fijador de perfumería almizclado (musk dulce floral) y potenciador de estela para perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
+      : isFestiveBox
+      ? `Caja de Regalo Edición Fiestas en cartulina blanca mate con diseño fino en tinta violeta y recuadro frontal para etiqueta de tu marca o dedicatoria. Ideal para frascos de perfume de 100ml en El Salvador ($0.60 c/u). Entregas a domicilio a todo El Salvador o retiro en local.`
+      : isGiftBox
+      ? `${displayName} para frasco de perfume de 100ml en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
       : `Esencia concentrada ${displayName} para elaboración de perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`,
-    image: (isSticker || isFixativeOrSolvent) && product.imageUrl
+    image: (isSticker || isFixativeOrSolvent || isGiftBox) && product.imageUrl
       ? `https://aromaniaksv.com${product.imageUrl}`
       : `https://aromaniaksv.com/images/meta/${encodeURIComponent(product.id)}.jpg?v=5`,
     brand: {
