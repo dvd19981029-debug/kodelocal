@@ -112,7 +112,7 @@ export function buildMetaCatalogRows(
   const kitPlusPrice = Number(options?.kitPlusPrice || 14.0);
   const rows: MetaCatalogRow[] = [];
 
-  // Filtrar estrictamente: solo Esencias para Perfume y Botes (excluir stickers, alcohol, empaques e insumos)
+  // Filtrar estrictamente: Esencias para Perfume, Botes y Cajas de presentación/regalo (excluir stickers, alcohol y logística)
   const catalogProducts = products.filter((p) => {
     const idStr = String(p.id || '').toLowerCase();
     if (
@@ -129,7 +129,8 @@ export function buildMetaCatalogRows(
       p.category === 'Botes' ||
       p.category === 'Botes & Envases' ||
       idStr.startsWith('bote-');
-    return isEssence || isBottle;
+    const isGiftBox = idStr.includes('caja-');
+    return isEssence || isBottle || isGiftBox;
   });
 
   // Ordenar: Esencias primero (por SKU numérico), luego Botes, luego Insumos
@@ -339,9 +340,14 @@ export function buildMetaCatalogRows(
       });
     } else {
       const insumoName = (p.officialName || p.name).trim();
-      const livePrice = Number(p.price || 1.0);
-      const title = `${insumoName} - Insumo de Perfumería Fina | Aromaniak`;
-      const desc = `${p.description || insumoName} Insumo de grado perfumería fina ideal para formular perfumes de alta fijación y larga duración con esencias puras Aromaniak. Precio: $${livePrice.toFixed(2)} USD. Disponible en tienda física C.C. El Rosal, San Salvador y envíos a todo El Salvador por $2.90.`;
+      const livePrice = Number(p.price || 0.6);
+      const isFestiveBox = p.id === 'caja-regalo-edicion-fiestas';
+      const title = isFestiveBox
+        ? `Caja de Regalo Edición Fiestas para Perfume 100ml (Unidad) | Aromaniak`
+        : `${insumoName} - Empaque e Insumo de Perfumería | Aromaniak`;
+      const desc = isFestiveBox
+        ? `Caja de presentación Edición Fiestas en cartulina blanca mate con diseño fino en tinta violeta (frascos de perfume, destellos y esferas) y recuadro frontal limpio para colocar el sticker de tu marca o escribir una dedicatoria de regalo. Diseñada a la medida para frascos de perfume de 100ml. Precio por unidad: $${livePrice.toFixed(2)} USD. Disponible en tienda C.C. El Rosal, San Salvador y envíos a todo El Salvador por $2.90.`
+        : `${p.description || insumoName} Empaque e insumo de perfumería fina ideal para presentar o enviar tus perfumes de 100ml con esencias puras Aromaniak. Precio: $${livePrice.toFixed(2)} USD. Disponible en tienda física C.C. El Rosal, San Salvador y envíos a todo El Salvador por $2.90.`;
 
       rows.push({
         id: p.id,
@@ -356,14 +362,15 @@ export function buildMetaCatalogRows(
         link: productUrl,
         image_link: imageLink,
         brand: 'Aromaniak',
-        google_product_category: 'Health & Beauty > Personal Care > Cosmetics > Perfume & Cologne',
+        google_product_category:
+          'Health & Beauty > Personal Care > Cosmetics > Cosmetic & Toiletry Bags & Cases',
         fb_product_category: 'health & beauty > beauty > fragrance',
         gender: 'unisex',
         age_group: 'adult',
-        custom_label_0: 'Insumos de Perfumería',
+        custom_label_0: isFestiveBox ? 'Cajas de Regalo Edición Fiestas' : 'Empaques e Insumos',
         custom_label_1: 'Envases e Insumos',
         custom_label_2: stockLabel,
-        custom_label_3: 'Insumos y Fijadores',
+        custom_label_3: isFestiveBox ? 'Edición Fiestas 100ml' : 'Empaque 100ml',
         custom_label_4: 'Best Seller',
       });
     }

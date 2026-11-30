@@ -92,6 +92,8 @@ export async function generateMetadata({
   const isEssence = product.category === 'Esencias para Perfume';
   const isDipropilenglicol = product.id.includes('dipropilenglicol') || product.name.toLowerCase().includes('dipropilenglicol');
   const isGalaxolide = product.id.includes('galaxolide') || product.name.toLowerCase().includes('galaxolide');
+  const isGiftBox = product.id.includes('caja-') || product.name.toLowerCase().includes('caja');
+  const isFestiveBox = product.id === 'caja-regalo-edicion-fiestas';
   const isFixativeOrSolvent = isDipropilenglicol || isGalaxolide;
 
   const title = isSticker
@@ -104,6 +106,10 @@ export async function generateMetadata({
     ? `Fijador / Humectante (20 ml) - MP-191 Dipropilenglicol (DPG)`
     : isGalaxolide
     ? `Fijador Almizclado (20 ml) - Galaxolide 50% DEP`
+    : isFestiveBox
+    ? `Caja de Regalo Edición Fiestas para Perfume 100ml - Empaque de Presentación`
+    : isGiftBox
+    ? `${displayName} para Frasco de Perfume 100ml - Empaque y Envíos`
     : `${displayName} - Insumos y Fijadores para Perfumería`;
 
   const fullSocialTitle = `${title} | Aromaniak SV`;
@@ -118,6 +124,10 @@ export async function generateMetadata({
     ? `MP-191 Dipropilenglicol (DPG, CAS 25265-71-8) en gotero de 20 ml: fijador de perfumería, solvente, cosolvente y humectante 100% inodoro para aumentar la fijación y duración de perfumes en El Salvador. Entregas a domicilio o retiro en local.`
     : isGalaxolide
     ? `Galaxolide 50% DEP (MP-99, CAS 1222-05-5) en gotero de 20 ml: fijador de perfumería almizclado (musk dulce floral) y potenciador de estela para perfumería fina en El Salvador. Norma IFRA sin alérgenos. Entregas a domicilio o retiro en local.`
+    : isFestiveBox
+    ? `Caja de Regalo Edición Fiestas en cartulina blanca mate con ilustraciones en tinta violeta y recuadro frontal limpio para personalizar con tu sticker o escribir una dedicatoria. Diseñada para frascos de perfume de 100ml en El Salvador ($0.60 c/u). Entregas a domicilio o retiro en C.C. El Rosal.`
+    : isGiftBox
+    ? `${displayName} para frasco de perfume de 100ml en El Salvador. Ideal para presentación, envíos y emprendedores de perfumería. Entregas a domicilio a todo El Salvador o retiro en local.`
     : `${displayName} - Insumos y fijadores para elaboración de perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`;
 
   const keywords = isDipropilenglicol
@@ -146,10 +156,20 @@ export async function generateMetadata({
         'mp-99 galaxolide',
         'insumos de perfumeria el salvador',
       ]
+    : isGiftBox
+    ? [
+        'caja de regalo para perfume el salvador',
+        'cajas para perfumes 100ml el salvador',
+        'caja edicion fiestas perfume',
+        'empaques para perfumes el salvador',
+        'cajas personalizadas para perfumeria',
+        'cajas de presentacion para perfumes',
+        'insumos de perfumeria el salvador',
+      ]
     : undefined;
 
   const canonical = `https://aromaniaksv.com${getProductUrl(product)}`;
-  const imageUrl = (isSticker || isFixativeOrSolvent) && product.imageUrl
+  const imageUrl = (isSticker || isFixativeOrSolvent || isGiftBox) && product.imageUrl
     ? `https://aromaniaksv.com${product.imageUrl}`
     : `https://aromaniaksv.com/images/meta/${encodeURIComponent(product.id)}.jpg?v=5`;
 
