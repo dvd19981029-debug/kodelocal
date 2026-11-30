@@ -41,6 +41,35 @@ export function getCurrentCatalogMonthYear(date: Date = new Date()): {
   };
 }
 
+const ARAB_PERFUME_HOUSES = new Set([
+  'afnan',
+  'al haramain',
+  'armaf',
+  'bharara',
+  'lattafa',
+  'rasasi',
+  'maison alhambra',
+  'swiss arabian',
+  'ajmal',
+  'khadlaj',
+  'zimaya',
+  'orientica',
+  'paris corner',
+  'fragrance world',
+  'french avenue',
+  'ard al zaafaran',
+]);
+
+export function isArabEssenceBrand(brand?: string | null): boolean {
+  const clean = String(brand || '').trim().toLowerCase();
+  if (!clean) return false;
+  if (ARAB_PERFUME_HOUSES.has(clean)) return true;
+  for (const h of ARAB_PERFUME_HOUSES) {
+    if (clean.includes(h)) return true;
+  }
+  return false;
+}
+
 export function getEssenceGenderOrderRank(gender?: string | null): number {
   const g = String(gender || '').trim().toLowerCase();
   if (g.includes('caballero') || g.includes('hombre') || g === 'h') return 0; // 1. Hombre
@@ -53,6 +82,21 @@ export function getEssenceGenderDisplayLabel(gender?: string | null): 'Hombre' |
   if (rank === 0) return 'Hombre';
   if (rank === 1) return 'Mujer';
   return 'Unisex';
+}
+
+export type CatalogSectionLabel = 'Árabes' | 'Hombre' | 'Mujer' | 'Unisex';
+
+export function getEssenceSectionRankAndLabel(
+  brand?: string | null,
+  gender?: string | null
+): { sectionRank: number; sectionLabel: CatalogSectionLabel } {
+  if (isArabEssenceBrand(brand)) {
+    return { sectionRank: 0, sectionLabel: 'Árabes' };
+  }
+  const genderLabel = getEssenceGenderDisplayLabel(gender);
+  if (genderLabel === 'Hombre') return { sectionRank: 1, sectionLabel: 'Hombre' };
+  if (genderLabel === 'Mujer') return { sectionRank: 2, sectionLabel: 'Mujer' };
+  return { sectionRank: 3, sectionLabel: 'Unisex' };
 }
 
 // Lookup inverso por SKU para encontrar el nombre contratipo oficial limpio
@@ -77,6 +121,8 @@ export interface CatalogEssenceItem {
   brand: string;
   genderRank: number;
   genderLabel: 'Hombre' | 'Mujer' | 'Unisex';
+  sectionRank: number;
+  sectionLabel: CatalogSectionLabel;
   family: string;
   notesList: string[];
   hasStock: boolean;
@@ -225,6 +271,7 @@ export function prepareCatalogEssenceItems(products: ProductItem[]): {
     const hasStock = Number(p.stock || 0) > 0 || Number(p.stockHalf || 0) > 0;
     const genderRank = getEssenceGenderOrderRank(p.gender);
     const genderLabel = getEssenceGenderDisplayLabel(p.gender);
+    const { sectionRank, sectionLabel } = getEssenceSectionRankAndLabel(brandName, p.gender);
 
     return {
       rawSku,
@@ -234,6 +281,8 @@ export function prepareCatalogEssenceItems(products: ProductItem[]): {
       brand: brandName,
       genderRank,
       genderLabel,
+      sectionRank,
+      sectionLabel,
       family,
       notesList: combinedNotes,
       hasStock,
@@ -241,13 +290,21 @@ export function prepareCatalogEssenceItems(products: ProductItem[]): {
     };
   });
 
-  const sortByGenderThenSku = (a: CatalogEssenceItem, b: CatalogEssenceItem) => {
-    if (a.genderRank !== b.genderRank) return a.genderRank - b.genderRank;
+  // Ordenar por sección (1. Árabes -> 2. Hombre -> 3. Mujer -> 4. Unisex),
+  // y dentro de cada sección alfabéticamente por Diseñador (A-Z) y luego por nombre del perfume (A-Z)
+  const sortBySectionBrandThenName = (a: CatalogEssenceItem, b: CatalogEssenceItem) => {
+    if (a.sectionRank !== b.sectionRank) return a.sectionRank - b.sectionRank;
+    const brandA = (a.brand || 'ZZZ').trim();
+    const brandB = (b.brand || 'ZZZ').trim();
+    const brandCmp = brandA.localeCompare(brandB, 'es', { sensitivity: 'base' });
+    if (brandCmp !== 0) return brandCmp;
+    const nameCmp = a.originalName.localeCompare(b.originalName, 'es', { sensitivity: 'base' });
+    if (nameCmp !== 0) return nameCmp;
     return a.skuNum - b.skuNum;
   };
 
-  const availableItems = mapped.filter((i) => i.hasStock).sort(sortByGenderThenSku);
-  const incomingItems = mapped.filter((i) => !i.hasStock).sort(sortByGenderThenSku);
+  const availableItems = mapped.filter((i) => i.hasStock).sort(sortBySectionBrandThenName);
+  const incomingItems = mapped.filter((i) => !i.hasStock).sort(sortBySectionBrandThenName);
 
   return { availableItems, incomingItems };
 }
@@ -383,8 +440,8 @@ function drawCatalogGridPage(
     doc.text('Aromaniak', marginX, 16.5);
   }
 
-  const uniqueGenders = Array.from(new Set(pageItems.map((i) => i.genderLabel)));
-  const genderSummary = uniqueGenders.join(' • ');
+  const uniqueSections = Array.from(new Set(pageItems.map((i) => i.sectionLabel || i.genderLabel)));
+  const genderSummary = uniqueSections.join(' • ');
 
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(8.5);
@@ -583,25 +640,26 @@ type CatalogPagePlanItem<T> =
   | { type: 'GENDER_DIVIDER'; genderLabel: string }
   | { type: 'GRID'; sectionMode: 'AVAILABLE' | 'INCOMING'; items: T[] };
 
-function buildSectionPagePlan<T extends { genderLabel: string }>(
+function buildSectionPagePlan<T extends { genderLabel: string; sectionLabel?: string }>(
   items: T[],
   sectionMode: 'AVAILABLE' | 'INCOMING',
   itemsPerPage: number
 ): Array<CatalogPagePlanItem<T>> {
   if (items.length === 0) return [];
 
-  const groupedByGender = new Map<string, T[]>();
+  const groupedBySection = new Map<string, T[]>();
   for (const item of items) {
-    const existing = groupedByGender.get(item.genderLabel);
+    const key = item.sectionLabel || item.genderLabel;
+    const existing = groupedBySection.get(key);
     if (existing) {
       existing.push(item);
     } else {
-      groupedByGender.set(item.genderLabel, [item]);
+      groupedBySection.set(key, [item]);
     }
   }
 
   const pages: Array<CatalogPagePlanItem<T>> = [];
-  for (const [genderLabel, genderItems] of groupedByGender.entries()) {
+  for (const [genderLabel, genderItems] of groupedBySection.entries()) {
     pages.push({ type: 'GENDER_DIVIDER', genderLabel });
     for (let i = 0; i < genderItems.length; i += itemsPerPage) {
       pages.push({
