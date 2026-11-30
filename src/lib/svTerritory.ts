@@ -273,6 +273,61 @@ export function getMunicipiosByDepartamento(deptIdOrName: string): MunicipioCata
 }
 
 /**
+ * Normaliza un nombre de municipio guardado (incluyendo nomenclatura de 44 municipios como "San Salvador Centro",
+ * variantes sin tildes o alias como "Delgado" / "Ciudad Delgado") al nombre exacto de getMunicipiosByDepartamento().
+ * Si no pertenece al departamento o no se puede resolver, devuelve ''.
+ */
+export function normalizeMunicipioForDepartamento(
+  deptIdOrName: string,
+  muniName?: string,
+  direccion?: string
+): string {
+  if (!deptIdOrName || !muniName || !muniName.trim()) return '';
+  const available = getMunicipiosByDepartamento(deptIdOrName);
+  if (available.length === 0) return '';
+
+  const trimmed = muniName.trim();
+  const exact = available.find(m => m.nombre === trimmed);
+  if (exact) return exact.nombre;
+
+  const clean = normalizeMuniStr(trimmed);
+  const byNormalized = available.find(m => normalizeMuniStr(m.nombre) === clean);
+  if (byNormalized) return byNormalized.nombre;
+
+  const withoutCiudad = clean.replace(/^CIUDAD\s+/, '');
+  const byCiudadAlias = available.find(
+    m => normalizeMuniStr(m.nombre).replace(/^CIUDAD\s+/, '') === withoutCiudad
+  );
+  if (byCiudadAlias) return byCiudadAlias.nombre;
+
+  const deptCode = resolveDepartamentoCode(deptIdOrName);
+  const c807DeptoId = MH_DEPT_TO_C807_ID[deptCode];
+  if (!c807DeptoId) return '';
+
+  const records = ((svMunicipiosJson as unknown) as MunicipioRecord[]).filter(
+    m => m.id_depto === c807DeptoId && normalizeMuniStr(m.nombre_mh) === clean
+  );
+  if (records.length > 0) {
+    if (direccion) {
+      const normDir = normalizeMuniStr(direccion);
+      const byLength = records
+        .slice()
+        .sort((a, b) => b.nombre_municipio.length - a.nombre_municipio.length);
+      const mentioned = byLength.find(m => normDir.includes(normalizeMuniStr(m.nombre_municipio)));
+      if (mentioned) return toTitleCaseMuni(mentioned.nombre_municipio);
+    }
+    const cabecera = CABECERA_BY_C807_DEPTO[c807DeptoId];
+    if (cabecera) {
+      const cabMatch = records.find(m => normalizeMuniStr(m.nombre_municipio) === cabecera);
+      if (cabMatch) return toTitleCaseMuni(cabMatch.nombre_municipio);
+    }
+    return toTitleCaseMuni(records[0].nombre_municipio);
+  }
+
+  return '';
+}
+
+/**
  * Normaliza cualquier entrada de departamento (nombre o código) a su código oficial MH de 2 dígitos.
  * Fallback seguro: "06" (San Salvador).
  */

@@ -30,7 +30,7 @@ import {
   resolveMetaCatalogId,
 } from '@/components/analytics/MarketingScripts';
 import { CustomerRecord, getStoredCustomers, saveStoredCustomers } from '@/lib/customers';
-import { DEPARTAMENTOS_CATALOG, getMunicipiosByDepartamento } from '@/lib/svTerritory';
+import { DEPARTAMENTOS_CATALOG, getMunicipiosByDepartamento, normalizeMunicipioForDepartamento } from '@/lib/svTerritory';
 import { SaleRecord } from '@/lib/store';
 import { getProductImage } from '@/lib/perfumeImages';
 import { getInspiracionPerfumeName } from '@/lib/perfumeNames';
@@ -105,7 +105,11 @@ export default function CheckoutPage() {
   const [telefono, setTelefono] = useState(customer?.phone || '');
   const [email, setEmail] = useState(customer?.email || '');
   const [departamento, setDepartamento] = useState(customer?.department || '');
-  const [municipio, setMunicipio] = useState(customer?.municipality || '');
+  const [municipio, setMunicipio] = useState(() =>
+    customer?.department && customer?.municipality
+      ? normalizeMunicipioForDepartamento(customer.department, customer.municipality, customer.address)
+      : customer?.municipality || ''
+  );
   const [direccion, setDireccion] = useState(customer?.address || '');
   const [referencia, setReferencia] = useState('');
 
@@ -141,7 +145,13 @@ export default function CheckoutPage() {
       if (customer.email) setEmail(customer.email);
       if (customer.phone) setTelefono(customer.phone);
       if (customer.department) setDepartamento((prev) => prev || customer.department || '');
-      if (customer.municipality) setMunicipio((prev) => prev || customer.municipality || '');
+      if (customer.municipality) {
+        setMunicipio((prev) => {
+          const raw = prev || customer.municipality || '';
+          const dept = departamento || customer.department || '';
+          return dept ? normalizeMunicipioForDepartamento(dept, raw, customer.address) : raw;
+        });
+      }
       if (customer.address) {
         setDireccion(customer.address);
         setDireccionFiscal((prev) => prev || customer.address || '');
@@ -316,6 +326,17 @@ export default function CheckoutPage() {
     [departamento]
   );
 
+  // Normalizar municipio si viene con nomenclatura MH (ej. "San Salvador Centro" -> "San Salvador")
+  // o si no coincide exactamente con las opciones del select para evitar desincronización visual en móviles
+  React.useEffect(() => {
+    if (!departamento || !municipio) return;
+    if (availableMunicipios.some((m) => m.nombre === municipio)) return;
+    const normalized = normalizeMunicipioForDepartamento(departamento, municipio, direccion);
+    if (normalized !== municipio) {
+      setMunicipio(normalized);
+    }
+  }, [departamento, municipio, availableMunicipios, direccion]);
+
   // Cálculo del costo de envío: $0 si retira en local; $2.90 envío a domicilio
   const shippingCost = metodoEntrega === 'RETIRO' ? 0 : 2.90;
   const totalConEnvio = Number((subtotal + (cart.length > 0 ? shippingCost : 0)).toFixed(2));
@@ -479,7 +500,7 @@ export default function CheckoutPage() {
       const resolvedDepto =
         metodoEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador' : departamento;
       const resolvedMuni =
-        metodoEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador Centro' : municipio;
+        metodoEntrega === 'RETIRO' && tipoComprobante !== '03' ? 'San Salvador' : municipio;
       const direccionFinal =
         metodoEntrega === 'RETIRO'
           ? 'Retiro en Local San Salvador (Centro Comercial El Rosal, Calle El Progreso) - Aromaniak'
