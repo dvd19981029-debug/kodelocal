@@ -2945,6 +2945,56 @@ export const CRICUT_STICKERS_CATALOG: CricutStickerCatalogEntry[] = [
     ]
   },
   {
+    "sku": "116",
+    "contratipo": "MEDUSA CRYSTAL",
+    "nombre": "Bright Crystal",
+    "genero": "F",
+    "marca": "Versace",
+    "anio": "2006",
+    "familia": "Floral Acuática",
+    "fraseOlfativa": "Fresco floral de yuzu, granada y peonía.",
+    "topNotes": [
+      "Yuzu",
+      "Granada",
+      "Notas acuáticas"
+    ],
+    "heartNotes": [
+      "Flor de loto",
+      "Magnolia",
+      "Peonía"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Caoba",
+      "Ámbar"
+    ]
+  },
+  {
+    "sku": "117",
+    "contratipo": "BLUE HEAVEN",
+    "nombre": "Cloud",
+    "genero": "F",
+    "marca": "Ariana Grande",
+    "anio": "2018",
+    "familia": "Floral Frutal Gourmand",
+    "fraseOlfativa": "Nube dulce de praliné, coco y vainilla.",
+    "topNotes": [
+      "Lavanda",
+      "Pera",
+      "Bergamota"
+    ],
+    "heartNotes": [
+      "Crema batida",
+      "Praliné",
+      "Coco",
+      "Orquídea de vainilla"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Notas amaderadas"
+    ]
+  },
+  {
     "sku": "120",
     "contratipo": "ENGLAND LADY",
     "nombre": "360 Mujer",
@@ -2952,7 +3002,7 @@ export const CRICUT_STICKERS_CATALOG: CricutStickerCatalogEntry[] = [
     "marca": "Perry Ellis",
     "anio": "1992",
     "familia": "Floral Acuática",
-    "fraseOlfativa": "Melón fresco, lirio y flor de loto sobre almizcle blanco y sándalo.",
+    "fraseOlfativa": "Melón fresco, lirio y loto sobre almizcle.",
     "topNotes": [
       "Lirio",
       "Melón",
