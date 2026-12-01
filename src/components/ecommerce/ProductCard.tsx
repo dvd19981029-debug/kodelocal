@@ -570,38 +570,11 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
             )}
           </div>
 
-          {/* Acceso rápido 1 clic a "Arma tu Perfume 100ml" en tarjetas de Esencias, o disponibilidad de envío en el resto */}
+          {/* Disponibilidad de retiro y envío */}
           <div className="mt-1.5">
-            {isEssence && (discreteStock?.available1oz ?? 0) >= 1 ? (
-              onBuildPerfume ? (
-                <button
-                  type="button"
-                  onClick={() => onBuildPerfume(product)}
-                  className="w-full py-1 px-2 rounded-lg bg-purple-50/90 hover:bg-purple-100/90 border border-purple-200/80 text-purple-800 hover:text-purple-950 transition-all flex items-center justify-center gap-1 cursor-pointer group/kit"
-                >
-                  <Wand2 className="w-3 h-3 text-amber-500 shrink-0" />
-                  <span className="text-[9.5px] sm:text-[10.5px] font-extrabold tracking-tight truncate">
-                    ¿En perfume 100ml? Ármalo (${(isHalloweenPromo ? BLACK_WEEK_KIT_BASE_PRICE : (product.finishedPerfumePrice != null ? Number(product.finishedPerfumePrice) : (kitConfig?.basePrice ?? 10))).toFixed(0)})
-                  </span>
-                  <ChevronRight className="w-3 h-3 text-purple-600 shrink-0 group-hover/kit:translate-x-0.5 transition-transform" />
-                </button>
-              ) : (
-                <Link
-                  href={`/?categoria=Arma+tu+perfume&essenceId=${product.id}#seccion-arma-tu-perfume`}
-                  className="w-full py-1 px-2 rounded-lg bg-purple-50/90 hover:bg-purple-100/90 border border-purple-200/80 text-purple-800 hover:text-purple-950 transition-all flex items-center justify-center gap-1 cursor-pointer group/kit"
-                >
-                  <Wand2 className="w-3 h-3 text-amber-500 shrink-0" />
-                  <span className="text-[9.5px] sm:text-[10.5px] font-extrabold tracking-tight truncate">
-                    ¿En perfume 100ml? Ármalo (${(isHalloweenPromo ? BLACK_WEEK_KIT_BASE_PRICE : (product.finishedPerfumePrice != null ? Number(product.finishedPerfumePrice) : (kitConfig?.basePrice ?? 10))).toFixed(0)})
-                  </span>
-                  <ChevronRight className="w-3 h-3 text-purple-600 shrink-0 group-hover/kit:translate-x-0.5 transition-transform" />
-                </Link>
-              )
-            ) : (
-              <span className="text-[8.5px] sm:text-[9.5px] text-slate-400 font-medium tracking-tight block text-center">
-                Retiro en local o envíos a todo El Salvador
-              </span>
-            )}
+            <span className="text-[8.5px] sm:text-[9.5px] text-slate-400 font-medium tracking-tight block text-center">
+              Retiro en local o envíos a todo El Salvador
+            </span>
           </div>
         </div>
       </div>
