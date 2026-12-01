@@ -882,7 +882,7 @@ export default function ProductDetailPage() {
                   {displayName}
                 </h1>
 
-                <p className="text-sm text-purple-700 font-bold">
+                <p className="text-sm text-slate-700 font-medium">
                   Inspirado en{' '}
                   <strong className="text-purple-700 font-black">
                     {getInspiracionPerfumeName(product)}
@@ -1501,8 +1501,8 @@ export default function ProductDetailPage() {
 
               {/* Subtítulo según la categoría */}
               {isEssence && (
-                <div className="text-xs sm:text-sm text-purple-700 font-bold flex items-center gap-1.5 flex-wrap pt-0.5">
-                  <span className="text-purple-700 font-bold">Inspirado en:</span>
+                <div className="text-xs sm:text-sm text-slate-700 font-medium flex items-center gap-1.5 flex-wrap pt-0.5">
+                  <span className="text-slate-600 font-semibold">Inspirado en:</span>
                   <strong className="text-purple-700 font-black text-sm sm:text-base">
                     {getInspiracionPerfumeName(product)}
                   </strong>

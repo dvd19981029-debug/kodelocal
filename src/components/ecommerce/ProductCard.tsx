@@ -434,10 +434,10 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
             <div className="mt-0.5 h-8 sm:h-9 flex items-center">
               {isEssence ? (
                 <p 
-                  className={`${inspiredSizeClass} text-purple-700 font-bold leading-tight line-clamp-2 break-words`} 
+                  className={`${inspiredSizeClass} text-slate-700 leading-tight line-clamp-2 break-words`} 
                   title={`Inspirado en ${inspiracionPerfumeName}`}
                 >
-                  <span className="text-purple-700 font-bold">Inspirado en </span>
+                  <span className="text-slate-600 font-medium">Inspirado en </span>
                   <span className="text-purple-700 font-bold">
                     {inspiracionPerfumeName}
                   </span>
