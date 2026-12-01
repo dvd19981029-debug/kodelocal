@@ -624,7 +624,86 @@ export function EcommerceCartProvider({ children }: { children: React.ReactNode 
       console.error('Error cargando carrito online:', e);
     }
 
-    syncCartWithLiveCatalog();
+    // Soporte para enlaces de carrito precargado compartido desde WhatsApp / Chatwoot (?carrito=SKU:CANT,...)
+    const params = new URLSearchParams(window.location.search);
+    const sharedCartParam = params.get('carrito');
+    if (sharedCartParam && sharedCartParam.trim()) {
+      (async () => {
+        try {
+          const res = await fetch('/api/products?fresh=true', { cache: 'no-store' });
+          const data = await res.json();
+          const liveProducts: ProductItem[] =
+            data?.success && Array.isArray(data.products) && data.products.length > 0
+              ? data.products
+              : getStoredProducts();
+          if (liveProducts.length > 0) {
+            saveStoredProducts(liveProducts);
+            const built: EcommerceCartItem[] = [];
+            const tokens = sharedCartParam
+              .split(',')
+              .map((t) => t.trim())
+              .filter(Boolean);
+
+            for (const tok of tokens) {
+              const [rawKey, rawQty, rawPres] = tok.split(':');
+              const keyLower = String(rawKey || '').trim().toLowerCase();
+              const qty = Math.max(1, parseInt(rawQty || '1', 10) || 1);
+              if (!keyLower) continue;
+
+              const prod = liveProducts.find(
+                (p) =>
+                  String(p.sku || '').trim().toLowerCase() === keyLower ||
+                  String(p.id || '').trim().toLowerCase() === keyLower
+              );
+              if (!prod || prod.isAvailableOnline === false) continue;
+
+              const isEssence =
+                prod.category === 'Esencias para Perfume' ||
+                prod.category === 'Esencias & Fragancias' ||
+                prod.unit === 'Onza';
+              const pres: ProductPresentation = isEssence
+                ? (String(rawPres || '').toUpperCase() === 'HALF' ? 'MEDIA_ONZA' : 'ONZA_COMPLETA')
+                : 'UNIDAD';
+
+              const options = getPresentationsForProduct(prod, customer);
+              const opt = options.find((o) => o.id === pres) || options[0];
+              if (!opt) continue;
+
+              const itemId = `${prod.id}-${opt.id}`;
+              built.push({
+                id: itemId,
+                product: prod,
+                presentation: opt.id,
+                presentationName: opt.name,
+                unitPrice: opt.price,
+                originalUnitPrice: opt.originalPrice ?? opt.price,
+                quantity: qty,
+                totalPrice: Number((opt.price * qty).toFixed(2)),
+              });
+            }
+
+            if (built.length > 0) {
+              const reconciled = reconcileCartWithCatalog(built, liveProducts);
+              setCart(reconciled);
+              try {
+                localStorage.setItem('aromaniak_online_cart', JSON.stringify(reconciled));
+              } catch (_) {}
+              if (!window.location.pathname.startsWith('/checkout')) {
+                setIsCartOpen(true);
+              }
+            }
+          }
+          params.delete('carrito');
+          const cleanQs = params.toString();
+          const cleanUrl = `${window.location.pathname}${cleanQs ? `?${cleanQs}` : ''}${window.location.hash}`;
+          window.history.replaceState({}, '', cleanUrl);
+        } catch (err) {
+          console.error('Error cargando carrito compartido por URL:', err);
+        }
+      })();
+    } else {
+      syncCartWithLiveCatalog();
+    }
 
     return () => {
       window.removeEventListener('kodelocal_kit_config_updated', handleUpdate);
