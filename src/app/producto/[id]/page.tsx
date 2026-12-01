@@ -518,8 +518,8 @@ export default function ProductDetailPage() {
                     ) : isBelowMinAlert ? (
                       <strong className="text-amber-800 font-black">
                         {availableRemaining === 1
-                          ? '¡Solo queda 1 unidad!'
-                          : `¡Solo quedan ${availableRemaining} unidades!`}
+                          ? '¡Solo queda 1 unidad, hay más en camino!'
+                          : `¡Solo quedan ${availableRemaining} unidades, hay más en camino!`}
                       </strong>
                     ) : (
                       <span className="text-emerald-700 font-extrabold">Entrega inmediata</span>
@@ -930,11 +930,11 @@ export default function ProductDetailPage() {
                       <strong className="text-amber-800 font-black">
                         {selectedPresentation === 'MEDIA_ONZA'
                           ? availableRemaining === 1
-                            ? '¡Última ½ onza disponible!'
-                            : `¡Solo quedan ${availableRemaining} medias onzas!`
+                            ? '¡Solo queda 1 media onza, hay más en camino!'
+                            : `¡Solo quedan ${availableRemaining} medias onzas, hay más en camino!`
                           : availableRemaining === 1
-                          ? '¡Última onza disponible!'
-                          : `¡Solo quedan ${availableRemaining} onzas!`}
+                          ? '¡Solo queda 1 onza, hay más en camino!'
+                          : `¡Solo quedan ${availableRemaining} onzas, hay más en camino!`}
                       </strong>
                     ) : (
                       <span className="text-emerald-700 font-extrabold">Disponible para envío</span>
