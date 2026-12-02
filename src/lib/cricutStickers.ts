@@ -2945,6 +2945,98 @@ export const CRICUT_STICKERS_CATALOG: CricutStickerCatalogEntry[] = [
     ]
   },
   {
+    "sku": "112",
+    "contratipo": "THE MAN TROPICS",
+    "nombre": "Le Beau",
+    "genero": "H",
+    "marca": "Jean Paul Gaultier",
+    "anio": "2019",
+    "familia": "Amaderada Aromática",
+    "fraseOlfativa": "Frescura de bergamota, coco y haba tonka.",
+    "topNotes": [
+      "Bergamota"
+    ],
+    "heartNotes": [
+      "Coco"
+    ],
+    "baseNotes": [
+      "Haba tonka"
+    ]
+  },
+  {
+    "sku": "113",
+    "contratipo": "EUROBOY GREEN",
+    "nombre": "Born in Roma Green Stravaganza",
+    "genero": "H",
+    "marca": "Valentino",
+    "anio": "2024",
+    "familia": "Ámbar Fougère",
+    "fraseOlfativa": "Bergamota fresca, café y vetiver.",
+    "topNotes": [
+      "Bergamota de Calabria"
+    ],
+    "heartNotes": [
+      "Café"
+    ],
+    "baseNotes": [
+      "Vetiver"
+    ]
+  },
+  {
+    "sku": "114",
+    "contratipo": "ROYAL VISION",
+    "nombre": "Imagination",
+    "genero": "H",
+    "marca": "Louis Vuitton",
+    "anio": "2021",
+    "familia": "Cítrica Aromática",
+    "fraseOlfativa": "Cítricos frescos con té negro y ambroxan.",
+    "topNotes": [
+      "Cidra",
+      "Bergamota",
+      "Naranja"
+    ],
+    "heartNotes": [
+      "Neroli",
+      "Jengibre",
+      "Canela"
+    ],
+    "baseNotes": [
+      "Té negro",
+      "Ambroxan",
+      "Gaiac",
+      "Incienso"
+    ]
+  },
+  {
+    "sku": "115",
+    "contratipo": "THE MAN ABSOLU",
+    "nombre": "Le Male Elixir Absolu",
+    "genero": "H",
+    "marca": "Jean Paul Gaultier",
+    "anio": "2025",
+    "familia": "Ámbar Especiada",
+    "fraseOlfativa": "Ciruela intensa, lavanda y haba tonka.",
+    "topNotes": [
+      "Ciruela",
+      "Canela",
+      "Cardamomo",
+      "Bergamota"
+    ],
+    "heartNotes": [
+      "Lavanda",
+      "Davana",
+      "Abrótano"
+    ],
+    "baseNotes": [
+      "Haba tonka",
+      "Benjuí",
+      "Ambreta",
+      "Pachulí",
+      "Ládano"
+    ]
+  },
+  {
     "sku": "116",
     "contratipo": "MEDUSA CRYSTAL",
     "nombre": "Bright Crystal",
@@ -2992,6 +3084,55 @@ export const CRICUT_STICKERS_CATALOG: CricutStickerCatalogEntry[] = [
     "baseNotes": [
       "Almizcle",
       "Notas amaderadas"
+    ]
+  },
+  {
+    "sku": "118",
+    "contratipo": "NEW YORK TENDRE",
+    "nombre": "Chance Eau Tendre",
+    "genero": "F",
+    "marca": "Chanel",
+    "anio": "2010",
+    "familia": "Floral Frutal",
+    "fraseOlfativa": "Membrillo y toronja sobre jazmín suave.",
+    "topNotes": [
+      "Membrillo",
+      "Toronja"
+    ],
+    "heartNotes": [
+      "Jacinto",
+      "Jazmín"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Iris",
+      "Cedro de Virginia",
+      "Ámbar"
+    ]
+  },
+  {
+    "sku": "119",
+    "contratipo": "THE MAN PARADISE",
+    "nombre": "Le Beau Paradise Garden",
+    "genero": "H",
+    "marca": "Jean Paul Gaultier",
+    "anio": "2024",
+    "familia": "Amaderada Acuática",
+    "fraseOlfativa": "Menta fresca, coco, higo y haba tonka.",
+    "topNotes": [
+      "Notas verdes",
+      "Notas acuáticas",
+      "Menta",
+      "Jengibre"
+    ],
+    "heartNotes": [
+      "Coco",
+      "Higo",
+      "Sal"
+    ],
+    "baseNotes": [
+      "Haba tonka",
+      "Sándalo"
     ]
   },
   {
