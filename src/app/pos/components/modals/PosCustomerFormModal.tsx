@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   X, 
   UserPlus, 
@@ -6,7 +6,8 @@ import {
   Building2, 
   FileText, 
   ReceiptText, 
-  Check 
+  Check,
+  ChevronDown
 } from 'lucide-react';
 import { 
   TipoPersona, 
@@ -137,6 +138,12 @@ export const PosCustomerFormModal: React.FC<PosCustomerFormModalProps> = ({
 
   onSaveCustomer,
 }) => {
+  const [isDiscountsOpen, setIsDiscountsOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) setIsDiscountsOpen(false);
+  }, [isOpen]);
+
   if (!isOpen) return null;
 
   return (
@@ -409,16 +416,35 @@ export const PosCustomerFormModal: React.FC<PosCustomerFormModalProps> = ({
             </div>
           </div>
 
-          {/* Niveles de Descuento por Categoría (Esencias, Botes, Insumos) */}
-          <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-            <div>
-              <label className="text-xs font-black text-slate-800 block">
-                Niveles de Descuento por Categoría
-              </label>
-              <p className="text-[11px] text-slate-500">
-                Asigna descuentos independientes por categoría (solo en Esencias, solo en Botes, solo en Insumos o combinados).
-              </p>
-            </div>
+          {/* Desplegable: Promociones y Descuentos */}
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/70 overflow-hidden">
+            <button
+              type="button"
+              onClick={() => setIsDiscountsOpen((prev) => !prev)}
+              className="w-full px-3.5 py-2.5 flex items-center justify-between text-left hover:bg-slate-100/70 transition-colors cursor-pointer"
+            >
+              <span className="text-xs font-black text-slate-800">
+                Promociones y Descuentos
+              </span>
+              <ChevronDown
+                className={`w-4 h-4 text-slate-500 transition-transform duration-200 ${
+                  isDiscountsOpen ? 'rotate-180' : ''
+                }`}
+              />
+            </button>
+
+            {isDiscountsOpen && (
+              <div className="p-3.5 pt-1 space-y-3 border-t border-slate-200/80 bg-white/60">
+                {/* Niveles de Descuento por Categoría (Esencias, Botes, Insumos) */}
+                <div className="p-3.5 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                  <div>
+                    <label className="text-xs font-black text-slate-800 block">
+                      Niveles de Descuento por Categoría
+                    </label>
+                    <p className="text-[11px] text-slate-500">
+                      Asigna descuentos independientes por categoría (solo en Esencias, solo en Botes, solo en Insumos o combinados).
+                    </p>
+                  </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               {/* 1. Descuento en Esencias */}
@@ -646,6 +672,9 @@ export const PosCustomerFormModal: React.FC<PosCustomerFormModalProps> = ({
                 </div>
               </div>
             </div>
+          </div>
+              </div>
+            )}
           </div>
 
           {/* Dirección */}
