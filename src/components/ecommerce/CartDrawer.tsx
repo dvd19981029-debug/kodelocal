@@ -45,12 +45,16 @@ export default function CartDrawer() {
   // Detecta qué lleva el cliente (esencia, bote, alcohol, embudo, piseta, fijador, caja) y sugiere lo que le falta
   const missingSuppliesRecs = useMemo(() => {
     if (!isCartOpen || cart.length === 0 || typeof window === 'undefined') {
-      return { subtitle: '', items: [] as Array<{ product: ProductItem; tag: string; price: number; originalPrice: number }> };
+      return {
+        subtitle: '',
+        items: [] as Array<{ product: ProductItem; tag: string; price: number; originalPrice: number }>,
+        matchingStickers: [] as Array<{ product: ProductItem; price: number }>,
+      };
     }
 
     const catalog = liveCatalog && liveCatalog.length > 0 ? liveCatalog : (getStoredProducts() || []);
     if (catalog.length === 0) {
-      return { subtitle: '', items: [] };
+      return { subtitle: '', items: [], matchingStickers: [] };
     }
 
     // Si ya estamos en la vista de upsell, usamos el snapshot de productos que tenía antes de entrar a upsell
@@ -65,6 +69,7 @@ export default function CartDrawer() {
     let hasPiseta = false;
     let hasFijador = false;
     let hasCaja = false;
+    const essenceSkusInCart: string[] = [];
 
     for (const item of cart) {
       const pid = String(item.product?.id || '').toLowerCase();
@@ -86,8 +91,15 @@ export default function CartDrawer() {
       if (item.selectedBottle?.id) {
         hasBottle = true;
       }
-      if (!item.kitDetails && pcat === 'Esencias para Perfume') {
+      if (!item.kitDetails && (pcat === 'Esencias para Perfume' || pcat === 'Esencias & Fragancias' || pid.startsWith('esencia-'))) {
         hasLooseEssence = true;
+        const rawSku = String(item.product?.sku || '').trim();
+        const numSku = /^\d+$/.test(rawSku)
+          ? rawSku.replace(/^0+/, '') || '0'
+          : (pid.match(/esencia-apae-0*(\d+)/i)?.[1] || '');
+        if (numSku && !essenceSkusInCart.includes(numSku)) {
+          essenceSkusInCart.push(numSku);
+        }
       }
       if (pcat === 'Botes' || pname.includes('bote ') || pname.includes('frasco')) {
         hasBottle = true;
@@ -136,6 +148,21 @@ export default function CartDrawer() {
       .filter((p) => p.category === 'Botes' && isEligible(p))
       .sort((a, b) => Number(b.stock || 0) - Number(a.stock || 0));
 
+    // Stickers exactos correspondientes a las esencias sueltas que el cliente lleva en su carrito
+    const matchingStickerItems: ProductItem[] = [];
+    for (const numSku of essenceSkusInCart) {
+      const stickerProd = catalog.find(
+        (p) =>
+          (p.category === 'Stickers' || String(p.id || '').startsWith('sticker-')) &&
+          (String(p.id || '').toLowerCase() === `sticker-${numSku}` ||
+            String(p.sku || '').toUpperCase().replace(/^STK-0*/i, '') === numSku) &&
+          isEligible(p)
+      );
+      if (stickerProd) {
+        matchingStickerItems.push(stickerProd);
+      }
+    }
+
     const findSupply = (matcher: (p: ProductItem) => boolean) =>
       availableSupplies.filter(matcher);
 
@@ -169,6 +196,11 @@ export default function CartDrawer() {
       }
     };
 
+    // Prioridad 1: Stickers exactos de las esencias que el cliente lleva en su carrito
+    if (matchingStickerItems.length > 0) {
+      pushUnique(matchingStickerItems, 'Etiqueta de tu esencia', 6);
+    }
+
     // Si lleva esencia suelta pero NO lleva frasco todavía: priorizar Frascos 100ml + Alcohol + Embudo + Piseta + Fijador
     if (hasLooseEssence && !hasBottle) {
       pushUnique(availableBottles, 'Frasco 100ml', 3);
@@ -201,7 +233,13 @@ export default function CartDrawer() {
     pushUnique(availableSupplies, 'Complemento', 6);
 
     let subtitle = 'Completa tu pedido con los insumos que aún no llevas';
-    if (hasLooseEssence && !hasBottle && !hasAlcohol) {
+    if (matchingStickerItems.length > 0 && hasLooseEssence && !hasBottle && !hasAlcohol) {
+      subtitle = '¿Agregamos las etiquetas de tus esencias, frasco o alcohol?';
+    } else if (matchingStickerItems.length > 0) {
+      subtitle = matchingStickerItems.length === 1
+        ? 'Agrega la etiqueta de tu esencia y completa tu pedido'
+        : `Agrega las ${matchingStickerItems.length} etiquetas de tus esencias y completa tu pedido`;
+    } else if (hasLooseEssence && !hasBottle && !hasAlcohol) {
       subtitle = 'Llevas esencia: ¿necesitas frasco, alcohol, embudo o fijador?';
     } else if (hasLooseEssence && hasBottle && !hasAlcohol) {
       subtitle = pisetaItems.length > 0
@@ -215,7 +253,8 @@ export default function CartDrawer() {
         : '¿Te falta embudo, fijador extra o caja de presentación?';
     }
 
-    const pricedItems = ordered.slice(0, 10).map(({ product, tag }) => {
+    const maxVisible = Math.max(10, Math.min(matchingStickerItems.length, 6) + 6);
+    const pricedItems = ordered.slice(0, maxVisible).map(({ product, tag }) => {
       const pricing = applyCustomerProductPricing(Number(product.price || 0), product, 'UNIDAD', customer);
       return {
         product,
@@ -225,7 +264,12 @@ export default function CartDrawer() {
       };
     });
 
-    return { subtitle, items: pricedItems };
+    const matchingStickers = matchingStickerItems.slice(0, 6).map((product) => {
+      const pricing = applyCustomerProductPricing(Number(product.price || 0), product, 'UNIDAD', customer);
+      return { product, price: pricing.price };
+    });
+
+    return { subtitle, items: pricedItems, matchingStickers };
   }, [isCartOpen, cart, customer, drawerStep, upsellSnapshotIds, liveCatalog]);
 
   // Bloquear el scroll de fondo mientras el carrito esté abierto
@@ -339,6 +383,33 @@ export default function CartDrawer() {
                     </p>
                   </div>
                 </div>
+
+                {(() => {
+                  const unaddedStickers = missingSuppliesRecs.matchingStickers.filter(
+                    ({ product }) => !cart.some((it) => it.product?.id === product.id && !it.kitDetails)
+                  );
+                  if (unaddedStickers.length < 2) return null;
+                  const totalStickersPrice = unaddedStickers.reduce((sum, s) => sum + s.price, 0);
+                  return (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        for (const { product } of unaddedStickers) {
+                          addToCart(product, 'UNIDAD', 1);
+                        }
+                      }}
+                      className="w-full px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-900 text-[11px] font-black flex items-center justify-between gap-2 transition-all cursor-pointer active:scale-[0.99]"
+                    >
+                      <span className="flex items-center gap-1.5 truncate">
+                        <Tag className="w-3.5 h-3.5 text-purple-600 shrink-0" />
+                        <span className="truncate">Agregar las {unaddedStickers.length} etiquetas de tus esencias</span>
+                      </span>
+                      <span className="px-2 py-0.5 rounded-lg bg-purple-600 text-white text-[10.5px] font-black shrink-0">
+                        +${totalStickersPrice.toFixed(2)}
+                      </span>
+                    </button>
+                  );
+                })()}
 
                 {missingSuppliesRecs.items.map(({ product, tag, price, originalPrice }) => {
                   const recImg = getProductImage(product);
