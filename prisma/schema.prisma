@@ -112,6 +112,8 @@ model Customer {
   specialEssencePrice     Decimal?          @db.Decimal(10, 2)
   specialHalfEssencePrice Decimal?          @db.Decimal(10, 2)
   specialBottlePrice      Decimal?          @db.Decimal(10, 2)
+  specialKitNormalPrice   Decimal?          @db.Decimal(10, 2)
+  specialKitPlusPrice     Decimal?          @db.Decimal(10, 2)
   taxCategory         String?           @default("OTRO")
   tradeName           String?
   addresses           CustomerAddress[]

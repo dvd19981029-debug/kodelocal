@@ -54,6 +54,8 @@ function formatAuthCustomerResponse(customer: any, authProvider: 'google' | 'cre
     specialEssencePrice: customer.specialEssencePrice ? Number(customer.specialEssencePrice) : null,
     specialHalfEssencePrice: (customer as any).specialHalfEssencePrice ? Number((customer as any).specialHalfEssencePrice) : null,
     specialBottlePrice: customer.specialBottlePrice ? Number(customer.specialBottlePrice) : null,
+    specialKitNormalPrice: (customer as any).specialKitNormalPrice ? Number((customer as any).specialKitNormalPrice) : null,
+    specialKitPlusPrice: (customer as any).specialKitPlusPrice ? Number((customer as any).specialKitPlusPrice) : null,
     tradeName: customer.tradeName || customer.businessName || '',
     taxCategory: customer.taxCategory || 'OTRO',
     preferredDoc: customer.preferredDoc || (customer.nrc ? '03' : '01'),
@@ -126,6 +128,14 @@ async function linkCustomerPurchases(customer: any) {
           if (customer.specialBottlePrice == null && consolidated.specialBottlePrice != null) {
             discountPatch.specialBottlePrice = consolidated.specialBottlePrice;
             customer.specialBottlePrice = consolidated.specialBottlePrice;
+          }
+          if ((customer as any).specialKitNormalPrice == null && (consolidated as any).specialKitNormalPrice != null) {
+            discountPatch.specialKitNormalPrice = (consolidated as any).specialKitNormalPrice;
+            (customer as any).specialKitNormalPrice = (consolidated as any).specialKitNormalPrice;
+          }
+          if ((customer as any).specialKitPlusPrice == null && (consolidated as any).specialKitPlusPrice != null) {
+            discountPatch.specialKitPlusPrice = (consolidated as any).specialKitPlusPrice;
+            (customer as any).specialKitPlusPrice = (consolidated as any).specialKitPlusPrice;
           }
           if (Object.keys(discountPatch).length > 0) {
             await prisma.customer.update({

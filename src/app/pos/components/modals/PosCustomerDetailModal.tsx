@@ -171,11 +171,16 @@ export const PosCustomerDetailModal: React.FC<PosCustomerDetailModalProps> = ({
           </div>
 
           <div className="p-3 rounded-xl bg-purple-50/70 border border-purple-100">
-            <p className="text-[10px] font-bold text-purple-700 uppercase tracking-wider">Precio Botes</p>
-            <p className="text-sm font-black text-purple-950 mt-0.5">
-              {customer.specialBottlePrice != null
-                ? `$${Number(customer.specialBottlePrice).toFixed(2)} / un.`
+            <p className="text-[10px] font-bold text-purple-700 uppercase tracking-wider">Botes y Arma tu Perfume</p>
+            <p className="text-xs font-black text-purple-950 mt-0.5 leading-snug">
+              Bote: {customer.specialBottlePrice != null
+                ? `$${Number(customer.specialBottlePrice).toFixed(2)}`
                 : 'Estándar'}
+              {(customer.specialKitNormalPrice != null || customer.specialKitPlusPrice != null) && (
+                <span className="block text-[11px] font-bold text-purple-700 mt-0.5">
+                  Armado: {customer.specialKitNormalPrice != null ? `$${Number(customer.specialKitNormalPrice).toFixed(2)}` : 'Std'} / Plus {customer.specialKitPlusPrice != null ? `$${Number(customer.specialKitPlusPrice).toFixed(2)}` : 'Std'}
+                </span>
+              )}
             </p>
           </div>
 

@@ -17,6 +17,7 @@ import {
 import { ProductItem } from '@/lib/store';
 import { MOCK_100ML_BOTTLES } from '@/lib/bottles';
 import { useEcommerceCart, getEssenceDiscreteStock, getBottleAvailableStock } from '@/context/EcommerceCartContext';
+import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { getInspiracionPerfumeName, formatPerfumeDisplayName, isNewEssence } from '@/lib/perfumeNames';
 import { getProductImage } from '@/lib/perfumeImages';
 import {
@@ -44,6 +45,7 @@ export default function PerfumeKitBuilderModal({
   initialEssenceId,
 }: PerfumeKitBuilderModalProps) {
   const { addKitToCart, cart, kitConfig } = useEcommerceCart();
+  const { customer } = useCustomerAuth();
 
   // Wizard de 3 pasos claros (1: Esencia, 2: Frasco 100ml, 3: Personalizar)
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
@@ -217,10 +219,22 @@ export default function PerfumeKitBuilderModal({
     ? Number(selectedEssence.finishedPerfumePrice) 
     : (kitConfig?.basePrice ?? 15.00);
   const regularExtraShotPrice = kitConfig?.extraShotPrice ?? 3.00;
-  const basePrice = isBlackWeekPromo ? BLACK_WEEK_KIT_BASE_PRICE : regularBasePrice;
-  const extraShotPrice = isBlackWeekPromo ? BLACK_WEEK_KIT_EXTRASHOT_ADDON : regularExtraShotPrice;
+  const customNormalPrice = !isBlackWeekPromo && customer?.specialKitNormalPrice != null && Number(customer.specialKitNormalPrice) > 0
+    ? Number(customer.specialKitNormalPrice)
+    : null;
+  const customPlusPrice = !isBlackWeekPromo && customer?.specialKitPlusPrice != null && Number(customer.specialKitPlusPrice) > 0
+    ? Number(customer.specialKitPlusPrice)
+    : null;
+  const basePrice = isBlackWeekPromo
+    ? BLACK_WEEK_KIT_BASE_PRICE
+    : (customNormalPrice ?? regularBasePrice);
+  const extraShotPrice = isBlackWeekPromo
+    ? BLACK_WEEK_KIT_EXTRASHOT_ADDON
+    : (customPlusPrice != null ? Math.max(0, Number((customPlusPrice - basePrice).toFixed(2))) : regularExtraShotPrice);
   const plusCost = (isPlus && hasHalfOzAvailable) ? extraShotPrice : 0.00;
-  const totalPrice = basePrice + plusCost;
+  const totalPrice = (isPlus && hasHalfOzAvailable && customPlusPrice != null)
+    ? customPlusPrice
+    : Number((basePrice + plusCost).toFixed(2));
   const regularTotalPrice = regularBasePrice + ((isPlus && hasHalfOzAvailable) ? regularExtraShotPrice : 0.00);
 
   const handleConfirmKit = () => {
@@ -271,7 +285,7 @@ export default function PerfumeKitBuilderModal({
             </p>
           </div>
           <span className="bg-purple-100/80 text-purple-900 border border-purple-200/90 text-[11px] sm:text-xs font-black px-2.5 py-0.5 rounded-full shadow-2xs shrink-0 ml-1 flex items-center gap-1.5">
-            {isBlackWeekPromo && regularTotalPrice > totalPrice && (
+            {regularTotalPrice > totalPrice && (
               <span className="text-[10px] text-slate-400 line-through font-bold">
                 ${regularTotalPrice.toFixed(2)}
               </span>

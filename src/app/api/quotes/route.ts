@@ -300,7 +300,15 @@ export async function POST(request: Request) {
         } else {
           let basePrice = catalogListPrice != null ? catalogListPrice : unitPrice;
           let hasSpecialFixedPrice = false;
-          if (isEssence && it.presentation === 'MEDIA_ONZA') {
+          if (it.presentation === 'KIT_PREPARADO' || it.presentation === 'KIT_PREPARADO_PLUS') {
+            const specialKit = it.presentation === 'KIT_PREPARADO_PLUS'
+              ? (dbCustomer as any).specialKitPlusPrice
+              : (dbCustomer as any).specialKitNormalPrice;
+            if (specialKit != null && Number(specialKit) > 0) {
+              basePrice = Number(specialKit);
+              hasSpecialFixedPrice = true;
+            }
+          } else if (isEssence && it.presentation === 'MEDIA_ONZA') {
             if (dbCustomer.specialHalfEssencePrice != null && Number(dbCustomer.specialHalfEssencePrice) > 0) {
               basePrice = Number(dbCustomer.specialHalfEssencePrice);
               hasSpecialFixedPrice = true;

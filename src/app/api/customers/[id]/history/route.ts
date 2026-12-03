@@ -178,6 +178,8 @@ export async function GET(
         specialEssencePrice: customer.specialEssencePrice ? Number(customer.specialEssencePrice) : null,
         specialHalfEssencePrice: (customer as any).specialHalfEssencePrice ? Number((customer as any).specialHalfEssencePrice) : null,
         specialBottlePrice: customer.specialBottlePrice ? Number(customer.specialBottlePrice) : null,
+        specialKitNormalPrice: (customer as any).specialKitNormalPrice ? Number((customer as any).specialKitNormalPrice) : null,
+        specialKitPlusPrice: (customer as any).specialKitPlusPrice ? Number((customer as any).specialKitPlusPrice) : null,
         tierId: customer.tierId || null,
         tier: customer.tier || null,
         customDiscountPct: customer.customDiscountPct || null,

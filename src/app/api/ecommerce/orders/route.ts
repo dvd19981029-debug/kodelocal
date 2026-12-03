@@ -1127,6 +1127,12 @@ export async function POST(request: Request) {
               ...(primaryMatch.specialBottlePrice == null && consolidated.specialBottlePrice != null
                 ? { specialBottlePrice: consolidated.specialBottlePrice }
                 : {}),
+              ...((primaryMatch as any).specialKitNormalPrice == null && (consolidated as any).specialKitNormalPrice != null
+                ? { specialKitNormalPrice: (consolidated as any).specialKitNormalPrice }
+                : {}),
+              ...((primaryMatch as any).specialKitPlusPrice == null && (consolidated as any).specialKitPlusPrice != null
+                ? { specialKitPlusPrice: (consolidated as any).specialKitPlusPrice }
+                : {}),
             },
           });
           resolvedCustomerId = updatedCust.id;
@@ -1330,7 +1336,17 @@ export async function POST(request: Request) {
           }
 
           let kitUnitPrice = isPlus ? Number((baseKitPrice + effectiveExtraShotPrice).toFixed(2)) : baseKitPrice;
-          if (!isBlackWeekKitPromo && dbCustomer?.tier) {
+          let hasSpecialKitPrice = false;
+          if (!isBlackWeekKitPromo) {
+            if (isPlus && (dbCustomer as any)?.specialKitPlusPrice != null && Number((dbCustomer as any).specialKitPlusPrice) > 0) {
+              kitUnitPrice = Number(Number((dbCustomer as any).specialKitPlusPrice).toFixed(2));
+              hasSpecialKitPrice = true;
+            } else if (!isPlus && (dbCustomer as any)?.specialKitNormalPrice != null && Number((dbCustomer as any).specialKitNormalPrice) > 0) {
+              kitUnitPrice = Number(Number((dbCustomer as any).specialKitNormalPrice).toFixed(2));
+              hasSpecialKitPrice = true;
+            }
+          }
+          if (!isBlackWeekKitPromo && !hasSpecialKitPrice && dbCustomer?.tier) {
             let appliedPct = 0;
             if (dbCustomer.tier.name === 'Personalizado' && dbCustomer.customDiscountPct) {
               appliedPct = Number(dbCustomer.customDiscountPct);
@@ -1341,7 +1357,7 @@ export async function POST(request: Request) {
               const discountAmt = kitUnitPrice * (appliedPct / 100);
               kitUnitPrice = Number((kitUnitPrice - discountAmt).toFixed(2));
             }
-          } else if (!isBlackWeekKitPromo && dbCustomer?.customDiscountPct && Number(dbCustomer.customDiscountPct) > 0) {
+          } else if (!isBlackWeekKitPromo && !hasSpecialKitPrice && dbCustomer?.customDiscountPct && Number(dbCustomer.customDiscountPct) > 0) {
             const appliedPct = Number(dbCustomer.customDiscountPct);
             const discountAmt = kitUnitPrice * (appliedPct / 100);
             kitUnitPrice = Number((kitUnitPrice - discountAmt).toFixed(2));

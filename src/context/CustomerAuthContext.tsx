@@ -32,6 +32,8 @@ export interface CustomerUser {
   specialEssencePrice?: number | null;
   specialHalfEssencePrice?: number | null;
   specialBottlePrice?: number | null;
+  specialKitNormalPrice?: number | null;
+  specialKitPlusPrice?: number | null;
   tradeName?: string | null;
   taxCategory?: string | null;
   preferredDoc?: string | null;

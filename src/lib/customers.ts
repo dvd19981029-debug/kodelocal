@@ -32,6 +32,8 @@ export interface CustomerRecord {
   specialEssencePrice?: number | null;
   specialHalfEssencePrice?: number | null;
   specialBottlePrice?: number | null;
+  specialKitNormalPrice?: number | null;
+  specialKitPlusPrice?: number | null;
   tierId?: string | null;
   customDiscountPct?: number | null;
   tier?: CustomerTier | null;

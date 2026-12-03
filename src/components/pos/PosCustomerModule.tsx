@@ -165,7 +165,7 @@ export const PosCustomerModule: React.FC<PosCustomerModuleProps> = React.memo(({
                             {cust.nombreComercial}
                           </span>
                         )}
-                        {(cust.specialEssencePrice != null || cust.specialHalfEssencePrice != null || cust.specialBottlePrice != null) && (
+                        {(cust.specialEssencePrice != null || cust.specialHalfEssencePrice != null || cust.specialBottlePrice != null || cust.specialKitNormalPrice != null || cust.specialKitPlusPrice != null) && (
                           <div className="flex items-center gap-1 mt-0.5 flex-wrap">
                             {cust.specialEssencePrice != null && (
                               <span className="text-[9px] font-bold text-indigo-700 bg-indigo-50 px-1 py-0.2 rounded border border-indigo-100">
@@ -180,6 +180,16 @@ export const PosCustomerModule: React.FC<PosCustomerModuleProps> = React.memo(({
                             {cust.specialBottlePrice != null && (
                               <span className="text-[9px] font-bold text-purple-700 bg-purple-50 px-1 py-0.2 rounded border border-purple-100">
                                 Bote: ${Number(cust.specialBottlePrice).toFixed(2)}
+                              </span>
+                            )}
+                            {cust.specialKitNormalPrice != null && (
+                              <span className="text-[9px] font-bold text-emerald-700 bg-emerald-50 px-1 py-0.2 rounded border border-emerald-100">
+                                Armado: ${Number(cust.specialKitNormalPrice).toFixed(2)}
+                              </span>
+                            )}
+                            {cust.specialKitPlusPrice != null && (
+                              <span className="text-[9px] font-bold text-amber-700 bg-amber-50 px-1 py-0.2 rounded border border-amber-100">
+                                Plus: ${Number(cust.specialKitPlusPrice).toFixed(2)}
                               </span>
                             )}
                           </div>

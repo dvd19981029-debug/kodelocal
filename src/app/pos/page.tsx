@@ -175,6 +175,8 @@ export default function PosPage() {
   const [custSpecialEssencePrice, setCustSpecialEssencePrice] = useState('');
   const [custSpecialHalfEssencePrice, setCustSpecialHalfEssencePrice] = useState('');
   const [custSpecialBottlePrice, setCustSpecialBottlePrice] = useState('');
+  const [custSpecialKitNormalPrice, setCustSpecialKitNormalPrice] = useState('');
+  const [custSpecialKitPlusPrice, setCustSpecialKitPlusPrice] = useState('');
   const [custTierId, setCustTierId] = useState("");
   const [custCustomDiscountPct, setCustCustomDiscountPct] = useState<string>("");
   const [custBottleTierId, setCustBottleTierId] = useState("");
@@ -1026,6 +1028,14 @@ export default function PosPage() {
   const getItemPriceDetails = (item: CartItem) => {
     let listPrice = item.product.price;
     if (item.product.id.startsWith('kit-') || item.product.category === 'Arma tu propio perfume') {
+      const isPlusKit = item.presentation === 'KIT_PREPARADO_PLUS' || item.product.id.endsWith('-plus');
+      const specialKit = isPlusKit
+        ? activeCustomer?.specialKitPlusPrice
+        : activeCustomer?.specialKitNormalPrice;
+      if (specialKit != null && Number(specialKit) > 0) {
+        const fixedPrice = Number(Number(specialKit).toFixed(2));
+        return { listPrice: fixedPrice, finalPrice: fixedPrice, discountAmt: 0 };
+      }
       return { listPrice, finalPrice: listPrice, discountAmt: 0 };
     }
     const cat = item.product.category || '';
@@ -2093,6 +2103,8 @@ export default function PosPage() {
     setCustSpecialEssencePrice('');
     setCustSpecialHalfEssencePrice('');
     setCustSpecialBottlePrice('');
+    setCustSpecialKitNormalPrice('');
+    setCustSpecialKitPlusPrice('');
     setCustTierId('');
     setCustCustomDiscountPct('');
     setCustBottleTierId('');
@@ -2124,6 +2136,8 @@ export default function PosPage() {
     setCustSpecialEssencePrice(cust.specialEssencePrice != null ? String(cust.specialEssencePrice) : '');
     setCustSpecialHalfEssencePrice(cust.specialHalfEssencePrice != null ? String(cust.specialHalfEssencePrice) : '');
     setCustSpecialBottlePrice(cust.specialBottlePrice != null ? String(cust.specialBottlePrice) : '');
+    setCustSpecialKitNormalPrice(cust.specialKitNormalPrice != null ? String(cust.specialKitNormalPrice) : '');
+    setCustSpecialKitPlusPrice(cust.specialKitPlusPrice != null ? String(cust.specialKitPlusPrice) : '');
     setCustTierId(cust.tierId || '');
     setCustCustomDiscountPct(cust.customDiscountPct != null ? String(cust.customDiscountPct) : '');
     setCustBottleTierId(cust.bottleTierId || '');
@@ -2169,6 +2183,8 @@ export default function PosPage() {
       specialEssencePrice: custSpecialEssencePrice ? parseFloat(custSpecialEssencePrice) : null,
       specialHalfEssencePrice: custSpecialHalfEssencePrice ? parseFloat(custSpecialHalfEssencePrice) : null,
       specialBottlePrice: custSpecialBottlePrice ? parseFloat(custSpecialBottlePrice) : null,
+      specialKitNormalPrice: custSpecialKitNormalPrice ? parseFloat(custSpecialKitNormalPrice) : null,
+      specialKitPlusPrice: custSpecialKitPlusPrice ? parseFloat(custSpecialKitPlusPrice) : null,
       tierId: custTierId || null,
       tier: matchedTier ? {
         id: matchedTier.id,
@@ -2262,6 +2278,8 @@ export default function PosPage() {
               specialEssencePrice: customerPayload.specialEssencePrice,
               specialHalfEssencePrice: customerPayload.specialHalfEssencePrice,
               specialBottlePrice: customerPayload.specialBottlePrice,
+              specialKitNormalPrice: customerPayload.specialKitNormalPrice,
+              specialKitPlusPrice: customerPayload.specialKitPlusPrice,
               tierId: customerPayload.tierId,
               tier: customerPayload.tier,
               customDiscountPct: customerPayload.customDiscountPct,
@@ -4213,6 +4231,10 @@ export default function PosPage() {
         setCustSpecialHalfEssencePrice={setCustSpecialHalfEssencePrice}
         custSpecialBottlePrice={custSpecialBottlePrice}
         setCustSpecialBottlePrice={setCustSpecialBottlePrice}
+        custSpecialKitNormalPrice={custSpecialKitNormalPrice}
+        setCustSpecialKitNormalPrice={setCustSpecialKitNormalPrice}
+        custSpecialKitPlusPrice={custSpecialKitPlusPrice}
+        setCustSpecialKitPlusPrice={setCustSpecialKitPlusPrice}
 
         customerTiers={customerTiers}
 
@@ -4350,6 +4372,8 @@ export default function PosPage() {
         products={products}
         cart={cart}
         kitConfig={kitConfig}
+        specialKitNormalPrice={activeCustomer?.specialKitNormalPrice ?? null}
+        specialKitPlusPrice={activeCustomer?.specialKitPlusPrice ?? null}
         onAddKit={addKitToPosCart}
       />
     </div>

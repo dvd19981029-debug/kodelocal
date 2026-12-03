@@ -734,7 +734,7 @@ export default function CustomerDrawer() {
                     )}
 
                     {/* Precios Preferenciales Asignados */}
-                    {customer && (customer.specialEssencePrice != null || customer.specialHalfEssencePrice != null || customer.specialBottlePrice != null) && (
+                    {customer && (customer.specialEssencePrice != null || customer.specialHalfEssencePrice != null || customer.specialBottlePrice != null || customer.specialKitNormalPrice != null || customer.specialKitPlusPrice != null) && (
                       <div className="bg-gradient-to-r from-emerald-500/10 via-teal-500/10 to-indigo-500/10 border border-emerald-500/30 rounded-2xl p-4 shadow-2xs space-y-2.5">
                         <div className="flex items-center justify-between">
                           <span className="text-xs font-black text-emerald-950 uppercase tracking-wider flex items-center gap-1.5">
@@ -770,6 +770,22 @@ export default function CustomerDrawer() {
                               <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Botes / Ud</div>
                               <div className="text-sm font-black text-emerald-700 font-mono">
                                 ${Number(customer.specialBottlePrice).toFixed(2)}
+                              </div>
+                            </div>
+                          )}
+                          {customer.specialKitNormalPrice != null && (
+                            <div className="bg-white/90 backdrop-blur-xs p-2.5 rounded-xl border border-emerald-200/60 shadow-2xs text-center">
+                              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Perfume Armado</div>
+                              <div className="text-sm font-black text-emerald-700 font-mono">
+                                ${Number(customer.specialKitNormalPrice).toFixed(2)}
+                              </div>
+                            </div>
+                          )}
+                          {customer.specialKitPlusPrice != null && (
+                            <div className="bg-white/90 backdrop-blur-xs p-2.5 rounded-xl border border-emerald-200/60 shadow-2xs text-center">
+                              <div className="text-[10px] font-bold text-slate-500 uppercase tracking-tight">Perfume PLUS</div>
+                              <div className="text-sm font-black text-emerald-700 font-mono">
+                                ${Number(customer.specialKitPlusPrice).toFixed(2)}
                               </div>
                             </div>
                           )}

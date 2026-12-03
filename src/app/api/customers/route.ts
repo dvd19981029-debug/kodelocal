@@ -46,6 +46,8 @@ export async function GET(request: Request) {
       const effSpecialEssence = c.specialEssencePrice ?? siblingWithDiscount?.specialEssencePrice ?? null;
       const effSpecialHalf = (c as any).specialHalfEssencePrice ?? (siblingWithDiscount as any)?.specialHalfEssencePrice ?? null;
       const effSpecialBottle = c.specialBottlePrice ?? siblingWithDiscount?.specialBottlePrice ?? null;
+      const effSpecialKitNormal = (c as any).specialKitNormalPrice ?? (siblingWithDiscount as any)?.specialKitNormalPrice ?? null;
+      const effSpecialKitPlus = (c as any).specialKitPlusPrice ?? (siblingWithDiscount as any)?.specialKitPlusPrice ?? null;
 
       return {
         id: c.id,
@@ -68,6 +70,8 @@ export async function GET(request: Request) {
         specialEssencePrice: effSpecialEssence != null ? Number(effSpecialEssence) : null,
         specialHalfEssencePrice: effSpecialHalf != null ? Number(effSpecialHalf) : null,
         specialBottlePrice: effSpecialBottle != null ? Number(effSpecialBottle) : null,
+        specialKitNormalPrice: effSpecialKitNormal != null ? Number(effSpecialKitNormal) : null,
+        specialKitPlusPrice: effSpecialKitPlus != null ? Number(effSpecialKitPlus) : null,
         tierId: c.tierId || siblingWithDiscount?.tierId || null,
         customDiscountPct: c.customDiscountPct ?? siblingWithDiscount?.customDiscountPct ?? null,
         tier: c.tier || siblingWithDiscount?.tier || null,
@@ -124,6 +128,8 @@ export async function POST(request: Request) {
       specialEssencePrice,
       specialHalfEssencePrice,
       specialBottlePrice,
+      specialKitNormalPrice,
+      specialKitPlusPrice,
       tierId,
       customDiscountPct,
       bottleTierId,
@@ -186,6 +192,12 @@ export async function POST(request: Request) {
     }
     if (specialBottlePrice !== undefined) {
       data.specialBottlePrice = (specialBottlePrice !== null && specialBottlePrice !== '') ? Number(specialBottlePrice) : null;
+    }
+    if (specialKitNormalPrice !== undefined) {
+      data.specialKitNormalPrice = (specialKitNormalPrice !== null && specialKitNormalPrice !== '') ? Number(specialKitNormalPrice) : null;
+    }
+    if (specialKitPlusPrice !== undefined) {
+      data.specialKitPlusPrice = (specialKitPlusPrice !== null && specialKitPlusPrice !== '') ? Number(specialKitPlusPrice) : null;
     }
     if (tierId !== undefined) {
       data.tierId = tierId || null;
@@ -318,6 +330,8 @@ export async function POST(request: Request) {
               specialEssencePrice !== undefined ||
               specialHalfEssencePrice !== undefined ||
               specialBottlePrice !== undefined ||
+              specialKitNormalPrice !== undefined ||
+              specialKitPlusPrice !== undefined ||
               tierId !== undefined ||
               customDiscountPct !== undefined ||
               bottleTierId !== undefined ||
@@ -333,6 +347,8 @@ export async function POST(request: Request) {
                   specialEssencePrice: customer.specialEssencePrice,
                   specialHalfEssencePrice: (customer as any).specialHalfEssencePrice ?? null,
                   specialBottlePrice: customer.specialBottlePrice,
+                  specialKitNormalPrice: (customer as any).specialKitNormalPrice ?? null,
+                  specialKitPlusPrice: (customer as any).specialKitPlusPrice ?? null,
                   tierId: customer.tierId,
                   customDiscountPct: customer.customDiscountPct,
                   bottleTierId: customer.bottleTierId,
@@ -354,6 +370,8 @@ export async function POST(request: Request) {
                     specialEssencePrice: customer.specialEssencePrice ?? sibWithDisc.specialEssencePrice,
                     specialHalfEssencePrice: (customer as any).specialHalfEssencePrice ?? (sibWithDisc as any).specialHalfEssencePrice,
                     specialBottlePrice: customer.specialBottlePrice ?? sibWithDisc.specialBottlePrice,
+                    specialKitNormalPrice: (customer as any).specialKitNormalPrice ?? (sibWithDisc as any).specialKitNormalPrice,
+                    specialKitPlusPrice: (customer as any).specialKitPlusPrice ?? (sibWithDisc as any).specialKitPlusPrice,
                     bottleTierId: customer.bottleTierId || sibWithDisc.bottleTierId,
                     bottleCustomDiscountPct: customer.bottleCustomDiscountPct ?? sibWithDisc.bottleCustomDiscountPct,
                     suppliesTierId: customer.suppliesTierId || sibWithDisc.suppliesTierId,

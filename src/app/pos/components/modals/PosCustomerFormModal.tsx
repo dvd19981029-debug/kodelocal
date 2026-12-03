@@ -70,6 +70,10 @@ export interface PosCustomerFormModalProps {
   setCustSpecialHalfEssencePrice?: (val: string) => void;
   custSpecialBottlePrice?: string;
   setCustSpecialBottlePrice?: (val: string) => void;
+  custSpecialKitNormalPrice?: string;
+  setCustSpecialKitNormalPrice?: (val: string) => void;
+  custSpecialKitPlusPrice?: string;
+  setCustSpecialKitPlusPrice?: (val: string) => void;
 
   setCustDireccion: (val: string) => void;
   onSaveCustomer: (e: React.FormEvent) => void;
@@ -126,6 +130,10 @@ export const PosCustomerFormModal: React.FC<PosCustomerFormModalProps> = ({
   setCustSpecialHalfEssencePrice,
   custSpecialBottlePrice = '',
   setCustSpecialBottlePrice,
+  custSpecialKitNormalPrice = '',
+  setCustSpecialKitNormalPrice,
+  custSpecialKitPlusPrice = '',
+  setCustSpecialKitPlusPrice,
 
   onSaveCustomer,
 }) => {
@@ -595,6 +603,44 @@ export const PosCustomerFormModal: React.FC<PosCustomerFormModalProps> = ({
                     placeholder="Ej. 1.25 (vacío = estándar)"
                     value={custSpecialBottlePrice}
                     onChange={(e) => setCustSpecialBottlePrice && setCustSpecialBottlePrice(e.target.value)}
+                    className="clay-input w-full pl-7 text-xs font-mono font-bold"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 border-t border-indigo-100/80">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  Arma tu Perfume Normal ($ / 1 Oz)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Ej. 9.00 (vacío = estándar)"
+                    value={custSpecialKitNormalPrice}
+                    onChange={(e) => setCustSpecialKitNormalPrice && setCustSpecialKitNormalPrice(e.target.value)}
+                    className="clay-input w-full pl-7 text-xs font-mono font-bold"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  Arma tu Perfume PLUS ($ / 1.5 Oz)
+                </label>
+                <div className="relative">
+                  <span className="absolute left-3 top-1/2 -translate-y-1/2 text-xs font-bold text-slate-400">$</span>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="Ej. 11.00 (vacío = estándar)"
+                    value={custSpecialKitPlusPrice}
+                    onChange={(e) => setCustSpecialKitPlusPrice && setCustSpecialKitPlusPrice(e.target.value)}
                     className="clay-input w-full pl-7 text-xs font-mono font-bold"
                   />
                 </div>

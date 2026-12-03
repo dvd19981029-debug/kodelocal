@@ -18,6 +18,8 @@ export interface PosArmaTuPerfumeModalProps {
   products: ProductItem[];
   cart: CartItem[];
   kitConfig: { basePrice: number; extraShotPrice: number };
+  specialKitNormalPrice?: number | null;
+  specialKitPlusPrice?: number | null;
   onAddKit: (payload: {
     essence: ProductItem;
     bottle: ProductItem;
@@ -46,6 +48,8 @@ export const PosArmaTuPerfumeModal: React.FC<PosArmaTuPerfumeModalProps> = ({
   products,
   cart,
   kitConfig,
+  specialKitNormalPrice = null,
+  specialKitPlusPrice = null,
   onAddKit,
 }) => {
   const [search, setSearch] = useState('');
@@ -186,12 +190,16 @@ export const PosArmaTuPerfumeModal: React.FC<PosArmaTuPerfumeModalProps> = ({
     selectedEssence?.finishedPerfumePrice != null
       ? Number(selectedEssence.finishedPerfumePrice)
       : kitConfig.basePrice;
-  const baseKitPrice = isBlackWeekPromo ? BLACK_WEEK_KIT_BASE_PRICE : regularBaseKitPrice;
+  const hasCustomNormal = !isBlackWeekPromo && specialKitNormalPrice != null && Number(specialKitNormalPrice) > 0;
+  const hasCustomPlus = !isBlackWeekPromo && specialKitPlusPrice != null && Number(specialKitPlusPrice) > 0;
+  const baseKitPrice = isBlackWeekPromo
+    ? BLACK_WEEK_KIT_BASE_PRICE
+    : (hasCustomNormal ? Number(specialKitNormalPrice) : regularBaseKitPrice);
   const effectiveExtraShotPrice = isBlackWeekPromo
     ? BLACK_WEEK_KIT_EXTRASHOT_ADDON
-    : kitConfig.extraShotPrice;
+    : (hasCustomPlus ? Math.max(0, Number((Number(specialKitPlusPrice) - baseKitPrice).toFixed(2))) : kitConfig.extraShotPrice);
   const unitPrice = isPlus
-    ? Number((baseKitPrice + effectiveExtraShotPrice).toFixed(2))
+    ? (hasCustomPlus ? Number(Number(specialKitPlusPrice).toFixed(2)) : Number((baseKitPrice + effectiveExtraShotPrice).toFixed(2)))
     : baseKitPrice;
   const lineTotal = Number((unitPrice * quantity).toFixed(2));
   const canSubmit = Boolean(selectedEssence && selectedBottle && maxKits >= 1 && quantity >= 1);

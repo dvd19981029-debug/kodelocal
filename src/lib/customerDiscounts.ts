@@ -42,6 +42,8 @@ export function hasCustomerDiscountFields(c: any): boolean {
       c.specialEssencePrice != null ||
       c.specialHalfEssencePrice != null ||
       c.specialBottlePrice != null ||
+      c.specialKitNormalPrice != null ||
+      c.specialKitPlusPrice != null ||
       c.bottleTierId ||
       c.bottleCustomDiscountPct != null ||
       c.suppliesTierId ||
@@ -143,6 +145,14 @@ export function consolidateCustomerDiscounts<T extends Record<string, any>>(
     specialBottlePrice:
       base.specialBottlePrice ??
       candidates.find((c) => c.specialBottlePrice != null)?.specialBottlePrice ??
+      null,
+    specialKitNormalPrice:
+      base.specialKitNormalPrice ??
+      candidates.find((c) => c.specialKitNormalPrice != null)?.specialKitNormalPrice ??
+      null,
+    specialKitPlusPrice:
+      base.specialKitPlusPrice ??
+      candidates.find((c) => c.specialKitPlusPrice != null)?.specialKitPlusPrice ??
       null,
   };
 }

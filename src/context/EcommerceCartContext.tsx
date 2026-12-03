@@ -87,7 +87,17 @@ export function applyCustomerProductPricing(
   let effectivePrice = originalPrice;
   let hasSpecialFixedPrice = false;
 
-  if (isEssence && presentation !== 'KIT_PREPARADO' && presentation !== 'KIT_PREPARADO_PLUS') {
+  if (presentation === 'KIT_PREPARADO') {
+    if (customer.specialKitNormalPrice != null && Number(customer.specialKitNormalPrice) > 0) {
+      effectivePrice = Number(Number(customer.specialKitNormalPrice).toFixed(2));
+      hasSpecialFixedPrice = true;
+    }
+  } else if (presentation === 'KIT_PREPARADO_PLUS') {
+    if (customer.specialKitPlusPrice != null && Number(customer.specialKitPlusPrice) > 0) {
+      effectivePrice = Number(Number(customer.specialKitPlusPrice).toFixed(2));
+      hasSpecialFixedPrice = true;
+    }
+  } else if (isEssence) {
     if (presentation === 'MEDIA_ONZA') {
       if (customer.specialHalfEssencePrice != null && Number(customer.specialHalfEssencePrice) > 0) {
         effectivePrice = Number(Number(customer.specialHalfEssencePrice).toFixed(2));
@@ -798,6 +808,8 @@ export function EcommerceCartProvider({ children }: { children: React.ReactNode 
     customer?.specialEssencePrice,
     customer?.specialHalfEssencePrice,
     customer?.specialBottlePrice,
+    customer?.specialKitNormalPrice,
+    customer?.specialKitPlusPrice,
     customer?.tierId,
     customer?.tier?.discountPct,
     customer?.customDiscountPct,
