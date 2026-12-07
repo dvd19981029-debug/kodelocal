@@ -202,19 +202,198 @@ export async function GET(request: Request) {
     // 3. Gastos de Insumos y Costos
     const purchasesTotal = purchases.reduce((sum, p) => sum + Number(p.total || 0), 0);
 
-    // Cálculo de Costo de Mercancía Vendida (COGS)
+    // Cálculo de Costo de Mercancía Vendida (COGS) y desglose por categoría de producto
     let cogsTotal = 0;
     let onzasVendidas = 0;
     const productAgg: Record<string, { name: string; quantity: number; revenue: number; ounces: number }> = {};
 
-    const processItem = (it: {
+    type CategoryBucketKey = 'esencias' | 'botes' | 'alcohol' | 'equipo' | 'fijadores' | 'cajas' | 'stickers';
+    const CATEGORY_META: Array<{ key: CategoryBucketKey; label: string; subtitle: string }> = [
+      { key: 'esencias', label: 'Esencias', subtitle: '1 oz, ½ oz y perfumes armados' },
+      { key: 'botes', label: 'Botes', subtitle: 'Frascos de vidrio 100ml' },
+      { key: 'alcohol', label: 'Alcohol', subtitle: '1L, ½L y alcohol perfumero' },
+      { key: 'equipo', label: 'Equipo', subtitle: 'Piseta, embudo' },
+      { key: 'fijadores', label: 'Fijadores', subtitle: 'Galaxolide, Dipropilenglicol' },
+      { key: 'cajas', label: 'Cajas', subtitle: 'Edición Fiestas y genéricas' },
+      { key: 'stickers', label: 'Stickers', subtitle: 'Etiquetas de fragancias' },
+    ];
+
+    const productCategoryById = new Map<string, string>();
+    products.forEach((p) => {
+      if (p.id && p.category?.name) productCategoryById.set(p.id, p.category.name);
+    });
+
+    const classifyCategory = (it: {
       productName: string;
       presentation?: string | null;
       unit?: string | null;
-      quantity: number;
-      total: any;
       productId?: string | null;
-    }) => {
+    }): CategoryBucketKey | null => {
+      const pid = String(it.productId || '').toLowerCase();
+      const rawLower = String(it.productName || '').toLowerCase();
+      const pres = String(it.presentation || it.unit || '').toLowerCase();
+      const dbCat = (it.productId && productCategoryById.get(it.productId)) || '';
+
+      if (
+        pid === 'envio-dom' ||
+        pres === 'servicio' ||
+        rawLower.includes('servicio de envío') ||
+        rawLower.includes('envío a domicilio')
+      ) {
+        return null;
+      }
+
+      if (pid.startsWith('sticker-') || dbCat === 'Stickers' || rawLower.includes('sticker') || rawLower.includes('etiqueta')) {
+        return 'stickers';
+      }
+      if (pid.startsWith('caja-') || rawLower.includes('caja')) {
+        return 'cajas';
+      }
+      if (
+        pid.includes('piseta') ||
+        pid.includes('embudo') ||
+        rawLower.includes('piseta') ||
+        rawLower.includes('embudo') ||
+        rawLower.includes('pipeta') ||
+        rawLower.includes('jeringa')
+      ) {
+        return 'equipo';
+      }
+      if (
+        pid.includes('galaxolide') ||
+        pid.includes('dipropilenglicol') ||
+        rawLower.includes('galaxolide') ||
+        rawLower.includes('dipropilenglicol') ||
+        (rawLower.includes('fijador') && !rawLower.includes('alcohol') && !rawLower.includes('litro'))
+      ) {
+        return 'fijadores';
+      }
+      if (
+        pid.startsWith('alcohol-') ||
+        pid === 'cmvfrqz7v0003jp08y8bmrnpz' ||
+        rawLower.includes('alcohol') ||
+        rawLower.includes('litro') ||
+        pres.includes('litro')
+      ) {
+        return 'alcohol';
+      }
+      if (
+        pid.startsWith('bote-') ||
+        dbCat === 'Botes' ||
+        rawLower.includes('bote ') ||
+        rawLower.startsWith('bote') ||
+        rawLower.includes('frasco')
+      ) {
+        return 'botes';
+      }
+      if (
+        pid.startsWith('esencia-') ||
+        pid.startsWith('kit-') ||
+        dbCat === 'Esencias para Perfume' ||
+        rawLower.includes('arma tu propio perfume') ||
+        pres.includes('onza') ||
+        pres.includes('oz')
+      ) {
+        return 'esencias';
+      }
+      return 'esencias';
+    };
+
+    // Generar buckets de tiempo en hora local de El Salvador (UTC-6)
+    const nowSv = new Date();
+    const svTodayStr = nowSv.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
+    const svCurrentHour = Number(
+      nowSv.toLocaleTimeString('en-GB', { timeZone: 'America/El_Salvador', hour: '2-digit', hour12: false })
+    );
+    const startDateVal = dateCondition?.gte || productionStartDate;
+    const startSvStr = startDateVal.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
+    const spanDays = Math.max(
+      1,
+      Math.ceil((new Date(`${svTodayStr}T12:00:00-06:00`).getTime() - new Date(`${startSvStr}T12:00:00-06:00`).getTime()) / (24 * 60 * 60 * 1000)) + 1
+    );
+
+    const granularity: 'hour' | 'day' | 'month' =
+      period === 'hoy' ? 'hour' : spanDays <= 75 ? 'day' : 'month';
+
+    const timeBuckets: Array<{ key: string; label: string }> = [];
+    if (granularity === 'hour') {
+      const endHour = Math.max(19, Math.min(23, svCurrentHour));
+      for (let h = 8; h <= endHour; h++) {
+        const hh = String(h).padStart(2, '0');
+        timeBuckets.push({ key: hh, label: `${hh}:00` });
+      }
+    } else if (granularity === 'day') {
+      const cur = new Date(`${startSvStr}T12:00:00-06:00`);
+      const end = new Date(`${svTodayStr}T12:00:00-06:00`);
+      while (cur <= end) {
+        const iso = cur.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
+        const [, mm, dd] = iso.split('-');
+        timeBuckets.push({ key: iso, label: `${dd}/${mm}` });
+        cur.setDate(cur.getDate() + 1);
+      }
+    } else {
+      const [sy, sm] = startSvStr.split('-').map(Number);
+      const [ey, em] = svTodayStr.split('-').map(Number);
+      const monthNames = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+      let y = sy;
+      let m = sm;
+      while (y < ey || (y === ey && m <= em)) {
+        const mk = `${y}-${String(m).padStart(2, '0')}`;
+        timeBuckets.push({ key: mk, label: `${monthNames[m - 1]} ${String(y).slice(-2)}` });
+        m++;
+        if (m > 12) {
+          m = 1;
+          y++;
+        }
+      }
+    }
+
+    const bucketIndexMap = new Map<string, number>();
+    timeBuckets.forEach((b, idx) => bucketIndexMap.set(b.key, idx));
+
+    const getBucketKeyForDate = (dt: Date): string => {
+      if (granularity === 'hour') {
+        const hhRaw = dt.toLocaleTimeString('en-GB', { timeZone: 'America/El_Salvador', hour: '2-digit', hour12: false });
+        const hNum = Number(hhRaw) % 24;
+        if (hNum < 8) return '08';
+        return String(hNum).padStart(2, '0');
+      }
+      const iso = dt.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
+      return granularity === 'day' ? iso : iso.slice(0, 7);
+    };
+
+    const categoryStats: Record<
+      CategoryBucketKey,
+      {
+        revenue: number;
+        quantity: number;
+        ounces: number;
+        orderIds: Set<string>;
+        seriesRev: number[];
+        seriesQty: number[];
+      }
+    > = {
+      esencias: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+      botes: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+      alcohol: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+      equipo: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+      fijadores: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+      cajas: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+      stickers: { revenue: 0, quantity: 0, ounces: 0, orderIds: new Set(), seriesRev: timeBuckets.map(() => 0), seriesQty: timeBuckets.map(() => 0) },
+    };
+
+    const processItem = (
+      it: {
+        productName: string;
+        presentation?: string | null;
+        unit?: string | null;
+        quantity: number;
+        total: any;
+        productId?: string | null;
+      },
+      parentDate?: Date,
+      parentOrderId?: string
+    ) => {
       const rawName = it.productName || 'Producto';
       const rawLower = rawName.toLowerCase();
       const pres = String(it.presentation || it.unit || '').toLowerCase();
@@ -286,10 +465,52 @@ export async function GET(request: Request) {
         productAgg[cleanName].revenue += rev;
         productAgg[cleanName].ounces += oz;
       }
+
+      // Acumular métricas y serie temporal por categoría de producto
+      const catKey = classifyCategory(it);
+      if (catKey) {
+        const cs = categoryStats[catKey];
+        cs.revenue += rev;
+        cs.quantity += qty;
+        if (oz > 0) cs.ounces += oz;
+        if (parentOrderId) cs.orderIds.add(parentOrderId);
+        if (parentDate) {
+          const bk = getBucketKeyForDate(parentDate);
+          const bIdx = bucketIndexMap.get(bk);
+          if (bIdx !== undefined) {
+            cs.seriesRev[bIdx] += rev;
+            cs.seriesQty[bIdx] += qty;
+          }
+        }
+      }
     };
 
-    validOrders.forEach((o) => o.items.forEach(processItem));
-    validSales.forEach((s) => s.items.forEach(processItem));
+    validOrders.forEach((o) => o.items.forEach((it) => processItem(it, o.createdAt, `web-${o.id}`)));
+    validSales.forEach((s) => s.items.forEach((it) => processItem(it, s.createdAt, `pos-${s.id}`)));
+
+    const totalCategorizedRev = CATEGORY_META.reduce((acc, m) => acc + categoryStats[m.key].revenue, 0);
+    const ventasPorCategoria = {
+      granularity,
+      categories: CATEGORY_META.map((m) => {
+        const st = categoryStats[m.key];
+        return {
+          key: m.key,
+          label: m.label,
+          subtitle: m.subtitle,
+          revenue: Number(st.revenue.toFixed(2)),
+          quantity: st.quantity,
+          ounces: m.key === 'esencias' ? Number(st.ounces.toFixed(1)) : undefined,
+          ordersCount: st.orderIds.size,
+          shareRevenue: totalCategorizedRev > 0 ? Number(((st.revenue / totalCategorizedRev) * 100).toFixed(1)) : 0,
+          series: timeBuckets.map((b, idx) => ({
+            key: b.key,
+            label: b.label,
+            revenue: Number(st.seriesRev[idx].toFixed(2)),
+            quantity: st.seriesQty[idx],
+          })),
+        };
+      }),
+    };
 
     // Si hay compras directas registradas se usan compras, sino se usa el costo directo de insumos vendidos
     const totalGastosCompras = purchasesTotal > 0 ? purchasesTotal : Number(cogsTotal.toFixed(2));
@@ -1317,6 +1538,7 @@ export async function GET(request: Request) {
       metodosPago,
       topFragancias,
       topDepartamentos,
+      ventasPorCategoria,
       inventario: {
         totalProductos: inventoriedProducts.length,
         totalStockOnzas,

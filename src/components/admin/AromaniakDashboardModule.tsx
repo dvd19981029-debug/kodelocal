@@ -223,6 +223,25 @@ export interface AromaniakDashboardData {
     count: number;
     total: number;
   }>;
+  ventasPorCategoria?: {
+    granularity: 'hour' | 'day' | 'month';
+    categories: Array<{
+      key: 'esencias' | 'botes' | 'alcohol' | 'equipo' | 'fijadores' | 'cajas' | 'stickers';
+      label: string;
+      subtitle: string;
+      revenue: number;
+      quantity: number;
+      ounces?: number;
+      ordersCount: number;
+      shareRevenue: number;
+      series: Array<{
+        key: string;
+        label: string;
+        revenue: number;
+        quantity: number;
+      }>;
+    }>;
+  };
   inventario: {
     totalProductos: number;
     totalStockOnzas: number;
@@ -275,6 +294,12 @@ export default function AromaniakDashboardModule({
   const [data, setData] = useState<AromaniakDashboardData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [lastUpdated, setLastUpdated] = useState<string>('');
+  const [showCategoryView, setShowCategoryView] = useState(false);
+  const [categoryMetric, setCategoryMetric] = useState<'revenue' | 'quantity'>('revenue');
+  const [selectedCategoryKey, setSelectedCategoryKey] = useState<
+    'esencias' | 'botes' | 'alcohol' | 'equipo' | 'fijadores' | 'cajas' | 'stickers' | null
+  >(null);
+  const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
 
   const fetchDashboardData = useCallback(async (selectedPeriod: DashboardPeriod) => {
     setIsLoading(true);
@@ -528,6 +553,23 @@ export default function AromaniakDashboardModule({
               <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin text-indigo-600' : ''}`} />
             </button>
 
+            {/* Botón Ver por Categoría */}
+            <button
+              onClick={() => {
+                setShowCategoryView((prev) => !prev);
+                setHoveredPointIdx(null);
+              }}
+              title="Ver ventas desglosadas por categoría con gráfico de líneas"
+              className={`px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 font-bold transition-all cursor-pointer shrink-0 border ${
+                showCategoryView
+                  ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                  : 'clay-btn clay-btn-light text-slate-700 border-slate-200/80'
+              }`}
+            >
+              <Layers className={`w-3.5 h-3.5 ${showCategoryView ? 'text-white' : 'text-indigo-600'}`} />
+              <span>Ver por Categoría</span>
+            </button>
+
             {/* Botón Exportar CSV Contable */}
             <button
               onClick={handleExportCsv}
@@ -571,6 +613,341 @@ export default function AromaniakDashboardModule({
           <span>Actualizado: {lastUpdated}</span>
         </div>
       )}
+
+      {/* ================= PANEL DESPLEGABLE: VER POR CATEGORÍA ================= */}
+      {showCategoryView && (() => {
+        const catData = data?.ventasPorCategoria;
+        const categories = catData?.categories || [];
+        const totalCatRevenue = categories.reduce((acc, c) => acc + c.revenue, 0);
+        const totalCatQuantity = categories.reduce((acc, c) => acc + c.quantity, 0);
+        const maxVal = Math.max(
+          ...categories.map((c) => (categoryMetric === 'revenue' ? c.revenue : c.quantity)),
+          1
+        );
+        const selectedCategory = selectedCategoryKey
+          ? categories.find((c) => c.key === selectedCategoryKey) || null
+          : null;
+
+        const categoryColors: Record<string, { stroke: string; fill: string; badge: string; ring: string }> = {
+          esencias: { stroke: '#6366f1', fill: '#6366f1', badge: 'bg-indigo-100 text-indigo-700', ring: 'border-indigo-500 ring-2 ring-indigo-200 bg-indigo-50/40' },
+          botes: { stroke: '#8b5cf6', fill: '#8b5cf6', badge: 'bg-violet-100 text-violet-700', ring: 'border-violet-500 ring-2 ring-violet-200 bg-violet-50/40' },
+          alcohol: { stroke: '#0ea5e9', fill: '#0ea5e9', badge: 'bg-sky-100 text-sky-700', ring: 'border-sky-500 ring-2 ring-sky-200 bg-sky-50/40' },
+          equipo: { stroke: '#f59e0b', fill: '#f59e0b', badge: 'bg-amber-100 text-amber-800', ring: 'border-amber-500 ring-2 ring-amber-200 bg-amber-50/40' },
+          fijadores: { stroke: '#10b981', fill: '#10b981', badge: 'bg-emerald-100 text-emerald-700', ring: 'border-emerald-500 ring-2 ring-emerald-200 bg-emerald-50/40' },
+          cajas: { stroke: '#ec4899', fill: '#ec4899', badge: 'bg-pink-100 text-pink-700', ring: 'border-pink-500 ring-2 ring-pink-200 bg-pink-50/40' },
+          stickers: { stroke: '#14b8a6', fill: '#14b8a6', badge: 'bg-teal-100 text-teal-700', ring: 'border-teal-500 ring-2 ring-teal-200 bg-teal-50/40' },
+        };
+
+        return (
+          <div className="clay-card p-5 sm:p-6 space-y-5 border border-indigo-200/80 animate-in fade-in duration-150">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div>
+                <h3 className="text-base sm:text-lg font-black text-slate-800 flex items-center gap-2">
+                  <Layers className="w-4 h-4 text-indigo-600" />
+                  <span>Ventas por Categoría</span>
+                </h3>
+                <p className="text-xs text-slate-500 font-medium mt-0.5">
+                  Total categorizado: <strong className="text-slate-800 font-mono">${totalCatRevenue.toFixed(2)}</strong> ·{' '}
+                  <strong className="text-slate-800 font-mono">{totalCatQuantity.toLocaleString('es-SV')} uds</strong> · Haz clic en una categoría para ver su gráfico de líneas
+                </p>
+              </div>
+
+              <div className="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200/80 text-xs font-bold text-slate-600 self-start sm:self-auto">
+                <button
+                  type="button"
+                  onClick={() => setCategoryMetric('revenue')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                    categoryMetric === 'revenue'
+                      ? 'bg-white text-indigo-600 shadow-sm font-black'
+                      : 'hover:text-slate-900'
+                  }`}
+                >
+                  Por Monto ($)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCategoryMetric('quantity')}
+                  className={`px-3 py-1.5 rounded-lg transition-all cursor-pointer ${
+                    categoryMetric === 'quantity'
+                      ? 'bg-white text-indigo-600 shadow-sm font-black'
+                      : 'hover:text-slate-900'
+                  }`}
+                >
+                  Por Cantidad
+                </button>
+              </div>
+            </div>
+
+            {/* Tarjetas de las 7 categorías */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-7 gap-2.5">
+              {categories.map((cat) => {
+                const isSelected = selectedCategoryKey === cat.key;
+                const val = categoryMetric === 'revenue' ? cat.revenue : cat.quantity;
+                const barPct = maxVal > 0 ? Math.max(val > 0 ? 6 : 0, (val / maxVal) * 100) : 0;
+                const qtyShare = totalCatQuantity > 0 ? ((cat.quantity / totalCatQuantity) * 100).toFixed(1) : '0.0';
+                const theme = categoryColors[cat.key] || categoryColors.esencias;
+
+                return (
+                  <button
+                    key={cat.key}
+                    type="button"
+                    onClick={() => {
+                      setSelectedCategoryKey((prev) => (prev === cat.key ? null : cat.key));
+                      setHoveredPointIdx(null);
+                    }}
+                    className={`text-left p-3.5 rounded-2xl border transition-all cursor-pointer flex flex-col justify-between gap-2 ${
+                      isSelected
+                        ? theme.ring
+                        : 'bg-white border-slate-200/80 hover:border-indigo-300 hover:shadow-xs'
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-black text-slate-800 truncate">{cat.label}</span>
+                        <span className={`text-[10px] font-black px-1.5 py-0.5 rounded-md ${theme.badge}`}>
+                          {categoryMetric === 'revenue' ? `${cat.shareRevenue}%` : `${qtyShare}%`}
+                        </span>
+                      </div>
+                      <p className="text-[10px] text-slate-400 font-medium truncate mt-0.5">{cat.subtitle}</p>
+                    </div>
+
+                    <div>
+                      <div className="text-lg font-black text-slate-900 font-mono leading-tight">
+                        {categoryMetric === 'revenue'
+                          ? `$${cat.revenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                          : `${cat.quantity.toLocaleString('es-SV')} uds`}
+                      </div>
+                      <div className="text-[11px] font-bold text-slate-500 font-mono mt-0.5">
+                        {categoryMetric === 'revenue'
+                          ? `${cat.quantity.toLocaleString('es-SV')} uds${cat.ounces != null ? ` (${cat.ounces} oz)` : ''}`
+                          : `$${cat.revenue.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
+                      </div>
+                      <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mt-2">
+                        <div
+                          className="h-full rounded-full transition-all duration-300"
+                          style={{ width: `${barPct}%`, backgroundColor: theme.stroke }}
+                        />
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Gráfico de Líneas al hacer clic en una categoría */}
+            {selectedCategory ? (() => {
+              const pts = selectedCategory.series || [];
+              const theme = categoryColors[selectedCategory.key] || categoryColors.esencias;
+              const values = pts.map((p) => (categoryMetric === 'revenue' ? p.revenue : p.quantity));
+              const maxY = Math.max(...values, 1);
+              const totalPeriodVal = values.reduce((a, b) => a + b, 0);
+              const avgVal = pts.length > 0 ? totalPeriodVal / pts.length : 0;
+              let peakIdx = 0;
+              values.forEach((v, i) => {
+                if (v > values[peakIdx]) peakIdx = i;
+              });
+
+              const W = 760;
+              const H = 220;
+              const padL = 56;
+              const padR = 18;
+              const padT = 18;
+              const padB = 34;
+              const plotW = W - padL - padR;
+              const plotH = H - padT - padB;
+
+              const coords = pts.map((p, i) => {
+                const x = pts.length <= 1 ? padL + plotW / 2 : padL + (i / (pts.length - 1)) * plotW;
+                const val = categoryMetric === 'revenue' ? p.revenue : p.quantity;
+                const y = padT + plotH - (val / maxY) * plotH;
+                return { x, y, val, ...p };
+              });
+
+              const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+              const areaPath =
+                coords.length > 0
+                  ? `${linePath} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+                  : '';
+
+              const labelStep = Math.max(1, Math.ceil(pts.length / 9));
+              const hovered = hoveredPointIdx != null ? coords[hoveredPointIdx] : null;
+              const formatVal = (v: number) =>
+                categoryMetric === 'revenue'
+                  ? `$${v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                  : `${Math.round(v).toLocaleString('es-SV')} uds`;
+
+              return (
+                <div className="rounded-2xl bg-slate-50/80 border border-slate-200/80 p-4 sm:p-5 space-y-3">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span
+                          className="w-2.5 h-2.5 rounded-full shrink-0"
+                          style={{ backgroundColor: theme.stroke }}
+                        />
+                        <h4 className="text-sm font-black text-slate-900">
+                          Comportamiento de {selectedCategory.label}{' '}
+                          <span className="text-slate-500 font-semibold">
+                            ({categoryMetric === 'revenue' ? 'Monto $' : 'Cantidad de unidades'})
+                          </span>
+                        </h4>
+                      </div>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        {selectedCategory.ordersCount} {selectedCategory.ordersCount === 1 ? 'venta' : 'ventas'} en el período ·{' '}
+                        {catData?.granularity === 'hour' ? 'Evolución por hora' : catData?.granularity === 'month' ? 'Evolución mensual' : 'Evolución diaria'}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+                      <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700">
+                        Total: <strong className="font-mono text-slate-900">{formatVal(totalPeriodVal)}</strong>
+                      </span>
+                      <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700">
+                        Prom.: <strong className="font-mono text-slate-900">{formatVal(avgVal)}</strong>
+                      </span>
+                      {pts[peakIdx] && (
+                        <span className="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700">
+                          Pico: <strong className="font-mono text-slate-900">{formatVal(values[peakIdx])}</strong>{' '}
+                          <span className="text-slate-400">({pts[peakIdx].label})</span>
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Tooltip activo */}
+                  <div className="min-h-[24px] flex items-center justify-between text-xs px-1">
+                    {hovered ? (
+                      <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 text-white font-bold text-[11px]">
+                        <span>{hovered.label}</span>
+                        <span className="text-slate-400">·</span>
+                        <span className="font-mono">${hovered.revenue.toFixed(2)}</span>
+                        <span className="text-slate-400">·</span>
+                        <span className="font-mono">{hovered.quantity} uds</span>
+                      </div>
+                    ) : (
+                      <span className="text-[11px] text-slate-400 font-medium">
+                        Pasa el cursor o toca un punto del gráfico para ver el detalle exacto.
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="w-full overflow-x-auto">
+                    <svg
+                      viewBox={`0 0 ${W} ${H}`}
+                      className="w-full min-w-[480px] h-auto select-none"
+                      onMouseLeave={() => setHoveredPointIdx(null)}
+                    >
+                      <defs>
+                        <linearGradient id={`catGrad-${selectedCategory.key}`} x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0%" stopColor={theme.fill} stopOpacity="0.24" />
+                          <stop offset="100%" stopColor={theme.fill} stopOpacity="0.01" />
+                        </linearGradient>
+                      </defs>
+
+                      {/* Líneas guía horizontales + eje Y */}
+                      {[0, 0.25, 0.5, 0.75, 1].map((ratio, idx) => {
+                        const gy = padT + plotH - ratio * plotH;
+                        const labelNum = maxY * ratio;
+                        return (
+                          <g key={idx}>
+                            <line
+                              x1={padL}
+                              y1={gy}
+                              x2={W - padR}
+                              y2={gy}
+                              stroke="#e2e8f0"
+                              strokeDasharray={idx === 0 ? undefined : '3 3'}
+                              strokeWidth="1"
+                            />
+                            <text
+                              x={padL - 8}
+                              y={gy + 3.5}
+                              textAnchor="end"
+                              className="fill-slate-400 text-[10px] font-mono"
+                            >
+                              {categoryMetric === 'revenue'
+                                ? `$${labelNum >= 100 ? Math.round(labelNum) : labelNum.toFixed(0)}`
+                                : Math.round(labelNum)}
+                            </text>
+                          </g>
+                        );
+                      })}
+
+                      {/* Área y Línea */}
+                      {areaPath && (
+                        <path d={areaPath} fill={`url(#catGrad-${selectedCategory.key})`} />
+                      )}
+                      {linePath && (
+                        <path
+                          d={linePath}
+                          fill="none"
+                          stroke={theme.stroke}
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      )}
+
+                      {/* Puntos interactivos y etiquetas X */}
+                      {coords.map((c, i) => {
+                        const isHov = hoveredPointIdx === i;
+                        const showLabel = i === 0 || i === coords.length - 1 || i % labelStep === 0;
+                        return (
+                          <g key={c.key}>
+                            {isHov && (
+                              <line
+                                x1={c.x}
+                                y1={padT}
+                                x2={c.x}
+                                y2={padT + plotH}
+                                stroke={theme.stroke}
+                                strokeDasharray="3 3"
+                                strokeWidth="1"
+                                opacity="0.5"
+                              />
+                            )}
+                            <circle
+                              cx={c.x}
+                              cy={c.y}
+                              r={isHov ? 5.5 : pts.length > 25 ? 2.8 : 3.8}
+                              fill="#ffffff"
+                              stroke={theme.stroke}
+                              strokeWidth={isHov ? 2.8 : 2}
+                            />
+                            <circle
+                              cx={c.x}
+                              cy={c.y}
+                              r={12}
+                              fill="transparent"
+                              className="cursor-pointer"
+                              onMouseEnter={() => setHoveredPointIdx(i)}
+                              onClick={() => setHoveredPointIdx(i)}
+                            />
+                            {showLabel && (
+                              <text
+                                x={c.x}
+                                y={H - 10}
+                                textAnchor="middle"
+                                className="fill-slate-400 text-[9.5px] font-mono"
+                              >
+                                {c.label}
+                              </text>
+                            )}
+                          </g>
+                        );
+                      })}
+                    </svg>
+                  </div>
+                </div>
+              );
+            })() : (
+              <div className="rounded-2xl bg-slate-50 border border-dashed border-slate-200 py-5 px-4 text-center text-xs text-slate-500 font-medium">
+                Haz clic en cualquiera de las categorías arriba para ver su <strong>gráfico de líneas</strong> en el período seleccionado.
+              </div>
+            )}
+          </div>
+        );
+      })()}
 
       {/* ================= BLOQUE 1: KPIs FINANCIEROS (ESTILO KODE BI) ================= */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
