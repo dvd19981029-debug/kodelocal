@@ -66,13 +66,20 @@ export async function GET(request: Request) {
     let todayCashCount = null;
     if (todayCashCountRecord) {
       let counts: Record<string, string> = {};
+      let reconciliation: any = null;
       try {
-        counts = JSON.parse(todayCashCountRecord.reason || '{}');
+        const parsed = JSON.parse(todayCashCountRecord.reason || '{}');
+        if (parsed && typeof parsed === 'object') {
+          const { _reconciliation, ...onlyCounts } = parsed;
+          counts = onlyCounts;
+          reconciliation = _reconciliation || null;
+        }
       } catch {}
       todayCashCount = {
         id: todayCashCountRecord.id,
         total: Number(todayCashCountRecord.amount || 0),
         counts,
+        reconciliation,
         performedBy: todayCashCountRecord.performedBy,
         updatedAt: todayCashCountRecord.createdAt,
       };
@@ -90,7 +97,11 @@ export async function GET(request: Request) {
     if (previousCashCountRecord) {
       let counts: Record<string, string> = {};
       try {
-        counts = JSON.parse(previousCashCountRecord.reason || '{}');
+        const parsed = JSON.parse(previousCashCountRecord.reason || '{}');
+        if (parsed && typeof parsed === 'object') {
+          const { _reconciliation, ...onlyCounts } = parsed;
+          counts = onlyCounts;
+        }
       } catch {}
       previousCashCount = {
         id: previousCashCountRecord.id,
@@ -189,13 +200,28 @@ export async function POST(request: Request) {
       let totalBitcoin = 0;
 
       shift.sales.forEach((s) => {
+        const st = String(s.orderStatus || '').toUpperCase();
+        if (st === 'CANCELADO' || st === 'CANCELLED' || st === 'ANULADA') return;
+        if (String(s.paymentStatus || '').toUpperCase() === 'CANCELLED') return;
+
         const val = Number(s.total || 0);
         totalSales += val;
 
-        if (s.paymentMethod === 'CASH') totalCash += val;
-        else if (s.paymentMethod === 'CARD') totalCard += val;
-        else if (s.paymentMethod === 'TRANSFER') totalTransfer += val;
-        else if (s.paymentMethod === 'BITCOIN') totalBitcoin += val;
+        if (Array.isArray(s.payments) && s.payments.length > 1) {
+          s.payments.forEach((p) => {
+            const pAmt = Number(p.amount || 0);
+            const pm = String(p.paymentMethod || '').toUpperCase();
+            if (pm === 'CASH') totalCash += pAmt;
+            else if (pm === 'CARD') totalCard += pAmt;
+            else if (pm === 'TRANSFER') totalTransfer += pAmt;
+            else if (pm === 'BITCOIN') totalBitcoin += pAmt;
+          });
+        } else {
+          if (s.paymentMethod === 'CASH') totalCash += val;
+          else if (s.paymentMethod === 'CARD') totalCard += val;
+          else if (s.paymentMethod === 'TRANSFER') totalTransfer += val;
+          else if (s.paymentMethod === 'BITCOIN') totalBitcoin += val;
+        }
       });
 
       // Movimientos de caja chica (ingresos / egresos menores)
@@ -301,7 +327,7 @@ export async function POST(request: Request) {
 
     // ================= 4. GUARDAR CONTEO DE EFECTIVO EN CAJA =================
     if (action === 'cash_count') {
-      const { counts, total, performedBy } = body;
+      const { counts, total, performedBy, reconciliation } = body;
 
       let activeShift = await prisma.cashShift.findFirst({
         where: { status: 'OPEN' },
@@ -329,8 +355,36 @@ export async function POST(request: Request) {
         orderBy: { createdAt: 'desc' },
       });
 
-      const serializedCounts = JSON.stringify(counts || {});
+      const cleanCounts: Record<string, string> = {};
+      if (counts && typeof counts === 'object') {
+        for (const [k, v] of Object.entries(counts)) {
+          if (k !== '_reconciliation') cleanCounts[k] = String(v ?? '');
+        }
+      }
       const numericTotal = Number(total || 0);
+      const reconciliationPayload =
+        reconciliation && typeof reconciliation === 'object'
+          ? {
+              expectedCash: Number(Number(reconciliation.expectedCash || 0).toFixed(2)),
+              countedCash: Number(numericTotal.toFixed(2)),
+              difference: Number(Number(reconciliation.difference ?? numericTotal - Number(reconciliation.expectedCash || 0)).toFixed(2)),
+              initialFondo: Number(Number(reconciliation.initialFondo || 0).toFixed(2)),
+              cashSalesToday: Number(Number(reconciliation.cashSalesToday || 0).toFixed(2)),
+              ingresosToday: Number(Number(reconciliation.ingresosToday || 0).toFixed(2)),
+              retirosToday: Number(Number(reconciliation.retirosToday || 0).toFixed(2)),
+              status:
+                Math.abs(Number(reconciliation.difference ?? numericTotal - Number(reconciliation.expectedCash || 0))) < 0.005
+                  ? 'EXACTO'
+                  : Number(reconciliation.difference ?? numericTotal - Number(reconciliation.expectedCash || 0)) > 0
+                  ? 'SOBRANTE'
+                  : 'FALTANTE',
+              savedAt: new Date().toISOString(),
+            }
+          : null;
+
+      const serializedCounts = JSON.stringify(
+        reconciliationPayload ? { ...cleanCounts, _reconciliation: reconciliationPayload } : cleanCounts
+      );
 
       const savedRecord = existingCount
         ? await prisma.cashMovement.update({
@@ -357,7 +411,8 @@ export async function POST(request: Request) {
         todayCashCount: {
           id: savedRecord.id,
           total: Number(savedRecord.amount || 0),
-          counts: counts || {},
+          counts: cleanCounts,
+          reconciliation: reconciliationPayload,
           performedBy: savedRecord.performedBy,
           updatedAt: savedRecord.createdAt,
         },

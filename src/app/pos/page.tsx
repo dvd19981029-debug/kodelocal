@@ -594,8 +594,8 @@ export default function PosPage() {
               subtotal: Number(o.subtotal || 0),
               ivaTotal: 0,
               shippingCost: Number(o.shippingCost || 0),
-              paymentMethod: o.paymentMethod || 'CARD',
-              paymentStatus: o.paymentStatus || 'PENDING',
+              paymentMethod: o.sale?.paymentMethod || o.paymentMethod || 'CARD',
+              paymentStatus: o.sale?.paymentStatus || o.paymentStatus || 'PENDING',
               notes: o.notes || undefined,
               transferReceiptUrl: o.transferReceiptUrl || extractTransferReceiptUrl(o) || undefined,
               deliveryNotes: o.deliveryReference ? `Entrega: ${o.shippingAddress} (Ref: ${o.deliveryReference})` : `Entrega: ${o.shippingAddress}`,
@@ -647,8 +647,12 @@ export default function PosPage() {
             const updatedWebSales = webSales.map(ws => {
               const prevMatch = prev.find(p => p.saleNumber === ws.saleNumber || p.id === ws.id);
               if (prevMatch) {
+                const prevHasRealPayments = Array.isArray(prevMatch.payments) && prevMatch.payments.length > 0;
+                const prevIsCompleted = String(prevMatch.status || '').toUpperCase() === 'COMPLETED';
                 return {
                   ...ws,
+                  paymentMethod: prevHasRealPayments || prevIsCompleted ? (prevMatch.paymentMethod || ws.paymentMethod) : ws.paymentMethod,
+                  payments: prevHasRealPayments ? prevMatch.payments : ws.payments,
                   readyAt: ws.readyAt || prevMatch.readyAt,
                   dteInfo: ws.dteInfo || prevMatch.dteInfo,
                   invoicedAt: ws.invoicedAt || prevMatch.invoicedAt || prevMatch.dteInfo?.fhProcesamiento,
@@ -3690,9 +3694,15 @@ export default function PosPage() {
       });
   }, [sales]);
 
-  // Listado de DTEs y comprobantes emitidos en Caja (solo órdenes ya facturadas/completadas)
+  // Listado de DTEs y comprobantes emitidos en Caja (solo órdenes válidas facturadas/completadas, excluyendo anuladas)
   const completedDteSales = useMemo(() => {
-    return sales.filter(s => s.status === 'COMPLETED' || !!s.dteInfo);
+    return sales.filter((s) => {
+      const st = String(s.status || '').toUpperCase();
+      if (st === 'CANCELLED' || st === 'CANCELADO' || st === 'ANULADA') return false;
+      if (String(s.paymentStatus || '').toUpperCase() === 'CANCELLED') return false;
+      if (String(s.dteInfo?.estado || '').toUpperCase() === 'ANULADO') return false;
+      return st === 'COMPLETED' || !!s.dteInfo;
+    });
   }, [sales]);
 
   // Filtro para la pestaña de DTEs emitidos

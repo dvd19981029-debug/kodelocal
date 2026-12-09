@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Calculator,
   ReceiptText,
@@ -222,6 +222,13 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
   const [initialCashFondo, setInitialCashFondo] = useState(0);
   const [lastCountUpdatedAt, setLastCountUpdatedAt] = useState<number>(0);
   const [isRemesaWithdrawal, setIsRemesaWithdrawal] = useState(false);
+  const cashReconciliationRef = useRef({
+    expectedCash: 0,
+    initialFondo: 0,
+    cashSalesToday: 0,
+    ingresosToday: 0,
+    retirosToday: 0,
+  });
 
   const CASH_DENOMINATIONS = [
     { key: 'b100', label: 'Billetes de 100', value: 100 },
@@ -326,6 +333,10 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
           counts: cashCounts,
           total: cashCountTotal,
           performedBy: getActiveSessionUI().name || 'Caja Principal',
+          reconciliation: {
+            ...cashReconciliationRef.current,
+            difference: Number((cashCountTotal - cashReconciliationRef.current.expectedCash).toFixed(2)),
+          },
         }),
       });
       const data = await res.json();
@@ -420,6 +431,7 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
             return sum + (isNaN(qty) || qty < 0 ? 0 : qty * d.value);
           }, 0);
           setCashCounts(remainingCounts);
+          const expectedAfterRemesa = Number((cashReconciliationRef.current.expectedCash - amt).toFixed(2));
           const countRes = await fetch('/api/shifts', {
             method: 'POST',
             headers: {
@@ -431,6 +443,14 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
               counts: remainingCounts,
               total: remainingTotal,
               performedBy: movementPerformedBy.trim(),
+              reconciliation: {
+                initialFondo: cashReconciliationRef.current.initialFondo,
+                cashSalesToday: cashReconciliationRef.current.cashSalesToday,
+                ingresosToday: cashReconciliationRef.current.ingresosToday,
+                retirosToday: Number((cashReconciliationRef.current.retirosToday + amt).toFixed(2)),
+                expectedCash: expectedAfterRemesa,
+                difference: Number((remainingTotal - expectedAfterRemesa).toFixed(2)),
+              },
             }),
           });
           const countData = await countRes.json().catch(() => null);
@@ -668,6 +688,28 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
       bitcoinCount,
     };
   }, [todayInvoicedSales]);
+
+  // Efectivo teórico esperado en caja: Fondo del cierre anterior + Ventas efectivo hoy + Abonos - Retiros
+  const expectedCashToday = useMemo(() => {
+    const raw =
+      initialCashFondo +
+      todayMetrics.cashTotal +
+      todayMovementTotals.ingresos -
+      todayMovementTotals.retiros;
+    return Math.round(raw * 100) / 100;
+  }, [initialCashFondo, todayMetrics.cashTotal, todayMovementTotals.ingresos, todayMovementTotals.retiros]);
+
+  const cashCountDifference = useMemo(() => {
+    return Math.round((cashCountTotal - expectedCashToday) * 100) / 100;
+  }, [cashCountTotal, expectedCashToday]);
+
+  cashReconciliationRef.current = {
+    expectedCash: expectedCashToday,
+    initialFondo: initialCashFondo,
+    cashSalesToday: todayMetrics.cashTotal,
+    ingresosToday: todayMovementTotals.ingresos,
+    retirosToday: todayMovementTotals.retiros,
+  };
 
   const resolvePaymentCategory = (s: SaleRecord): 'CASH' | 'CARD_POS' | 'TRANSFER' | 'WOMPI' | 'CONTRA_ENTREGA' => {
     const pm = s.paymentMethod || 'CASH';
@@ -2518,6 +2560,46 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
                 <span className="text-lg font-black font-mono text-emerald-700 leading-tight">
                   ${cashCountTotal.toFixed(2)}
                 </span>
+              </div>
+
+              <div className="px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 space-y-1">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-600 block leading-tight">
+                      Efectivo Teórico Esperado
+                    </span>
+                    <span className="text-[10px] font-medium text-slate-500 leading-tight">
+                      Fondo ${initialCashFondo.toFixed(2)} + Ventas ${todayMetrics.cashTotal.toFixed(2)}
+                      {todayMovementTotals.ingresos > 0 ? ` + Abonos $${todayMovementTotals.ingresos.toFixed(2)}` : ''}
+                      {todayMovementTotals.retiros > 0 ? ` − Retiros $${todayMovementTotals.retiros.toFixed(2)}` : ''}
+                    </span>
+                  </div>
+                  <span className="text-sm font-black font-mono text-slate-800 leading-tight">
+                    ${expectedCashToday.toFixed(2)}
+                  </span>
+                </div>
+                <div
+                  className={`flex items-center justify-between pt-1 border-t border-slate-200/80 text-xs font-black ${
+                    Math.abs(cashCountDifference) < 0.005
+                      ? 'text-emerald-700'
+                      : cashCountDifference > 0
+                      ? 'text-amber-700'
+                      : 'text-rose-700'
+                  }`}
+                >
+                  <span>
+                    {Math.abs(cashCountDifference) < 0.005
+                      ? 'Cuadre de Caja: Cuadra exacto'
+                      : cashCountDifference > 0
+                      ? 'Diferencia: Sobrante'
+                      : 'Diferencia: Faltante'}
+                  </span>
+                  <span className="font-mono">
+                    {Math.abs(cashCountDifference) < 0.005
+                      ? '$0.00'
+                      : `${cashCountDifference > 0 ? '+' : '-'}$${Math.abs(cashCountDifference).toFixed(2)}`}
+                  </span>
+                </div>
               </div>
 
               <div className="grid grid-cols-2 gap-1.5">
