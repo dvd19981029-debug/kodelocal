@@ -18,6 +18,7 @@ import { PosBodegaModule } from '@/components/pos/PosBodegaModule';
 import PosDomicilioPanel from '@/components/pos/PosDomicilioPanel';
 import EcommerceOrdersPanel from '../bodega/EcommerceOrdersPanel';
 import PosPrefacturasModule, { type SavedQuote } from '@/components/pos/PosPrefacturasModule';
+import PosTareasModule from '@/components/pos/PosTareasModule';
 import { 
   CustomerRecord, 
   TipoPersona, 
@@ -122,6 +123,7 @@ export default function PosPage() {
   const [editingQuote, setEditingQuote] = useState<{ id: string; quoteNumber: string } | null>(null);
   const [prefacturasPending, setPrefacturasPending] = useState(0);
   const [prefacturasRefreshKey, setPrefacturasRefreshKey] = useState(0);
+  const [tareasPending, setTareasPending] = useState(0);
 
   // Orden activa que se está cobrando/facturando en Caja
   const [orderToInvoice, setOrderToInvoice] = useState<SaleRecord | null>(null);
@@ -493,9 +495,10 @@ export default function PosPage() {
     }
   }, [posTab]);
 
-  // Contador de prefacturas pendientes (insignia del menú lateral)
+  // Contador de prefacturas y tareas pendientes (insignias del menú lateral)
   useEffect(() => {
     refreshPrefacturasCount();
+    refreshTareasCount();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posTab]);
 
@@ -2681,6 +2684,20 @@ export default function PosPage() {
     }
   };
 
+  const refreshTareasCount = async () => {
+    try {
+      const staffToken = await getStaffToken();
+      const res = await fetch('/api/pos-tasks?countOnly=1', {
+        cache: 'no-store',
+        headers: { ...(staffToken ? { 'x-staff-token': staffToken } : {}) },
+      });
+      const data = await res.json();
+      if (data.success) setTareasPending(Number(data.pendingCount || 0));
+    } catch {
+      // contador informativo
+    }
+  };
+
   const bumpPrefacturas = () => {
     setPrefacturasRefreshKey(k => k + 1);
     refreshPrefacturasCount();
@@ -3765,6 +3782,7 @@ export default function PosPage() {
       <PosSidebar
         posTab={posTab}
         prefacturasCount={prefacturasPending}
+        tareasCount={tareasPending}
         setPosTab={setPosTab}
         isSidebarExpanded={isSidebarExpanded}
         isSidebarPinned={isSidebarPinned}
@@ -4185,6 +4203,13 @@ export default function PosPage() {
             onChanged={refreshPrefacturasCount}
             onGoToCotizador={() => setPosTab('nueva_orden')}
           />
+        )}
+
+        {/* ======================================================================= */}
+        {/* PESTAÑA: PANEL DE TAREAS DEL EQUIPO                                      */}
+        {/* ======================================================================= */}
+        {posTab === 'tareas' && (
+          <PosTareasModule onChanged={refreshTareasCount} />
         )}
 
       </div>
