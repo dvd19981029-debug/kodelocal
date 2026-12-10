@@ -39,7 +39,8 @@ import {
   Sparkles,
   BrainCircuit,
   ChevronDown,
-  Store
+  Store,
+  ClipboardList
 } from 'lucide-react';
 import { 
   getStoredUsers, 
@@ -60,6 +61,7 @@ import PlanillaModule from '@/components/admin/PlanillaModule';
 import EnvasarKgModal from '@/components/inventory/EnvasarKgModal';
 
 import AromaniakDashboardModule from '@/components/admin/AromaniakDashboardModule';
+import PosTareasModule from '@/components/pos/PosTareasModule';
 import {
   getStoredPurchases,
   saveStoredPurchases,
@@ -76,6 +78,7 @@ import {
 
 type AdminTab = 
   | 'dashboard' 
+  | 'tareas'
   | 'productos' 
   | 'alerta-inventario'
   | 'inventario-kg'
@@ -98,6 +101,23 @@ export default function AdminPage() {
   const [isEnvasarModalOpen, setIsEnvasarModalOpen] = useState(false);
   const [kgSearchQuery, setKgSearchQuery] = useState('');
   const [showAllEssencesInKgView, setShowAllEssencesInKgView] = useState(false);
+  const [tareasPendingCount, setTareasPendingCount] = useState(0);
+
+  const refreshAdminTareasCount = async () => {
+    try {
+      const staffToken = await getStaffToken();
+      const res = await fetch('/api/pos-tasks?countOnly=1', {
+        cache: 'no-store',
+        headers: { ...(staffToken ? { 'x-staff-token': staffToken } : {}) },
+      });
+      const data = await res.json();
+      if (data.success) setTareasPendingCount(Number(data.pendingCount || 0));
+    } catch {}
+  };
+
+  useEffect(() => {
+    refreshAdminTareasCount();
+  }, [activeTab]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1021,6 +1041,7 @@ export default function AdminPage() {
               <span className="text-[10px] text-slate-400 font-bold uppercase block leading-tight">Mando Gerencial</span>
               <span className="text-xs font-black text-slate-800 truncate block">
                 {activeTab === 'dashboard' && 'Dashboard Ejecutivo'}
+                {activeTab === 'tareas' && `Tareas${tareasPendingCount > 0 ? ` (${tareasPendingCount})` : ''}`}
                 {activeTab === 'productos' && `Catálogo (${products.length})`}
                 {activeTab === 'inventario-kg' && 'Inventario de Kg (Garrafas)'}
                 {activeTab === 'alerta-inventario' && `Alerta Inventario (${lowStockEssences.length})`}
@@ -1073,6 +1094,26 @@ export default function AdminPage() {
               >
                 <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Dashboard</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setActiveTab('tareas'); setIsMobileAdminMenuOpen(false); }}
+                className={`p-2.5 rounded-xl text-xs font-bold text-left flex items-center justify-between gap-1.5 transition-all ${
+                  activeTab === 'tareas' ? 'clay-btn-primary' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  <ClipboardList className="w-3.5 h-3.5 shrink-0" />
+                  <span className="truncate">Tareas</span>
+                </span>
+                {tareasPendingCount > 0 && (
+                  <span className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
+                    activeTab === 'tareas' ? 'bg-white text-indigo-900' : 'bg-rose-100 text-rose-700'
+                  }`}>
+                    {tareasPendingCount}
+                  </span>
+                )}
               </button>
 
               <button
@@ -1254,17 +1295,40 @@ export default function AdminPage() {
             <p className="px-3 text-[10px] font-bold text-slate-400 uppercase tracking-wider mb-1.5">
               Principal
             </p>
-            <button
-              onClick={() => setActiveTab('dashboard')}
-              className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
-                activeTab === 'dashboard'
-                  ? 'clay-btn-primary !shadow-[3px_4px_10px_rgba(79,70,229,0.35)]'
-                  : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-              }`}
-            >
-              <LayoutDashboard className="w-4 h-4" />
-              <span>Dashboard Ejecutivo</span>
-            </button>
+            <div className="space-y-1">
+              <button
+                onClick={() => setActiveTab('dashboard')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+                  activeTab === 'dashboard'
+                    ? 'clay-btn-primary !shadow-[3px_4px_10px_rgba(79,70,229,0.35)]'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <LayoutDashboard className="w-4 h-4" />
+                <span>Dashboard Ejecutivo</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('tareas')}
+                className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+                  activeTab === 'tareas'
+                    ? 'clay-btn-primary !shadow-[3px_4px_10px_rgba(79,70,229,0.35)]'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-2.5">
+                  <ClipboardList className="w-4 h-4" />
+                  <span>Tareas</span>
+                </div>
+                {tareasPendingCount > 0 && (
+                  <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
+                    activeTab === 'tareas' ? 'bg-white/25 text-white' : 'bg-rose-100 text-rose-700'
+                  }`}>
+                    {tareasPendingCount}
+                  </span>
+                )}
+              </button>
+            </div>
           </div>
 
           {/* SECCIÓN 2: CATÁLOGO Y PRODUCTOS */}
@@ -1534,6 +1598,11 @@ export default function AdminPage() {
             activeEssencePrice={activeEssencePrice}
             activeEssenceCost={activeEssenceCost}
           />
+        )}
+
+        {/* ================= TAB 1B: PANEL DE TAREAS ================= */}
+        {activeTab === 'tareas' && (
+          <PosTareasModule onChanged={refreshAdminTareasCount} />
         )}
 
         {/* ================= TAB 2: CATÁLOGO MAESTRO DE PRODUCTOS ================= */}
