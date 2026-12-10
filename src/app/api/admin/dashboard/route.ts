@@ -243,11 +243,19 @@ export async function GET(request: Request) {
         return null;
       }
 
-      if (pid.startsWith('sticker-') || dbCat === 'Stickers' || rawLower.includes('sticker') || rawLower.includes('etiqueta')) {
+      if (pid.startsWith('sticker-') || dbCat === 'Stickers') {
         return 'stickers';
       }
       if (pid.startsWith('caja-') || rawLower.includes('caja')) {
         return 'cajas';
+      }
+      if (
+        rawLower.includes('arma tu propio perfume') ||
+        pid.startsWith('esencia-') ||
+        pid.startsWith('kit-') ||
+        dbCat === 'Esencias para Perfume'
+      ) {
+        return 'esencias';
       }
       if (
         pid.includes('piseta') ||
@@ -286,14 +294,10 @@ export async function GET(request: Request) {
       ) {
         return 'botes';
       }
-      if (
-        pid.startsWith('esencia-') ||
-        pid.startsWith('kit-') ||
-        dbCat === 'Esencias para Perfume' ||
-        rawLower.includes('arma tu propio perfume') ||
-        pres.includes('onza') ||
-        pres.includes('oz')
-      ) {
+      if (rawLower.includes('sticker') || rawLower.includes('etiqueta')) {
+        return 'stickers';
+      }
+      if (pres.includes('onza') || pres.includes('oz')) {
         return 'esencias';
       }
       return 'esencias';
