@@ -125,7 +125,16 @@ export const INSPIRACION_PERFUME_MAP: Record<string, string> = {
   '117': 'Cloud F',
   '118': 'Chance Eau Tendre F',
   '119': 'Le Beau Paradise Garden H',
-  '120': '360 F'
+  '120': '360 F',
+  '121': '9AM Dive H',
+  '122': 'Bombshell F',
+  '123': 'Wanted H',
+  '124': 'Pino Silvestre H',
+  '125': 'Toy 2 Bubble Gum F',
+  '126': 'Starwalker H',
+  '127': 'Phantom H',
+  '128': 'Odyssey Bahamas H',
+  '129': 'Can Can F'
 };
 
 export const INSPIRACION_BRAND_MAP: Record<string, string> = {
@@ -248,7 +257,16 @@ export const INSPIRACION_BRAND_MAP: Record<string, string> = {
   '117': 'Ariana Grande',
   '118': 'Chanel',
   '119': 'Jean Paul Gaultier',
-  '120': 'Perry Ellis'
+  '120': 'Perry Ellis',
+  '121': 'Afnan',
+  '122': "Victoria's Secret",
+  '123': 'Azzaro',
+  '124': 'Pino Silvestre',
+  '125': 'Moschino',
+  '126': 'Montblanc',
+  '127': 'Paco Rabanne',
+  '128': 'Armaf',
+  '129': 'Paris Hilton'
 };
 
 export const INCOMING_ESSENCE_SKUS = new Set([
@@ -257,7 +275,8 @@ export const INCOMING_ESSENCE_SKUS = new Set([
   '83', '84', '85', '86', '87', '88', '89', '90',
   '91', '92', '93', '94', '95', '96', '97', '98', '99', '100', '101', '102', '103', '104', '105',
   '106', '107', '108', '109', '110', '111',
-  '112', '113', '114', '115', '116', '117', '118', '119', '120'
+  '112', '113', '114', '115', '116', '117', '118', '119', '120',
+  '121', '122', '123', '124', '125', '126', '127', '128', '129'
 ]);
 
 export function isIncomingEssence(product: { id?: string | null; sku?: string | null; category?: string | null } | null | undefined): boolean {
@@ -673,6 +692,15 @@ export const OFFICIAL_TO_ORIGINAL_MAP: Record<string, { originalName: string; br
   'NEW YORK TENDRE': { originalName: 'Chance Eau Tendre F', brand: 'Chanel', sku: '118' },
   'THE MAN PARADISE': { originalName: 'Le Beau Paradise Garden H', brand: 'Jean Paul Gaultier', sku: '119' },
   'ENGLAND LADY': { originalName: '360 F', brand: 'Perry Ellis', sku: '120' },
+  'HABIBI DIVE': { originalName: '9AM Dive H', brand: 'Afnan', sku: '121' },
+  'SECRET BOMB': { originalName: 'Bombshell F', brand: "Victoria's Secret", sku: '122' },
+  'PLAYBOY CLASSIC': { originalName: 'Wanted H', brand: 'Azzaro', sku: '123' },
+  'BOSQUE VERDE': { originalName: 'Pino Silvestre H', brand: 'Pino Silvestre', sku: '124' },
+  'PINK BEAR': { originalName: 'Toy 2 Bubble Gum F', brand: 'Moschino', sku: '125' },
+  'TITAN STAR': { originalName: 'Starwalker H', brand: 'Montblanc', sku: '126' },
+  'CYBERBOT CLASSIC': { originalName: 'Phantom H', brand: 'Paco Rabanne', sku: '127' },
+  'ISLAND BREEZE': { originalName: 'Odyssey Bahamas H', brand: 'Armaf', sku: '128' },
+  'BEVERLY GLAM': { originalName: 'Can Can F', brand: 'Paris Hilton', sku: '129' },
 };
 
 // Generar variaciones con sufijos H / F / M / U para match instantáneo

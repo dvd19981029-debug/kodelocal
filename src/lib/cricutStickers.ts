@@ -3161,6 +3161,236 @@ export const CRICUT_STICKERS_CATALOG: CricutStickerCatalogEntry[] = [
       "Ámbar",
       "Vainilla"
     ]
+  },
+  {
+    "sku": "121",
+    "contratipo": "HABIBI DIVE",
+    "nombre": "9AM Dive",
+    "genero": "U",
+    "marca": "Afnan",
+    "anio": "2022",
+    "familia": "Aromática Acuática",
+    "fraseOlfativa": "Limón, menta y manzana sobre cedro.",
+    "topNotes": [
+      "Limón",
+      "Menta",
+      "Grosellas negras",
+      "Pimienta rosa"
+    ],
+    "heartNotes": [
+      "Manzana",
+      "Incienso",
+      "Cedro"
+    ],
+    "baseNotes": [
+      "Jengibre",
+      "Sándalo",
+      "Pachulí"
+    ]
+  },
+  {
+    "sku": "122",
+    "contratipo": "SECRET BOMB",
+    "nombre": "Bombshell",
+    "genero": "F",
+    "marca": "Victoria's Secret",
+    "anio": "2010",
+    "familia": "Floral Frutal",
+    "fraseOlfativa": "Maracuyá, peonía y orquídea suave.",
+    "topNotes": [
+      "Maracuyá",
+      "Toronja",
+      "Piña",
+      "Fresa"
+    ],
+    "heartNotes": [
+      "Peonía",
+      "Orquídea de vainilla",
+      "Jazmín"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Notas amaderadas",
+      "Musgo de roble"
+    ]
+  },
+  {
+    "sku": "123",
+    "contratipo": "PLAYBOY CLASSIC",
+    "nombre": "Wanted",
+    "genero": "H",
+    "marca": "Azzaro",
+    "anio": "2016",
+    "familia": "Amaderada Especiada",
+    "fraseOlfativa": "Limón, jengibre y haba tonka.",
+    "topNotes": [
+      "Limón",
+      "Jengibre",
+      "Lavanda",
+      "Menta"
+    ],
+    "heartNotes": [
+      "Cardamomo",
+      "Manzana",
+      "Enebro"
+    ],
+    "baseNotes": [
+      "Haba tonka",
+      "Amberwood",
+      "Vetiver"
+    ]
+  },
+  {
+    "sku": "124",
+    "contratipo": "BOSQUE VERDE",
+    "nombre": "Pino Silvestre",
+    "genero": "H",
+    "marca": "Pino Silvestre",
+    "anio": "1955",
+    "familia": "Aromática Fougère",
+    "fraseOlfativa": "Enebro, lavanda y pino clásico.",
+    "topNotes": [
+      "Bayas de enebro",
+      "Lavanda",
+      "Albahaca",
+      "Bergamota"
+    ],
+    "heartNotes": [
+      "Agujas de pino",
+      "Salvia",
+      "Clavel"
+    ],
+    "baseNotes": [
+      "Cedro",
+      "Musgo de roble",
+      "Ámbar"
+    ]
+  },
+  {
+    "sku": "125",
+    "contratipo": "PINK BEAR",
+    "nombre": "Toy 2 Bubble Gum",
+    "genero": "F",
+    "marca": "Moschino",
+    "anio": "2021",
+    "familia": "Floral Frutal Gourmand",
+    "fraseOlfativa": "Chicle dulce, rosa y almizcle.",
+    "topNotes": [
+      "Frutas confitadas",
+      "Naranja amarga",
+      "Limón"
+    ],
+    "heartNotes": [
+      "Chicle",
+      "Rosa de Bulgaria",
+      "Arándano",
+      "Durazno"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Ambroxan",
+      "Cedro"
+    ]
+  },
+  {
+    "sku": "126",
+    "contratipo": "TITAN STAR",
+    "nombre": "Starwalker",
+    "genero": "H",
+    "marca": "Montblanc",
+    "anio": "2005",
+    "familia": "Amaderada Especiada",
+    "fraseOlfativa": "Bambú fresco, bergamota y sándalo.",
+    "topNotes": [
+      "Bambú",
+      "Bergamota",
+      "Mandarina"
+    ],
+    "heartNotes": [
+      "Sándalo",
+      "Almizcle blanco",
+      "Cedro"
+    ],
+    "baseNotes": [
+      "Jengibre",
+      "Resina de abeto",
+      "Nuez moscada"
+    ]
+  },
+  {
+    "sku": "127",
+    "contratipo": "CYBERBOT CLASSIC",
+    "nombre": "Phantom",
+    "genero": "H",
+    "marca": "Paco Rabanne",
+    "anio": "2021",
+    "familia": "Amaderada Aromática",
+    "fraseOlfativa": "Lavanda, limón y vainilla cremosa.",
+    "topNotes": [
+      "Lavanda",
+      "Limón de Amalfi",
+      "Cáscara de limón"
+    ],
+    "heartNotes": [
+      "Manzana",
+      "Humo",
+      "Pachulí"
+    ],
+    "baseNotes": [
+      "Vainilla",
+      "Lavanda",
+      "Vetiver"
+    ]
+  },
+  {
+    "sku": "128",
+    "contratipo": "ISLAND BREEZE",
+    "nombre": "Odyssey Bahamas",
+    "genero": "H",
+    "marca": "Armaf",
+    "anio": "2025",
+    "familia": "Aromática Acuática",
+    "fraseOlfativa": "Melón, sal marina y ámbar suave.",
+    "topNotes": [
+      "Melón",
+      "Pera",
+      "Ciruela",
+      "Sal marina"
+    ],
+    "heartNotes": [
+      "Notas acuáticas",
+      "Hojas de laurel",
+      "Incienso"
+    ],
+    "baseNotes": [
+      "Ámbar",
+      "Azúcar",
+      "Cedro"
+    ]
+  },
+  {
+    "sku": "129",
+    "contratipo": "BEVERLY GLAM",
+    "nombre": "Can Can",
+    "genero": "F",
+    "marca": "Paris Hilton",
+    "anio": "2007",
+    "familia": "Floral Frutal Gourmand",
+    "fraseOlfativa": "Nectarina, orquídea y ámbar cálido.",
+    "topNotes": [
+      "Nectarina",
+      "Grosellas negras",
+      "Clementina"
+    ],
+    "heartNotes": [
+      "Orquídea silvestre",
+      "Flor de azahar"
+    ],
+    "baseNotes": [
+      "Ámbar",
+      "Almizcle",
+      "Notas amaderadas"
+    ]
   }
 ];
 

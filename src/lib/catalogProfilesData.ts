@@ -1210,6 +1210,96 @@ export const CATALOG_PROFILES_48: Record<string, StaticProfile> = {
     occasion: 'Uso diario fresco, oficina, salidas de día y elegancia limpia',
     intensity: 'Moderada a Intensa'
   },
+  '121': {
+    family: 'Aromática Acuática',
+    accords: ['cítrico', 'fresco', 'verde', 'afrutado', 'aromático', 'especiado fresco', 'amaderado'],
+    topNotes: ['Limón', 'Menta', 'Grosellas negras', 'Pimienta rosa'],
+    heartNotes: ['Manzana', 'Incienso', 'Cedro'],
+    baseNotes: ['Jengibre', 'Sándalo', 'Pachulí', 'Jazmín'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Uso diario versátil, oficina, gimnasio y climas cálidos',
+    intensity: 'Intensa'
+  },
+  '122': {
+    family: 'Floral Frutal',
+    accords: ['afrutado', 'fresco', 'dulce', 'cítrico', 'floral', 'tropical'],
+    topNotes: ['Maracuyá', 'Toronja', 'Piña', 'Tangerina', 'Fresa'],
+    heartNotes: ['Peonía', 'Orquídea de vainilla', 'Bayas rojas', 'Jazmín', 'Lirio de los valles'],
+    baseNotes: ['Almizcle', 'Notas amaderadas', 'Musgo de roble'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Uso diario vibrante, salidas de día, citas y clima tropical',
+    intensity: 'Moderada a Intensa'
+  },
+  '123': {
+    family: 'Amaderada Especiada',
+    accords: ['cítrico', 'especiado cálido', 'aromático', 'dulce', 'amaderado', 'fresco'],
+    topNotes: ['Limón', 'Jengibre', 'Lavanda', 'Menta'],
+    heartNotes: ['Manzana', 'Enebro', 'Cardamomo guatemalteco', 'Geranio'],
+    baseNotes: ['Haba tonka', 'Amberwood', 'Vetiver de Haití'],
+    season: 'Todo el año / Otoño / Invierno',
+    occasion: 'Salidas nocturnas, citas, fiestas y uso diario con carácter',
+    intensity: 'Intensa'
+  },
+  '124': {
+    family: 'Aromática Fougère',
+    accords: ['aromático', 'amaderado', 'especiado fresco', 'herbal', 'cítrico', 'verde'],
+    topNotes: ['Bayas de enebro', 'Lavanda', 'Albahaca', 'Bergamota', 'Limón'],
+    heartNotes: ['Agujas de pino', 'Clavel', 'Salvia', 'Alcaravea', 'Geranio'],
+    baseNotes: ['Cedro', 'Musgo de roble', 'Ámbar', 'Almizcle', 'Haba tonka'],
+    season: 'Primavera / Otoño / Todo el año',
+    occasion: 'Uso diario clásico, oficina, aire libre y frescura tradicional',
+    intensity: 'Moderada a Intensa'
+  },
+  '125': {
+    family: 'Floral Frutal Gourmand',
+    accords: ['dulce', 'afrutado', 'rosa', 'cítrico', 'especiado suave', 'almizclado'],
+    topNotes: ['Frutas confitadas', 'Naranja amarga', 'Limón'],
+    heartNotes: ['Chicle (Bubble Gum)', 'Rosa de Bulgaria', 'Arándano', 'Durazno', 'Canela', 'Jengibre'],
+    baseNotes: ['Almizcle', 'Ambroxan', 'Cedro'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Uso diario juvenil, salidas casuales, citas divertidas y tardes soleadas',
+    intensity: 'Moderada a Intensa'
+  },
+  '126': {
+    family: 'Amaderada Especiada',
+    accords: ['amaderado', 'cítrico', 'fresco', 'especiado cálido', 'verde', 'bálsamo'],
+    topNotes: ['Bambú', 'Bergamota', 'Mandarina'],
+    heartNotes: ['Sándalo', 'Almizcle blanco', 'Cedro'],
+    baseNotes: ['Jengibre', 'Resina de abeto', 'Nuez moscada', 'Ámbar'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Oficina, uso diario limpio, reuniones y días calurosos',
+    intensity: 'Moderada'
+  },
+  '127': {
+    family: 'Amaderada Aromática',
+    accords: ['cítrico', 'vainilla', 'aromático', 'dulce', 'lavanda', 'afrutado', 'terroso'],
+    topNotes: ['Lavanda', 'Cáscara de limón', 'Limón de Amalfi'],
+    heartNotes: ['Lavanda', 'Manzana', 'Humo', 'Notas terrosas', 'Pachulí'],
+    baseNotes: ['Vainilla', 'Lavanda', 'Vetiver'],
+    season: 'Todo el año / Noche',
+    occasion: 'Fiestas, salidas nocturnas, citas y uso diario moderno',
+    intensity: 'Intensa'
+  },
+  '128': {
+    family: 'Aromática Acuática Frutal',
+    accords: ['acuático', 'tropical', 'afrutado', 'marino', 'fresco', 'dulce', 'amaderado'],
+    topNotes: ['Melón', 'Algas marinas', 'Pera', 'Manzana', 'Ciruela', 'Sal marina'],
+    heartNotes: ['Notas acuáticas', 'Hojas de laurel', 'Incienso', 'Musgo de roble'],
+    baseNotes: ['Ámbar', 'Azúcar', 'Cedro'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Playa, vacaciones, clima tropical y días soleados',
+    intensity: 'Intensa'
+  },
+  '129': {
+    family: 'Floral Frutal Gourmand',
+    accords: ['dulce', 'afrutado', 'floral', 'ámbar', 'amaderado', 'cítrico'],
+    topNotes: ['Nectarina', 'Grosellas negras', 'Clementina'],
+    heartNotes: ['Orquídea silvestre', 'Flor de azahar'],
+    baseNotes: ['Ámbar', 'Almizcle', 'Notas amaderadas'],
+    season: 'Otoño / Invierno / Todo el año',
+    occasion: 'Citas románticas, salidas nocturnas y uso diario femenino',
+    intensity: 'Moderada a Intensa'
+  },
   'APAE-2154': {
     family: 'Floral Frutal',
     accords: ['floral', 'afrutado', 'fresco', 'dulce', 'acuático'],

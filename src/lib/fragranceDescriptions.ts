@@ -126,7 +126,16 @@ export const CATALOG_DESCRIPTIONS_48: Record<string, string> = {
   '117': 'Un sueño cremoso, dulce y reconfortante en las nubes. Lavanda suave, pera jugosa y bergamota iluminan un corazón adictivo de crema batida de coco, praliné y orquídea de vainilla sobre almizcles sensuales y maderas cremosas.',
   '118': 'Ternura floral radiante con elegancia parisina. Un destello frutal de membrillo y pomelo fresco envuelve un corazón luminoso de jacinto y jazmín absoluto, sellado con una caricia suave de almizcle blanco, iris, cedro y ámbar.',
   '119': 'Un jardín paradisíaco exorbitante y refrescante. Notas acuáticas, menta fresca y jengibre despiertan un corazón exótico de agua de coco salada e higo verde cremoso sobre una base sensual de sándalo y haba tonka.',
-  '120': 'Frescura floral acuática radiante y atemporal. Melón jugoso, mandarina brillante, lirio y pétalos de rosa abren paso a un corazón limpio de lavanda, lirio de los valles, flor de loto y salvia sobre una base suave de almizcle blanco, sándalo, ámbar, vetiver y vainilla.'
+  '120': 'Frescura floral acuática radiante y atemporal. Melón jugoso, mandarina brillante, lirio y pétalos de rosa abren paso a un corazón limpio de lavanda, lirio de los valles, flor de loto y salvia sobre una base suave de almizcle blanco, sándalo, ámbar, vetiver y vainilla.',
+  '121': 'Energía acuática vibrante con elegancia moderna. Limón chispeante, menta helada, grosellas negras y pimienta rosa despiertan un corazón limpio de manzana, incienso y cedro sobre una estela duradera de jengibre, sándalo, pachulí y jazmín.',
+  '122': 'Un estallido floral frutal chispeante y glamuroso. Maracuyá exótico, toronja, piña y fresa se funden con un corazón luminoso de peonía Shangri-la, orquídea de vainilla y jazmín sobre almizcle sedoso y maderas suaves.',
+  '123': 'Audacia magnética y seducción especiada. Limón vibrante, jengibre picante, lavanda y menta abren paso a un corazón de cardamomo guatemalteco, manzana y enebro sobre una base adictiva de haba tonka, amberwood y vetiver.',
+  '124': 'Un clásico masculino atemporal del bosque mediterráneo. Bayas de enebro, lavanda, albahaca y bergamota fresca envuelven un corazón verde intenso de agujas de pino, salvia y geranio sobre cedro, musgo de roble y ámbar.',
+  '125': 'Dulzura chispeante, juguetona e irresistible. Frutas confitadas y cítricos brillantes dan paso a un acorde icónico de chicle dulce, rosa de Bulgaria, arándano y durazno sobre una base limpia y envolvente de almizcle, ambroxan y cedro.',
+  '126': 'Serenidad amaderada, limpia y sofisticada. Bambú fresco, bergamota y mandarina iluminan un corazón cremoso de sándalo, almizcle blanco y cedro, sellado con un toque sutil de jengibre, nuez moscada, resina de abeto y ámbar.',
+  '127': 'Futurismo aromático electrizante y adictivo. Lavanda luminosa y ralladura de limón de Amalfi se fusionan con manzana crujiente, notas ahumadas y pachulí sobre una estela cremosa e irresistible de vainilla y vetiver.',
+  '128': 'Brisa oceánica tropical y frescura solar sin límites. Melón jugoso, pera, ciruela y sal marina abren paso a notas acuáticas, hojas de laurel e incienso ligero sobre una base cálida de ámbar, azúcar dorada y cedro.',
+  '129': 'Sensualidad frutal dulce y cautivadora con brillo de alfombra roja. Nectarina jugosa, grosellas negras y clementina envuelven un corazón radiante de orquídea silvestre y flor de azahar sobre una base cálida de ámbar, almizcle y maderas.'
 };
 
 /**

@@ -129,6 +129,15 @@ const DEFAULT_APAESA_CATALOG: SupplierCatalogEntry[] = [
   { sku: '110', id_proveedor: 'AO1kg', name: 'AMBER OUD', contratipo: 'GOLDEN OUD', price_per_kg: 69.91 },
   { sku: '111', id_proveedor: 'BR540E1kg', name: 'BACCARAT ROUGE 540 EXTRAIT', contratipo: 'CRISTAL ROUGE EXTRAIT', price_per_kg: 67.37 },
   { sku: '120', id_proveedor: '360F1kg', name: '360 F', contratipo: 'ENGLAND LADY', price_per_kg: 71.68 },
+  { sku: '121', id_proveedor: '9AD1kg', name: '9AM DIVE H', contratipo: 'HABIBI DIVE', price_per_kg: 71.68 },
+  { sku: '122', id_proveedor: 'BSF1kg', name: 'BOMBSHELL F', contratipo: 'SECRET BOMB', price_per_kg: 66.37 },
+  { sku: '123', id_proveedor: 'WH1kg', name: 'WANTED H', contratipo: 'PLAYBOY CLASSIC', price_per_kg: 73.45 },
+  { sku: '124', id_proveedor: 'PSH1kg', name: 'PINO SILVESTRE H', contratipo: 'BOSQUE VERDE', price_per_kg: 69.91 },
+  { sku: '125', id_proveedor: 'T2BF1kg', name: 'TOY 2 BUBBLE GUM F', contratipo: 'PINK BEAR', price_per_kg: 71.68 },
+  { sku: '126', id_proveedor: 'SMH1kg', name: 'STARWALKER H', contratipo: 'TITAN STAR', price_per_kg: 66.37 },
+  { sku: '127', id_proveedor: 'PH1kg', name: 'PHANTOM H', contratipo: 'CYBERBOT CLASSIC', price_per_kg: 69.91 },
+  { sku: '128', id_proveedor: 'OB1kg', name: 'ODYSSEY BAHAMAS H', contratipo: 'ISLAND BREEZE', price_per_kg: 70.80 },
+  { sku: '129', id_proveedor: 'CCF1kg', name: 'CAN CAN F', contratipo: 'BEVERLY GLAM', price_per_kg: 66.37 },
 ];
 
 function checkStaffAuth(request: Request): boolean {
