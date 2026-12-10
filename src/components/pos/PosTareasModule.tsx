@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ClipboardList,
   Plus,
@@ -15,6 +15,8 @@ import {
   X,
   Loader2,
   AlertTriangle,
+  ChevronDown,
+  Check,
 } from 'lucide-react';
 import { getActiveSessionUI, getStaffToken } from '@/lib/auth';
 
@@ -75,6 +77,19 @@ const fmtDuration = (totalMinutes: number): string => {
   return remMins > 0 ? `${hours}h ${remMins}m` : `${hours}h`;
 };
 
+const getInitials = (name: string): string => {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+};
+
+const ROLE_LABEL: Record<string, string> = {
+  ADMIN: 'Admin',
+  CASHIER: 'Caja',
+  BODEGA: 'Bodega',
+};
+
 const PRIORITY_STYLE: Record<TaskPriority, { label: string; badge: string; dot: string }> = {
   ALTA: {
     label: 'Alta',
@@ -112,6 +127,42 @@ export default function PosTareasModule({ onChanged }: PosTareasModuleProps) {
   const [priority, setPriority] = useState<TaskPriority>('MEDIA');
   const [assignedToId, setAssignedToId] = useState('');
   const [isCreating, setIsCreating] = useState(false);
+  const [openDropdown, setOpenDropdown] = useState<'assign' | 'filter_assignee' | 'filter_priority' | null>(null);
+  const assignDropdownRef = useRef<HTMLDivElement>(null);
+  const filterAssigneeRef = useRef<HTMLDivElement>(null);
+  const filterPriorityRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const onDocClick = (e: MouseEvent) => {
+      const target = e.target as Node;
+      if (
+        openDropdown === 'assign' &&
+        assignDropdownRef.current &&
+        !assignDropdownRef.current.contains(target)
+      ) {
+        setOpenDropdown(null);
+      } else if (
+        openDropdown === 'filter_assignee' &&
+        filterAssigneeRef.current &&
+        !filterAssigneeRef.current.contains(target)
+      ) {
+        setOpenDropdown(null);
+      } else if (
+        openDropdown === 'filter_priority' &&
+        filterPriorityRef.current &&
+        !filterPriorityRef.current.contains(target)
+      ) {
+        setOpenDropdown(null);
+      }
+    };
+    document.addEventListener('mousedown', onDocClick);
+    return () => document.removeEventListener('mousedown', onDocClick);
+  }, [openDropdown]);
+
+  const selectedAssignStaff = useMemo(
+    () => staff.find((s) => s.id === assignedToId) || null,
+    [staff, assignedToId]
+  );
 
   // Resolver tarea (nota opcional)
   const [resolvingTask, setResolvingTask] = useState<PosTask | null>(null);
@@ -395,23 +446,93 @@ export default function PosTareasModule({ onChanged }: PosTareasModuleProps) {
               />
             </div>
 
-            <div className="md:col-span-2">
+            <div className="md:col-span-2 relative" ref={assignDropdownRef}>
               <label className="block text-[11px] font-bold text-slate-600 mb-1">
                 Asignar a *
               </label>
-              <select
-                required
-                value={assignedToId}
-                onChange={(e) => setAssignedToId(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-400"
+              <button
+                type="button"
+                onClick={() => setOpenDropdown((v) => (v === 'assign' ? null : 'assign'))}
+                className={`w-full px-3 py-2 rounded-xl border text-left flex items-center justify-between gap-2 transition-all cursor-pointer ${
+                  openDropdown === 'assign'
+                    ? 'border-indigo-400 bg-white ring-2 ring-indigo-100 shadow-xs'
+                    : 'border-slate-200 bg-slate-50/70 hover:bg-white hover:border-slate-300'
+                }`}
               >
-                <option value="">Seleccionar colaborador...</option>
-                {staff.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
+                {selectedAssignStaff ? (
+                  <span className="flex items-center gap-2.5 min-w-0">
+                    <span className="w-6 h-6 rounded-full bg-indigo-600 text-white text-[10px] font-black flex items-center justify-center shrink-0 shadow-2xs">
+                      {getInitials(selectedAssignStaff.name)}
+                    </span>
+                    <span className="text-xs font-bold text-slate-900 truncate">
+                      {selectedAssignStaff.name}
+                    </span>
+                    {selectedAssignStaff.role && (
+                      <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-indigo-50 text-indigo-700 shrink-0">
+                        {ROLE_LABEL[selectedAssignStaff.role] || selectedAssignStaff.role}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-2 text-xs font-semibold text-slate-400">
+                    <User className="w-4 h-4 text-slate-400 shrink-0" />
+                    <span>Seleccionar colaborador...</span>
+                  </span>
+                )}
+                <ChevronDown
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-150 ${
+                    openDropdown === 'assign' ? 'rotate-180 text-indigo-600' : ''
+                  }`}
+                />
+              </button>
+
+              {openDropdown === 'assign' && (
+                <div className="absolute left-0 right-0 mt-1.5 z-40 rounded-2xl bg-white border border-slate-200/90 shadow-xl p-1.5 space-y-0.5 max-h-60 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                  {staff.length === 0 ? (
+                    <p className="px-3 py-2 text-xs text-slate-400">Sin colaboradores activos</p>
+                  ) : (
+                    staff.map((s) => {
+                      const isSelected = s.id === assignedToId;
+                      return (
+                        <button
+                          key={s.id}
+                          type="button"
+                          onClick={() => {
+                            setAssignedToId(s.id);
+                            setOpenDropdown(null);
+                          }}
+                          className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left transition-colors cursor-pointer ${
+                            isSelected
+                              ? 'bg-indigo-50 text-indigo-900'
+                              : 'hover:bg-slate-50 text-slate-700'
+                          }`}
+                        >
+                          <span className="flex items-center gap-2.5 min-w-0">
+                            <span
+                              className={`w-7 h-7 rounded-full text-[10px] font-black flex items-center justify-center shrink-0 ${
+                                isSelected
+                                  ? 'bg-indigo-600 text-white'
+                                  : 'bg-slate-100 text-slate-600'
+                              }`}
+                            >
+                              {getInitials(s.name)}
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-xs font-bold truncate">{s.name}</span>
+                              {s.role && (
+                                <span className="block text-[10px] text-slate-400 font-medium">
+                                  {ROLE_LABEL[s.role] || s.role}
+                                </span>
+                              )}
+                            </span>
+                          </span>
+                          {isSelected && <Check className="w-4 h-4 text-indigo-600 shrink-0" />}
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+              )}
             </div>
 
             <div>
@@ -494,29 +615,137 @@ export default function PosTareasModule({ onChanged }: PosTareasModuleProps) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={assigneeFilter}
-            onChange={(e) => setAssigneeFilter(e.target.value)}
-            className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-          >
-            <option value="TODOS">Todos los colaboradores</option>
-            {assigneeOptions.map((name) => (
-              <option key={name} value={name}>
-                {name}
-              </option>
-            ))}
-          </select>
+          {/* Dropdown filtro colaborador */}
+          <div className="relative" ref={filterAssigneeRef}>
+            <button
+              type="button"
+              onClick={() => setOpenDropdown((v) => (v === 'filter_assignee' ? null : 'filter_assignee'))}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                openDropdown === 'filter_assignee'
+                  ? 'border-indigo-400 bg-white ring-2 ring-indigo-100 text-indigo-800'
+                  : assigneeFilter !== 'TODOS'
+                  ? 'border-indigo-200 bg-indigo-50/70 text-indigo-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <User className="w-3.5 h-3.5 text-indigo-500 shrink-0" />
+              <span className="max-w-[160px] truncate">
+                {assigneeFilter === 'TODOS' ? 'Todos los colaboradores' : assigneeFilter}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                  openDropdown === 'filter_assignee' ? 'rotate-180 text-indigo-600' : ''
+                }`}
+              />
+            </button>
 
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as 'TODAS' | TaskPriority)}
-            className="px-2.5 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-400"
-          >
-            <option value="TODAS">Todas las prioridades</option>
-            <option value="ALTA">Prioridad Alta</option>
-            <option value="MEDIA">Prioridad Media</option>
-            <option value="BAJA">Prioridad Baja</option>
-          </select>
+            {openDropdown === 'filter_assignee' && (
+              <div className="absolute right-0 mt-1.5 w-60 z-40 rounded-2xl bg-white border border-slate-200/90 shadow-xl p-1.5 space-y-0.5 max-h-64 overflow-y-auto animate-in fade-in zoom-in-95 duration-100">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAssigneeFilter('TODOS');
+                    setOpenDropdown(null);
+                  }}
+                  className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between text-xs font-bold transition-colors cursor-pointer ${
+                    assigneeFilter === 'TODOS' ? 'bg-indigo-50 text-indigo-900' : 'hover:bg-slate-50 text-slate-700'
+                  }`}
+                >
+                  <span>Todos los colaboradores</span>
+                  {assigneeFilter === 'TODOS' && <Check className="w-3.5 h-3.5 text-indigo-600" />}
+                </button>
+                {assigneeOptions.map((name) => {
+                  const active = assigneeFilter === name;
+                  return (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => {
+                        setAssigneeFilter(name);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-left text-xs font-bold transition-colors cursor-pointer ${
+                        active ? 'bg-indigo-50 text-indigo-900' : 'hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2 min-w-0">
+                        <span
+                          className={`w-5 h-5 rounded-full text-[9px] font-black flex items-center justify-center shrink-0 ${
+                            active ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600'
+                          }`}
+                        >
+                          {getInitials(name)}
+                        </span>
+                        <span className="truncate">{name}</span>
+                      </span>
+                      {active && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Dropdown filtro prioridad */}
+          <div className="relative" ref={filterPriorityRef}>
+            <button
+              type="button"
+              onClick={() => setOpenDropdown((v) => (v === 'filter_priority' ? null : 'filter_priority'))}
+              className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-2 transition-all cursor-pointer ${
+                openDropdown === 'filter_priority'
+                  ? 'border-indigo-400 bg-white ring-2 ring-indigo-100 text-indigo-800'
+                  : priorityFilter !== 'TODAS'
+                  ? 'border-indigo-200 bg-indigo-50/70 text-indigo-800'
+                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+              }`}
+            >
+              <Flag className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+              <span>
+                {priorityFilter === 'TODAS'
+                  ? 'Todas las prioridades'
+                  : `Prioridad ${PRIORITY_STYLE[priorityFilter].label}`}
+              </span>
+              <ChevronDown
+                className={`w-3.5 h-3.5 text-slate-400 shrink-0 transition-transform duration-150 ${
+                  openDropdown === 'filter_priority' ? 'rotate-180 text-indigo-600' : ''
+                }`}
+              />
+            </button>
+
+            {openDropdown === 'filter_priority' && (
+              <div className="absolute right-0 mt-1.5 w-48 z-40 rounded-2xl bg-white border border-slate-200/90 shadow-xl p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-100">
+                {(
+                  [
+                    { key: 'TODAS', label: 'Todas las prioridades', dot: 'bg-slate-400' },
+                    { key: 'ALTA', label: 'Prioridad Alta', dot: 'bg-rose-500' },
+                    { key: 'MEDIA', label: 'Prioridad Media', dot: 'bg-amber-500' },
+                    { key: 'BAJA', label: 'Prioridad Baja', dot: 'bg-sky-500' },
+                  ] as const
+                ).map((opt) => {
+                  const active = priorityFilter === opt.key;
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => {
+                        setPriorityFilter(opt.key);
+                        setOpenDropdown(null);
+                      }}
+                      className={`w-full px-2.5 py-2 rounded-xl flex items-center justify-between gap-2 text-xs font-bold transition-colors cursor-pointer ${
+                        active ? 'bg-indigo-50 text-indigo-900' : 'hover:bg-slate-50 text-slate-700'
+                      }`}
+                    >
+                      <span className="flex items-center gap-2">
+                        <span className={`w-2 h-2 rounded-full ${opt.dot}`} />
+                        <span>{opt.label}</span>
+                      </span>
+                      {active && <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
