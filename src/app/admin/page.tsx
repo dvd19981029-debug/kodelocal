@@ -61,6 +61,7 @@ import PlanillaModule from '@/components/admin/PlanillaModule';
 import EnvasarKgModal from '@/components/inventory/EnvasarKgModal';
 
 import AromaniakDashboardModule from '@/components/admin/AromaniakDashboardModule';
+import FragranceTrendsModule from '@/components/admin/FragranceTrendsModule';
 import PosTareasModule from '@/components/pos/PosTareasModule';
 import {
   getStoredPurchases,
@@ -78,6 +79,7 @@ import {
 
 type AdminTab = 
   | 'dashboard' 
+  | 'tendencia-fragancias'
   | 'tareas'
   | 'productos' 
   | 'alerta-inventario'
@@ -1041,6 +1043,7 @@ export default function AdminPage() {
               <span className="text-[10px] text-slate-400 font-bold uppercase block leading-tight">Mando Gerencial</span>
               <span className="text-xs font-black text-slate-800 truncate block">
                 {activeTab === 'dashboard' && 'Dashboard Ejecutivo'}
+                {activeTab === 'tendencia-fragancias' && 'Tendencia por Fragancia'}
                 {activeTab === 'tareas' && `Tareas${tareasPendingCount > 0 ? ` (${tareasPendingCount})` : ''}`}
                 {activeTab === 'productos' && `Catálogo (${products.length})`}
                 {activeTab === 'inventario-kg' && 'Inventario de Kg (Garrafas)'}
@@ -1094,6 +1097,17 @@ export default function AdminPage() {
               >
                 <LayoutDashboard className="w-3.5 h-3.5 shrink-0" />
                 <span className="truncate">Dashboard</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => { setActiveTab('tendencia-fragancias'); setIsMobileAdminMenuOpen(false); }}
+                className={`p-2.5 rounded-xl text-xs font-bold text-left flex items-center gap-2 transition-all ${
+                  activeTab === 'tendencia-fragancias' ? 'clay-btn-primary' : 'bg-slate-50 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                <TrendingUp className="w-3.5 h-3.5 shrink-0" />
+                <span className="truncate">Tendencia Fragancias</span>
               </button>
 
               <button
@@ -1306,6 +1320,18 @@ export default function AdminPage() {
               >
                 <LayoutDashboard className="w-4 h-4" />
                 <span>Dashboard Ejecutivo</span>
+              </button>
+
+              <button
+                onClick={() => setActiveTab('tendencia-fragancias')}
+                className={`w-full flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all text-left ${
+                  activeTab === 'tendencia-fragancias'
+                    ? 'clay-btn-primary !shadow-[3px_4px_10px_rgba(79,70,229,0.35)]'
+                    : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+                }`}
+              >
+                <TrendingUp className="w-4 h-4" />
+                <span>Tendencia por Fragancia</span>
               </button>
 
               <button
@@ -1598,6 +1624,11 @@ export default function AdminPage() {
             activeEssencePrice={activeEssencePrice}
             activeEssenceCost={activeEssenceCost}
           />
+        )}
+
+        {/* ================= TAB 1A: TENDENCIA POR FRAGANCIA ================= */}
+        {activeTab === 'tendencia-fragancias' && (
+          <FragranceTrendsModule />
         )}
 
         {/* ================= TAB 1B: PANEL DE TAREAS ================= */}
