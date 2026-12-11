@@ -11,8 +11,7 @@ import {
   ShoppingBag,
   ExternalLink, 
   RotateCw,
-  FileText,
-  ClipboardList
+  FileText 
 } from 'lucide-react';
 import { PosTab } from '../../types';
 
@@ -20,7 +19,6 @@ export interface PosSidebarProps {
   posTab: PosTab;
   setPosTab: (tab: PosTab) => void;
   prefacturasCount?: number;
-  tareasCount?: number;
   isSidebarExpanded: boolean;
   isSidebarPinned: boolean;
   setIsSidebarPinned: (pinned: boolean) => void;
@@ -43,7 +41,6 @@ export const PosSidebar: React.FC<PosSidebarProps> = ({
   posTab,
   setPosTab,
   prefacturasCount = 0,
-  tareasCount = 0,
   isSidebarExpanded,
   isSidebarPinned,
   setIsSidebarPinned,
@@ -220,28 +217,6 @@ export const PosSidebar: React.FC<PosSidebarProps> = ({
           >
             <Truck className={`w-3.5 h-3.5 shrink-0 ${posTab === 'domicilio' ? 'text-white' : 'text-blue-500'}`} />
             <span className="truncate">Domicilio</span>
-          </button>
-
-          {/* 8. Tareas */}
-          <button
-            type="button"
-            onClick={() => setPosTab('tareas')}
-            className={`flex items-center justify-center gap-1 py-2 px-1 rounded-xl text-[11px] font-bold transition-all ${
-              posTab === 'tareas'
-                ? 'clay-btn-primary !shadow-[2px_3px_8px_rgba(79,70,229,0.35)]'
-                : 'clay-card !p-1.5 text-slate-600 bg-white/80 hover:bg-white'
-            }`}
-            title="Panel de Tareas"
-          >
-            <ClipboardList className={`w-3.5 h-3.5 shrink-0 ${posTab === 'tareas' ? 'text-white' : 'text-rose-500'}`} />
-            <span className="truncate">Tareas</span>
-            {tareasCount > 0 && (
-              <span className={`text-[9.5px] font-black px-1.5 py-0.2 rounded-full ${
-                posTab === 'tareas' ? 'bg-white text-indigo-900' : 'bg-rose-600 text-white'
-              }`}>
-                {tareasCount}
-              </span>
-            )}
           </button>
         </div>
 
@@ -540,43 +515,6 @@ export const PosSidebar: React.FC<PosSidebarProps> = ({
                 <span className="truncate animate-in fade-in duration-150">Domicilio</span>
               )}
             </div>
-          </button>
-
-          {/* 8. Tareas */}
-          <button
-            type="button"
-            onClick={() => setPosTab('tareas')}
-            className={`w-full flex items-center ${isSidebarExpanded ? 'justify-between px-3 py-2.5' : 'justify-center p-2.5'} rounded-xl text-xs font-bold transition-all relative ${
-              posTab === 'tareas'
-                ? 'clay-btn-primary !shadow-[3px_4px_10px_rgba(79,70,229,0.35)]'
-                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
-            }`}
-            title="Panel de Tareas"
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative shrink-0 flex items-center justify-center">
-                <ClipboardList className={`w-4 h-4 ${posTab === 'tareas' ? 'text-white' : 'text-rose-500'}`} />
-                {!isSidebarExpanded && tareasCount > 0 && (
-                  <span className="absolute -top-2 -right-2 min-w-[16px] h-4 px-1 bg-rose-600 text-white rounded-full text-[9px] font-black flex items-center justify-center shadow-xs">
-                    {tareasCount}
-                  </span>
-                )}
-              </div>
-              {isSidebarExpanded && (
-                <span className="truncate animate-in fade-in duration-150">Tareas</span>
-              )}
-            </div>
-            {isSidebarExpanded && (
-              tareasCount > 0 ? (
-                <span className={`text-[10px] font-mono font-bold px-1.5 py-0.5 rounded-full shrink-0 ${
-                  posTab === 'tareas' ? 'bg-white text-indigo-900' : 'bg-rose-100 text-rose-800'
-                }`}>
-                  {tareasCount} pend.
-                </span>
-              ) : (
-                <span className="text-[10px] text-slate-400 font-mono shrink-0">0</span>
-              )
-            )}
           </button>
 
           {/* Indicador de Ventas Offline en Cola */}

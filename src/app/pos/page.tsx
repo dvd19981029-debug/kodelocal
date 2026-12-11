@@ -18,7 +18,6 @@ import { PosBodegaModule } from '@/components/pos/PosBodegaModule';
 import PosDomicilioPanel from '@/components/pos/PosDomicilioPanel';
 import EcommerceOrdersPanel from '../bodega/EcommerceOrdersPanel';
 import PosPrefacturasModule, { type SavedQuote } from '@/components/pos/PosPrefacturasModule';
-import PosTareasModule from '@/components/pos/PosTareasModule';
 import { 
   CustomerRecord, 
   TipoPersona, 
@@ -59,6 +58,7 @@ import {
   PosCartPanel, 
   PosQuickEditProductModal,
   PosArmaTuPerfumeModal,
+  PosOlfactorySearchModal,
   PosCustomerFormModal,
   PosCustomerDetailModal,
   PosCheckoutModal,
@@ -75,6 +75,7 @@ export default function PosPage() {
   const [isInitializing, setIsInitializing] = useState(true);
   const [isMobileCartOpen, setIsMobileCartOpen] = useState(false);
   const [isArmaTuPerfumeOpen, setIsArmaTuPerfumeOpen] = useState(false);
+  const [isOlfactorySearchOpen, setIsOlfactorySearchOpen] = useState(false);
   const [kitConfig, setKitConfig] = useState<{ basePrice: number; extraShotPrice: number }>({
     basePrice: 15.0,
     extraShotPrice: 3.0,
@@ -123,7 +124,6 @@ export default function PosPage() {
   const [editingQuote, setEditingQuote] = useState<{ id: string; quoteNumber: string } | null>(null);
   const [prefacturasPending, setPrefacturasPending] = useState(0);
   const [prefacturasRefreshKey, setPrefacturasRefreshKey] = useState(0);
-  const [tareasPending, setTareasPending] = useState(0);
 
   // Orden activa que se está cobrando/facturando en Caja
   const [orderToInvoice, setOrderToInvoice] = useState<SaleRecord | null>(null);
@@ -495,10 +495,9 @@ export default function PosPage() {
     }
   }, [posTab]);
 
-  // Contador de prefacturas y tareas pendientes (insignias del menú lateral)
+  // Contador de prefacturas pendientes (insignia del menú lateral)
   useEffect(() => {
     refreshPrefacturasCount();
-    refreshTareasCount();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posTab]);
 
@@ -2769,20 +2768,6 @@ export default function PosPage() {
     }
   };
 
-  const refreshTareasCount = async () => {
-    try {
-      const staffToken = await getStaffToken();
-      const res = await fetch('/api/pos-tasks?countOnly=1', {
-        cache: 'no-store',
-        headers: { ...(staffToken ? { 'x-staff-token': staffToken } : {}) },
-      });
-      const data = await res.json();
-      if (data.success) setTareasPending(Number(data.pendingCount || 0));
-    } catch {
-      // contador informativo
-    }
-  };
-
   const bumpPrefacturas = () => {
     setPrefacturasRefreshKey(k => k + 1);
     refreshPrefacturasCount();
@@ -3867,7 +3852,6 @@ export default function PosPage() {
       <PosSidebar
         posTab={posTab}
         prefacturasCount={prefacturasPending}
-        tareasCount={tareasPending}
         setPosTab={setPosTab}
         isSidebarExpanded={isSidebarExpanded}
         isSidebarPinned={isSidebarPinned}
@@ -3933,6 +3917,7 @@ export default function PosPage() {
                 onOpenEditProduct={handleOpenEditProduct}
                 onOpenNewProduct={handleOpenNewProductInPos}
                 onOpenArmaTuPerfume={() => setIsArmaTuPerfumeOpen(true)}
+                onOpenOlfactorySearch={() => setIsOlfactorySearchOpen(true)}
               />
 
               {/* Panel de Carrito en Pantallas de Escritorio (xl+) */}
@@ -4290,13 +4275,6 @@ export default function PosPage() {
           />
         )}
 
-        {/* ======================================================================= */}
-        {/* PESTAÑA: PANEL DE TAREAS DEL EQUIPO                                      */}
-        {/* ======================================================================= */}
-        {posTab === 'tareas' && (
-          <PosTareasModule onChanged={refreshTareasCount} />
-        )}
-
       </div>
 
       {/* ========================================================================= */}
@@ -4495,6 +4473,14 @@ export default function PosPage() {
         specialKitNormalPrice={activeCustomer?.specialKitNormalPrice ?? null}
         specialKitPlusPrice={activeCustomer?.specialKitPlusPrice ?? null}
         onAddKit={addKitToPosCart}
+      />
+
+      <PosOlfactorySearchModal
+        isOpen={isOlfactorySearchOpen}
+        onClose={() => setIsOlfactorySearchOpen(false)}
+        products={products}
+        cart={cart}
+        onAddToCart={addToCart}
       />
     </div>
   );

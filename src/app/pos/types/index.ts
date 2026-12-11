@@ -24,7 +24,6 @@ export type PosTab =
   | 'bodega_ordenes'
   | 'ecommerce'
   | 'domicilio'
-  | 'tareas'
   | 'pos';
 
 export type CajaSubTab = 'listas_facturar' | 'ventas_dia' | 'dtes_emitidos' | 'corte_z' | 'enlaces_pago' | 'domicilio';
