@@ -86,6 +86,7 @@ export async function GET(request: Request) {
     }
 
     // Último conteo de un día anterior (sencillo que quedó como fondo inicial de caja)
+    // Ajustado con cualquier abono o retiro registrado después de ese conteo y antes de las 00:00 de hoy
     const previousCashCountRecord = await prisma.cashMovement.findFirst({
       where: {
         type: 'CONTEO',
@@ -103,9 +104,33 @@ export async function GET(request: Request) {
           counts = onlyCounts;
         }
       } catch {}
+
+      const postCountMovements = await prisma.cashMovement.findMany({
+        where: {
+          type: { not: 'CONTEO' },
+          createdAt: {
+            gt: previousCashCountRecord.createdAt,
+            lt: startOfTodaySv,
+          },
+        },
+      });
+      let postCountDelta = 0;
+      for (const m of postCountMovements) {
+        const amt = Number(m.amount || 0);
+        if (String(m.type || '').toUpperCase() === 'INGRESO') {
+          postCountDelta += amt;
+        } else {
+          postCountDelta -= amt;
+        }
+      }
+      const rawTotal = Number(previousCashCountRecord.amount || 0);
+      const adjustedTotal = Math.round((rawTotal + postCountDelta) * 100) / 100;
+
       previousCashCount = {
         id: previousCashCountRecord.id,
-        total: Number(previousCashCountRecord.amount || 0),
+        total: adjustedTotal,
+        rawCountTotal: rawTotal,
+        postCountDelta: Math.round(postCountDelta * 100) / 100,
         counts,
         performedBy: previousCashCountRecord.performedBy,
         updatedAt: previousCashCountRecord.createdAt,
