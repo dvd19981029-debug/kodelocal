@@ -1,5 +1,5 @@
 import React from 'react';
-import { Search, Barcode, Sparkles, Edit3, Plus, Check, Wand2 } from 'lucide-react';
+import { Search, Barcode, Sparkles, Edit3, Plus, Check, Wand2, Sticker } from 'lucide-react';
 import { ProductItem, CartItem } from '@/lib/store';
 import { getProductImage } from '@/lib/perfumeImages';
 import { isIncomingEssence } from '@/lib/perfumeNames';
@@ -18,6 +18,7 @@ export interface PosProductGridProps {
   selectedGender: string;
   setSelectedGender: (gender: string) => void;
   displayedProducts: ProductItem[];
+  allProducts?: ProductItem[];
   filteredProductsCount: number;
   activeEssencePrice: number;
   activeEssenceHalfPrice: number;
@@ -44,6 +45,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
   selectedGender,
   setSelectedGender,
   displayedProducts,
+  allProducts,
   filteredProductsCount,
   activeEssencePrice,
   activeEssenceHalfPrice,
@@ -63,6 +65,32 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
   const feedbackTimersRef = React.useRef<
     Record<string, { pressTimer?: ReturnType<typeof setTimeout>; clearTimer?: ReturnType<typeof setTimeout> }>
   >({});
+
+  const stickerBySku = React.useMemo(() => {
+    const map = new Map<string, ProductItem>();
+    const source = allProducts && allProducts.length > 0 ? allProducts : displayedProducts;
+    for (const p of source) {
+      const isSticker =
+        p.category === 'Stickers' ||
+        String(p.id || '').toLowerCase().startsWith('sticker-') ||
+        String(p.sku || '').toUpperCase().startsWith('STK-');
+      if (!isSticker) continue;
+
+      const idMatch = String(p.id || '').match(/^sticker-(.+)$/i);
+      if (idMatch) {
+        const key = idMatch[1].trim().toLowerCase();
+        map.set(key, p);
+        map.set(key.replace(/^0+/, ''), p);
+      }
+      const skuMatch = String(p.sku || '').match(/^STK-(.+)$/i);
+      if (skuMatch) {
+        const key = skuMatch[1].trim().toLowerCase();
+        map.set(key, p);
+        map.set(key.replace(/^0+/, ''), p);
+      }
+    }
+    return map;
+  }, [allProducts, displayedProducts]);
 
   const handleSelectProduct = React.useCallback(
     (product: ProductItem, presentation?: 'ONZA_COMPLETA' | 'MEDIA_ONZA') => {
@@ -277,6 +305,20 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
           const isPressing = feedback?.phase === 'press';
           const isGlowing = feedback?.phase === 'glow';
 
+          const skuKey = String(product.sku || '').trim().toLowerCase();
+          const matchingSticker = isEssence
+            ? stickerBySku.get(skuKey) || stickerBySku.get(skuKey.replace(/^0+/, ''))
+            : undefined;
+          const stickerInCart = matchingSticker
+            ? cart
+                .filter((i) => i.product.id === matchingSticker.id)
+                .reduce((sum, i) => sum + i.quantity, 0)
+            : 0;
+          const stickerRemaining = matchingSticker
+            ? Math.max(0, (matchingSticker.stock || 0) - stickerInCart)
+            : 0;
+          const stickerFeedback = matchingSticker ? clickedFeedback[matchingSticker.id] : undefined;
+
           return (
             <div 
               key={product.id}
@@ -375,12 +417,12 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-2 gap-1.5" onClick={(e) => e.stopPropagation()}>
+                    <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
                       <button
                         type="button"
                         disabled={fullRemaining <= 0}
                         onClick={() => handleSelectProduct(product, 'ONZA_COMPLETA')}
-                        className={`w-full py-1.5 px-1 text-[11px] font-bold rounded-lg border transition-all duration-150 shadow-2xs disabled:opacity-50 flex items-center justify-center gap-0.5 whitespace-nowrap active:scale-95 ${
+                        className={`flex-1 min-w-0 py-1.5 px-1 text-[11px] font-bold rounded-lg border transition-all duration-150 shadow-2xs disabled:opacity-50 flex items-center justify-center gap-0.5 whitespace-nowrap active:scale-95 ${
                           feedback?.pres === 'ONZA_COMPLETA'
                             ? 'bg-emerald-600 text-white border-emerald-600 scale-95 shadow-sm'
                             : 'bg-indigo-50 text-indigo-700 hover:bg-indigo-600 hover:text-white border-indigo-200'
@@ -394,7 +436,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                         type="button"
                         disabled={halfRemaining <= 0}
                         onClick={() => handleSelectProduct(product, 'MEDIA_ONZA')}
-                        className={`w-full py-1.5 px-1 text-[11px] font-bold rounded-lg border transition-all duration-150 shadow-2xs disabled:opacity-50 flex items-center justify-center gap-0.5 whitespace-nowrap active:scale-95 ${
+                        className={`flex-1 min-w-0 py-1.5 px-1 text-[11px] font-bold rounded-lg border transition-all duration-150 shadow-2xs disabled:opacity-50 flex items-center justify-center gap-0.5 whitespace-nowrap active:scale-95 ${
                           feedback?.pres === 'MEDIA_ONZA'
                             ? 'bg-emerald-600 text-white border-emerald-600 scale-95 shadow-sm'
                             : 'bg-violet-50 text-violet-700 hover:bg-violet-600 hover:text-white border-violet-200'
@@ -404,6 +446,30 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
                         {feedback?.pres === 'MEDIA_ONZA' && <Check className="w-3 h-3 stroke-[3]" />}
                         <span>+½ Oz</span>
                       </button>
+                      {matchingSticker && (
+                        <button
+                          type="button"
+                          disabled={stickerRemaining <= 0}
+                          onClick={() => handleSelectProduct(matchingSticker)}
+                          className={`shrink-0 w-7 h-7 rounded-lg border transition-all duration-150 shadow-2xs disabled:opacity-40 flex items-center justify-center active:scale-95 cursor-pointer ${
+                            stickerFeedback
+                              ? 'bg-emerald-600 text-white border-emerald-600 scale-95 shadow-sm'
+                              : 'bg-amber-50 text-amber-700 hover:bg-amber-500 hover:text-white border-amber-200'
+                          }`}
+                          title={
+                            stickerRemaining > 0
+                              ? `Agregar Sticker ($${matchingSticker.price.toFixed(2)} · Stock: ${stickerRemaining})`
+                              : 'Sticker agotado'
+                          }
+                          aria-label={`Agregar sticker de ${product.officialName || product.name}`}
+                        >
+                          {stickerFeedback ? (
+                            <Check className="w-3.5 h-3.5 stroke-[3]" />
+                          ) : (
+                            <Sticker className="w-3.5 h-3.5" />
+                          )}
+                        </button>
+                      )}
                     </div>
                   </>
                 ) : (

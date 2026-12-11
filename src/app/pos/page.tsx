@@ -3906,6 +3906,7 @@ export default function PosPage() {
                 selectedGender={selectedGender}
                 setSelectedGender={setSelectedGender}
                 displayedProducts={displayedProducts}
+                allProducts={products}
                 filteredProductsCount={filteredProducts.length}
                 activeEssencePrice={activeEssencePrice}
                 activeEssenceHalfPrice={activeEssenceHalfPrice}
