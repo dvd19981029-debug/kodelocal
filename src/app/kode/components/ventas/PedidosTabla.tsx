@@ -218,6 +218,15 @@ export const PedidosTabla: React.FC<PedidosTablaProps> = ({
                                   href={`/api/kode/guia/pdf?guia=${encodeURIComponent(p.c807_guia_numero)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={() => {
+                                    if (!p.c807_guia_impresa_at) {
+                                      fetch('/api/kode/guia/impresa', {
+                                        method: 'POST',
+                                        headers: { 'Content-Type': 'application/json' },
+                                        body: JSON.stringify({ pedido_ids: [p.id] }),
+                                      }).catch(() => {});
+                                    }
+                                  }}
                                   className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                                   title={`Imprimir guía ${p.c807_guia_numero}`}
                                 >

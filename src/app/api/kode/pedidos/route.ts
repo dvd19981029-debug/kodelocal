@@ -50,6 +50,7 @@ export async function GET(request: Request) {
         p.c807_link_rastreo,
         p.c807_estado,
         p.c807_fecha_guia,
+        p.c807_guia_impresa_at,
         p.dte_estado,
         p.dte_codigo_generacion,
         p.dte_numero_control,
@@ -168,6 +169,23 @@ async function ensurePedidosSchema() {
       ALTER TABLE public.pedidos ADD COLUMN IF NOT EXISTS dte_numero_control VARCHAR(100);
       ALTER TABLE public.pedidos ADD COLUMN IF NOT EXISTS dte_pdf_url TEXT;
       ALTER TABLE public.pagos ADD COLUMN IF NOT EXISTS comprobante_url TEXT;
+
+      DO $$
+      BEGIN
+        IF NOT EXISTS (
+          SELECT 1
+          FROM information_schema.columns
+          WHERE table_schema = 'public'
+            AND table_name = 'pedidos'
+            AND column_name = 'c807_guia_impresa_at'
+        ) THEN
+          ALTER TABLE public.pedidos ADD COLUMN c807_guia_impresa_at TIMESTAMPTZ;
+          UPDATE public.pedidos
+          SET c807_guia_impresa_at = COALESCE(c807_fecha_guia, updated_at, created_at, NOW())
+          WHERE c807_guia_numero IS NOT NULL
+            AND c807_guia_numero NOT IN ('', 'PENDIENTE', 'GENERANDO');
+        END IF;
+      END $$;
 
       UPDATE public.pedidos
       SET c807_link_rastreo = 'https://c807xpress.com/tracking/?guia=' || c807_guia_numero

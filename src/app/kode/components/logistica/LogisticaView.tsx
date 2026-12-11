@@ -37,7 +37,29 @@ interface LogisticaViewProps {
   emitiendoDteId: string | null;
   onCancelarPedido?: (pedido: Pedido) => Promise<void> | void;
   cancelandoPedidoId?: string | null;
+  onRefreshPedidos?: () => Promise<void> | void;
   showToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+}
+
+function esGuiaPendienteDeImpresion(p: Pedido): boolean {
+  const guia = String(p.c807_guia_numero || '').trim();
+  if (!guia || guia === 'PENDIENTE' || guia === 'GENERANDO') return false;
+  if (p.c807_guia_impresa_at) return false;
+
+  const est = String(p.estado || '').trim().toUpperCase();
+  if (est === 'CANCELADO' || est === 'ENTREGADO') return false;
+
+  const c807Est = String(p.c807_estado || '').trim().toLowerCase();
+  if (
+    c807Est.includes('entregad') ||
+    c807Est.includes('cancelad') ||
+    c807Est.includes('anulad') ||
+    c807Est.includes('devuelt')
+  ) {
+    return false;
+  }
+
+  return true;
 }
 
 export function LogisticaView({
@@ -50,6 +72,7 @@ export function LogisticaView({
   emitiendoDteId,
   onCancelarPedido,
   cancelandoPedidoId,
+  onRefreshPedidos,
   showToast,
 }: LogisticaViewProps) {
   const [filtroLogisticaDias, setFiltroLogisticaDias] = useState<'7dias' | 'todos'>('7dias');
@@ -121,9 +144,35 @@ export function LogisticaView({
   };
 
   const selectablePedidosConGuia = useMemo(
-    () => pedidosLogistica.filter((p) => Boolean(p.c807_guia_numero && p.c807_guia_numero !== 'PENDIENTE')),
+    () =>
+      pedidosLogistica.filter(
+        (p) =>
+          Boolean(p.c807_guia_numero && p.c807_guia_numero !== 'PENDIENTE') &&
+          p.estado !== 'Cancelado' &&
+          p.estado !== 'CANCELADO'
+      ),
     [pedidosLogistica]
   );
+
+  // Todas las guías elegibles (en condiciones ideales) sin imprimir, incluyendo las de hoy y días anteriores
+  const guiasPendientesImpresion = useMemo(
+    () => pedidos.filter(esGuiaPendienteDeImpresion),
+    [pedidos]
+  );
+
+  const marcarGuiasComoImpresas = async (pedidoIds: string[]) => {
+    if (pedidoIds.length === 0) return;
+    try {
+      await fetch('/api/kode/guia/impresa', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pedido_ids: pedidoIds }),
+      });
+      await onRefreshPedidos?.();
+    } catch {
+      // No bloquear impresión si falla el registro
+    }
+  };
 
   const selectedPedidosConGuia = useMemo(
     () => selectablePedidosConGuia.filter((p) => selectedIds.includes(p.id)),
@@ -148,22 +197,27 @@ export function LogisticaView({
     }
   };
 
-  const handleBatchPdfAction = async (mode: 'download' | 'print') => {
+  const ejecutarBatchPdf = async (pedidosObjetivo: Pedido[], mode: 'download' | 'print', markPrinted = false) => {
     const guias = Array.from(
       new Set(
-        selectedPedidosConGuia
+        pedidosObjetivo
           .map((p) => String(p.c807_guia_numero || '').trim())
           .filter(Boolean)
       )
     );
+    const pedidoIds = pedidosObjetivo.map((p) => p.id);
+
     if (guias.length === 0) {
-      showToast('Selecciona al menos un pedido con guía C807 generada.', 'info');
+      showToast('No hay guías elegibles para imprimir.', 'info');
       return;
     }
 
     if (mode === 'print' && guias.length <= 25) {
       const url = `/api/kode/guia/pdf?guias=${encodeURIComponent(guias.join(','))}`;
       window.open(url, '_blank', 'noopener,noreferrer');
+      if (markPrinted) {
+        void marcarGuiasComoImpresas(pedidoIds);
+      }
       return;
     }
 
@@ -189,6 +243,9 @@ export function LogisticaView({
 
       if (mode === 'print') {
         window.open(blobUrl, '_blank', 'noopener,noreferrer');
+        if (markPrinted) {
+          void marcarGuiasComoImpresas(pedidoIds);
+        }
       } else {
         const a = document.createElement('a');
         a.href = blobUrl;
@@ -208,6 +265,22 @@ export function LogisticaView({
     }
   };
 
+  const handleBatchPdfAction = async (mode: 'download' | 'print') => {
+    if (selectedPedidosConGuia.length === 0) {
+      showToast('Selecciona al menos un pedido con guía C807 generada.', 'info');
+      return;
+    }
+    await ejecutarBatchPdf(selectedPedidosConGuia, mode, mode === 'print');
+  };
+
+  const handleImprimirPendientes = async () => {
+    if (guiasPendientesImpresion.length === 0) {
+      showToast('No hay guías pendientes por imprimir.', 'info');
+      return;
+    }
+    await ejecutarBatchPdf(guiasPendientesImpresion, 'print', true);
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -220,8 +293,24 @@ export function LogisticaView({
           </span>
         </div>
 
-        {/* BOTONES DE FILTRO: ÚLTIMOS 7 DÍAS / TODOS LOS PEDIDOS */}
-        <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          <button
+            type="button"
+            disabled={downloadingBatch || guiasPendientesImpresion.length === 0}
+            onClick={handleImprimirPendientes}
+            title="Imprime en una sola tanda todas las guías no impresas de hoy y días anteriores (excluye canceladas y entregadas)"
+            className="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-200 disabled:text-slate-400 text-white text-xs font-black inline-flex items-center gap-1.5 transition-colors cursor-pointer disabled:cursor-not-allowed shadow-xs whitespace-nowrap"
+          >
+            <Printer className="w-3.5 h-3.5" />
+            <span>
+              {downloadingBatch
+                ? 'Preparando...'
+                : `Imprimir pendientes (${guiasPendientesImpresion.length})`}
+            </span>
+          </button>
+
+          {/* BOTONES DE FILTRO: ÚLTIMOS 7 DÍAS / TODOS LOS PEDIDOS */}
+          <div className="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 shadow-2xs">
           <button
             type="button"
             onClick={() => setFiltroLogisticaDias('7dias')}
@@ -253,6 +342,7 @@ export function LogisticaView({
               {conteoLogisticaTodos}
             </span>
           </button>
+        </div>
         </div>
       </div>
 
@@ -458,6 +548,11 @@ export function LogisticaView({
                                   href={`/api/kode/guia/pdf?guia=${encodeURIComponent(p.c807_guia_numero!)}`}
                                   target="_blank"
                                   rel="noopener noreferrer"
+                                  onClick={() => {
+                                    if (!p.c807_guia_impresa_at) {
+                                      void marcarGuiasComoImpresas([p.id]);
+                                    }
+                                  }}
                                   className="px-1.5 py-0.5 text-[10px] font-bold rounded bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 inline-flex items-center gap-1 transition-colors whitespace-nowrap"
                                   title={`Imprimir guía ${p.c807_guia_numero}`}
                                 >

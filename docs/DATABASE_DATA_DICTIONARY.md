@@ -80,6 +80,7 @@ Tabla principal de órdenes del sistema KÖDE.
 | `c807_link_rastreo`| `TEXT` | SÍ | `NULL` | - | URL pública oficial de rastreo C807 |
 | `c807_estado` | `VARCHAR(50)` | SÍ | `'PENDIENTE'` | - | Estado C807 (`GUIA_CREADA`, `EN_TRANSITO`, `ENTREGADO`, etc.) |
 | `c807_fecha_guia` | `TIMESTAMPTZ` | SÍ | `NULL` | - | Fecha/hora en que se emitió la guía en C807 |
+| `c807_guia_impresa_at` | `TIMESTAMPTZ` | SÍ | `NULL` | - | Fecha/hora en que la guía C807 fue marcada como impresa (`NULL` = pendiente de impresión) |
 | `dte_estado` | `VARCHAR(30)` | SÍ | `'PENDIENTE'` | - | `PENDIENTE`, `PROCESADO`, `ERROR` |
 | `dte_codigo_generacion` | `VARCHAR(100)` | SÍ | `NULL` | - | UUID generado por Factura Llama / Hacienda |
 | `dte_numero_control` | `VARCHAR(100)` | SÍ | `NULL` | - | Número de control DTE (ej. `DTE-01-M001P001-000000000000001`) |

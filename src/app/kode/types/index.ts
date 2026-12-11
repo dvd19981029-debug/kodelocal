@@ -124,6 +124,7 @@ export interface Pedido {
   c807_link_rastreo?: string;
   c807_estado?: string;
   c807_fecha_guia?: string;
+  c807_guia_impresa_at?: string | null;
   dte_estado?: string;
   dte_codigo_generacion?: string;
   dte_numero_control?: string;
