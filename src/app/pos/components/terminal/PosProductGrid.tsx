@@ -29,6 +29,7 @@ export interface PosProductGridProps {
   onOpenEditProduct: (e: React.MouseEvent, product: ProductItem) => void;
   onOpenNewProduct?: () => void;
   onOpenArmaTuPerfume?: () => void;
+  onOpenOlfactorySearch?: () => void;
 }
 
 export const PosProductGrid: React.FC<PosProductGridProps> = ({
@@ -54,6 +55,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
   onOpenEditProduct,
   onOpenNewProduct,
   onOpenArmaTuPerfume,
+  onOpenOlfactorySearch,
 }) => {
   const [clickedFeedback, setClickedFeedback] = React.useState<
     Record<string, { pres: 'ONZA_COMPLETA' | 'MEDIA_ONZA' | 'UNIDAD'; tick: number; phase: 'press' | 'glow' }>
@@ -148,6 +150,17 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
             className="clay-input has-icon w-full pr-4 py-2 sm:py-2.5 text-xs sm:text-sm font-mono font-bold border-indigo-200"
           />
         </form>
+
+        {onOpenOlfactorySearch && (
+          <button
+            type="button"
+            onClick={onOpenOlfactorySearch}
+            className="clay-btn bg-violet-600 hover:bg-violet-700 !text-white w-full sm:w-auto px-3.5 py-2 sm:py-2.5 text-xs sm:text-sm font-black rounded-xl flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
+          >
+            <Sparkles className="w-4 h-4" />
+            <span>Notas olfativas</span>
+          </button>
+        )}
 
         {onOpenArmaTuPerfume && (
           <button
