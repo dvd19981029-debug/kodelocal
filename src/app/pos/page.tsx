@@ -1358,13 +1358,98 @@ export default function PosPage() {
   };
 
   const reconstructCartFromItems = (
-    rawItems: Array<{ productId?: string | null; name?: string | null; unit?: string | null; quantity?: number; presentation?: string | null }>,
+    rawItems: Array<{
+      productId?: string | null;
+      name?: string | null;
+      unit?: string | null;
+      quantity?: number;
+      presentation?: string | null;
+      price?: number | null;
+      puesto?: string | null;
+    }>,
     skipOnlineShipping = false
   ): CartItem[] => {
     const restoredCart: CartItem[] = [];
     for (const it of rawItems || []) {
       if (skipOnlineShipping && it.productId === 'ENVIO-DOM') continue;
-      const cleanName = String(it.name || '')
+
+      const rawPid = String(it.productId || '');
+      const rawName = String(it.name || '');
+      const rawPres = String(it.presentation || '');
+      const isKitItem =
+        rawPid.startsWith('kit-') ||
+        rawPres === 'KIT_PREPARADO' ||
+        rawPres === 'KIT_PREPARADO_PLUS' ||
+        rawName.toLowerCase().startsWith('arma tu propio perfume');
+
+      if (isKitItem) {
+        const isPlus =
+          rawPres === 'KIT_PREPARADO_PLUS' ||
+          rawPid.endsWith('-plus') ||
+          rawName.toLowerCase().includes('plus 1.5');
+        const presentation: CartItem['presentation'] = isPlus
+          ? 'KIT_PREPARADO_PLUS'
+          : 'KIT_PREPARADO';
+
+        let essenceProd: ProductItem | undefined;
+        let bottleProd: ProductItem | undefined;
+        if (rawPid.startsWith('kit-')) {
+          const core = rawPid
+            .replace(/^kit-/, '')
+            .replace(/-(label|nolabel)-(plus|std)$/, '');
+          essenceProd = products.find((p) => core.startsWith(`${p.id}-`));
+          if (essenceProd) {
+            const bottleId = core.slice(essenceProd.id.length + 1);
+            bottleProd = products.find((p) => p.id === bottleId);
+          }
+        }
+
+        const fallbackQty = Math.max(1, Number(it.quantity || 1));
+        const maxStock =
+          essenceProd && bottleProd
+            ? Math.max(fallbackQty, Math.min(Number(essenceProd.stock || 0), Number(bottleProd.stock || 0)))
+            : essenceProd
+            ? Math.max(fallbackQty, Number(essenceProd.stock || 0))
+            : Math.max(fallbackQty, 99);
+
+        const unitPrice = Number(it.price || (isPlus ? 15 : 13));
+        const kitName = rawName || 'Arma tu propio perfume';
+        const kitId = rawPid || `kit-restored-${restoredCart.length}`;
+        const kitProduct: ProductItem = {
+          ...(essenceProd || {
+            id: kitId,
+            sku: '',
+            barcode: '',
+            name: kitName,
+            officialName: kitName,
+            category: 'Arma tu propio perfume',
+            unit: 'Perfume 100ml',
+            price: unitPrice,
+            cost: 0,
+            stock: maxStock,
+            minStock: 0,
+            imageUrl: '',
+            isAvailableOnline: false,
+          }),
+          id: kitId,
+          name: kitName,
+          officialName: kitName,
+          category: 'Arma tu propio perfume',
+          unit: it.unit || 'Perfume 100ml',
+          price: unitPrice,
+          stock: maxStock,
+          ...(it.puesto ? { puesto: it.puesto } : {}),
+        };
+
+        restoredCart.push({
+          product: kitProduct,
+          quantity: fallbackQty,
+          presentation,
+        });
+        continue;
+      }
+
+      const cleanName = rawName
         .replace(/\s*\(½\s*Oz\)/gi, '')
         .replace(/\s*\(1\s*Onza\)/gi, '')
         .replace(/\s*\(Media\s*Onza\)/gi, '')
