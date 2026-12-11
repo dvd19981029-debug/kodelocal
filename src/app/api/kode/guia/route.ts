@@ -75,6 +75,14 @@ export async function POST(request: Request) {
 
     const pedido = pedidoRes.rows[0];
 
+    const estadoNorm = String(pedido.estado || '').trim().toUpperCase();
+    if (estadoNorm === 'CANCELADO') {
+      return NextResponse.json(
+        { success: false, error: 'No se puede generar o asignar una guía a un pedido cancelado.' },
+        { status: 400 }
+      );
+    }
+
     // Consultar los ítems del pedido para armar el campo "Contenido" de C807 y los ítems de DTE
     const itemsRes = await queryKode(
       `SELECT 

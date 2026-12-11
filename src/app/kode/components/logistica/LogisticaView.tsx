@@ -365,6 +365,7 @@ export function LogisticaView({
                   const costoEnvioNum = parseFloat(p.costo_envio?.toString() || '0');
                   const totalPagadoNum = parseFloat(p.total_pagado?.toString() || '0');
                   const cobroCceNum = parseFloat(p.monto_cobrar_cce?.toString() || '0');
+                  const isCancelado = p.estado === 'Cancelado' || p.estado === 'CANCELADO';
 
                   return (
                     <React.Fragment key={p.id}>
@@ -372,6 +373,8 @@ export function LogisticaView({
                         className={`transition-colors ${
                           isExpanded
                             ? 'bg-indigo-50/90 border-l-4 border-l-indigo-600'
+                            : isCancelado
+                            ? 'bg-slate-50/70 opacity-65'
                             : isChecked
                             ? 'bg-indigo-50/40'
                             : 'hover:bg-slate-50/80'
@@ -381,7 +384,7 @@ export function LogisticaView({
                           <input
                             type="checkbox"
                             checked={isChecked}
-                            disabled={!tieneGuia}
+                            disabled={!tieneGuia || isCancelado}
                             onChange={() => toggleSelectPedido(p.id)}
                             title={
                               tieneGuia
@@ -424,20 +427,20 @@ export function LogisticaView({
                             href={`https://wa.me/503${p.cliente_telefono}`}
                             target="_blank"
                             rel="noreferrer"
-                            className="text-emerald-700 hover:underline font-bold"
+                            className={isCancelado ? 'text-slate-400 line-through font-bold' : 'text-emerald-700 hover:underline font-bold'}
                           >
                             {p.cliente_telefono}
                           </a>
                         </td>
 
                         {/* 4. Fecha Pedido */}
-                        <td className="py-2.5 px-4 text-slate-500 font-mono whitespace-nowrap">
+                        <td className={`py-2.5 px-4 font-mono whitespace-nowrap ${isCancelado ? 'text-slate-400 line-through' : 'text-slate-500'}`}>
                           {new Date(p.created_at).toLocaleDateString('es-SV')}
                         </td>
 
                         {/* 5. Total */}
                         <td className="py-2.5 px-4 whitespace-nowrap">
-                          <div className="font-mono font-black text-slate-900 text-sm">
+                          <div className={`font-mono font-black text-sm ${isCancelado ? 'text-slate-400 line-through' : 'text-slate-900'}`}>
                             ${totalNum.toFixed(2)}
                           </div>
                         </td>
@@ -445,7 +448,7 @@ export function LogisticaView({
                         {/* 6. Estado C807 */}
                         <td className="py-2.5 px-4 whitespace-nowrap">
                           {tieneGuia ? (
-                            <div className="flex flex-col gap-1 items-start whitespace-nowrap">
+                            <div className={`flex flex-col gap-1 items-start whitespace-nowrap ${isCancelado ? 'line-through opacity-75' : ''}`}>
                               {renderBadgeEstadoC807(p.c807_estado, true)}
                               <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                                 <span className="font-mono text-[10px] font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 whitespace-nowrap">
@@ -484,6 +487,8 @@ export function LogisticaView({
                                 )}
                               </div>
                             </div>
+                          ) : isCancelado ? (
+                            <span className="text-slate-400 text-[11px] italic line-through">-</span>
                           ) : (
                             <div className="inline-flex items-center gap-1.5">
                               <button
@@ -509,7 +514,7 @@ export function LogisticaView({
                         </td>
 
                         {/* 7. Numero de DTE */}
-                        <td className="py-2.5 px-4 font-mono text-xs whitespace-nowrap">
+                        <td className={`py-2.5 px-4 font-mono text-xs whitespace-nowrap ${isCancelado ? 'line-through text-slate-400' : ''}`}>
                           {p.dte_numero_control || p.dte_codigo_generacion ? (
                             <div className="inline-flex items-center gap-1.5 whitespace-nowrap">
                               <span className="font-bold text-slate-800 bg-slate-100 px-1.5 py-0.5 rounded border border-slate-200 whitespace-nowrap text-[11px]">
@@ -559,14 +564,14 @@ export function LogisticaView({
                             </span>
                           )}
                           {(p.estado === 'Cancelado' || p.estado === 'CANCELADO') && (
-                            <span className="text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-300 px-2.5 py-0.5 rounded-full inline-block whitespace-nowrap">
+                            <span className="text-[10px] font-bold bg-slate-100 text-slate-500 border border-slate-300 px-2.5 py-0.5 rounded-full inline-block whitespace-nowrap line-through">
                               ⚪ Cancelado
                             </span>
                           )}
                         </td>
 
                         {/* 9. Destino */}
-                        <td className="py-2.5 px-4 text-slate-600 whitespace-nowrap">
+                        <td className={`py-2.5 px-4 whitespace-nowrap ${isCancelado ? 'text-slate-400 line-through' : 'text-slate-600'}`}>
                           {p.cliente_municipio ? `${p.cliente_municipio}, ${p.cliente_departamento}` : p.cliente_departamento || '-'}
                         </td>
 

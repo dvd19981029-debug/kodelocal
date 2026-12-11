@@ -728,6 +728,10 @@ export default function KodeSystemPage() {
   };
 
   const handleGenerarGuiaDirecta = async (pedido: Pedido) => {
+    if (pedido.estado === 'Cancelado' || pedido.estado === 'CANCELADO') {
+      showToast('No se puede generar guía para un pedido cancelado.', 'error');
+      return;
+    }
     const key = String(pedido.id || '');
     if (!key || generandoGuiaLockRef.current.has(key)) return;
     generandoGuiaLockRef.current.add(key);
@@ -773,6 +777,10 @@ export default function KodeSystemPage() {
 
   const handleGenerarGuiaAutomaticaC807 = async () => {
     if (!guiaModalPedido) return;
+    if (guiaModalPedido.estado === 'Cancelado' || guiaModalPedido.estado === 'CANCELADO') {
+      showToast('No se puede generar guía para un pedido cancelado.', 'error');
+      return;
+    }
     const key = String(guiaModalPedido.id || '');
     if (!key || generandoGuiaLockRef.current.has(key)) return;
     generandoGuiaLockRef.current.add(key);
