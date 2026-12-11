@@ -575,6 +575,10 @@ export const PosCajaModule: React.FC<PosCajaModuleProps> = React.memo(({
 
   const isEcommerceWompiSale = (s: SaleRecord) => {
     if (s.paymentMethod === 'WOMPI') return true;
+    const isPosFisico =
+      String(s.notes || '').includes('[POS_FISICO]') ||
+      (Array.isArray(s.payments) && s.payments.some((p) => String(p.reference || '').toUpperCase() === 'POS_FISICO'));
+    if (isPosFisico) return false;
     const isOnlineOrder =
       s.channel === 'ONLINE' || String(s.saleNumber || '').toUpperCase().startsWith('WEB-');
     return isOnlineOrder && s.paymentMethod === 'CARD';
