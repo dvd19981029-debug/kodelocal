@@ -379,7 +379,7 @@ const INITIAL_EMPLOYEES: PayrollEmployee[] = [
     docNumber: '057852628',
     isssNumber: '398981675',
     afpInstitution: 'COF - AFP CONFÍA',
-    baseSalaryMonthly: 425.0,
+    baseSalaryMonthly: 1800.0,
     hoursPerDay: 8,
     workplaceCenter: '1 - AROMANIAK EL SALVADOR',
     obsCode1: '00 - Sin Observación',
