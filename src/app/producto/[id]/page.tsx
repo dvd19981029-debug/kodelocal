@@ -413,8 +413,11 @@ export default function ProductDetailPage() {
     }
   };
 
+  const isDecant10ml =
+    /\bdecant\b/i.test(product.name || '') && /\b10\s*ml\b/i.test(product.name || '');
+
   if (isBottle) {
-    const quickBottlePacks = [1, 3, 6, 12];
+    const quickBottlePacks = isDecant10ml ? [1, 2, 6, 12, 32] : [1, 3, 6, 12];
     const unitPrice = activeOption?.price ?? product.price;
     const lineTotal = unitPrice * quantity;
     const showStockBadge = hasHydrated || !isLoading;
@@ -1659,6 +1662,30 @@ export default function ProductDetailPage() {
 
             {/* 3. Selector de Cantidad y Botón de Compra con Bloqueo Inteligente */}
             <div className="space-y-2.5 pt-2">
+              {isDecant10ml && (
+                <div className="flex flex-wrap items-center gap-2">
+                  {[1, 2, 6, 12, 32].map((pack) => {
+                    const disabled = pack > maxSelectable || isOutOfStock;
+                    const isSelected = quantity === pack;
+                    return (
+                      <button
+                        key={pack}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => setQuantity(pack)}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold border transition-all cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed ${
+                          isSelected
+                            ? 'border-2 border-indigo-600 bg-indigo-50 text-indigo-800'
+                            : 'border-slate-300 bg-white text-slate-900 hover:border-slate-400'
+                        }`}
+                      >
+                        {pack} {pack === 1 ? 'ud.' : 'uds.'}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
               <div className="flex items-center gap-3">
                 {/* Control de cantidad */}
                 <div className="flex items-center rounded-2xl border border-slate-200 bg-white p-1 shadow-2xs shrink-0">
