@@ -957,11 +957,16 @@ export default function PosPage() {
   const filteredProducts = useMemo(() => {
     const q = searchQuery.toLowerCase().trim();
     const list = products.filter(product => {
+      const isDecant10ml =
+        product.id === 'decant-10ml-tapa-negra' ||
+        product.id === 'decant-10ml-tapa-plateada' ||
+        product.name.toLowerCase().includes('decant 10ml');
       const matchesCat =
         selectedCategory === 'Todos' ||
         product.category === selectedCategory ||
         ((selectedCategory === 'Empaque' || selectedCategory === 'Insumos y Materia Prima') &&
-          (product.id === 'caja-carton-generica' || product.id === 'caja-regalo-edicion-fiestas'));
+          (product.id === 'caja-carton-generica' || product.id === 'caja-regalo-edicion-fiestas')) ||
+        (selectedCategory === 'Botes' && isDecant10ml);
       const matchesGender = 
         selectedGender === 'Todos' || 
         (product.gender && product.gender.toLowerCase() === selectedGender.toLowerCase());

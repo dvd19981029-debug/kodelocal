@@ -321,6 +321,10 @@ export default function EcommerceHomePage() {
     const q = searchQuery.toLowerCase().trim();
     const list = products.filter((p) => {
       if (!isEcommerceEligible(p)) return false;
+      const isDecant10ml =
+        p.id === 'decant-10ml-tapa-negra' ||
+        p.id === 'decant-10ml-tapa-plateada' ||
+        p.name.toLowerCase().includes('decant 10ml');
       // Filtro de categoría
       let matchesCategory = true;
       if (q.length > 0) {
@@ -337,6 +341,8 @@ export default function EcommerceHomePage() {
               p.category === 'Insumos' ||
               p.category === 'Stickers';
           }
+        } else if (selectedCategory === 'Botes') {
+          matchesCategory = p.category === 'Botes' || isDecant10ml;
         } else if (selectedCategory === 'Arma tu perfume') {
           matchesCategory = p.category === 'Botes' || p.category === 'Esencias para Perfume';
         } else if (selectedCategory !== 'Todos') {
@@ -352,6 +358,8 @@ export default function EcommerceHomePage() {
               p.category === 'Empaque' ||
               p.category === 'Insumos';
           }
+        } else if (selectedCategory === 'Botes') {
+          matchesCategory = p.category === 'Botes' || isDecant10ml;
         } else if (selectedCategory === 'Stickers') {
           matchesCategory = p.category === 'Stickers';
         } else if (selectedCategory === 'Arma tu perfume') {
