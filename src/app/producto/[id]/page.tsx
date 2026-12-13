@@ -2301,6 +2301,32 @@ export default function ProductDetailPage() {
                     </div>
                   </div>
                 </div>
+              ) : (product.id.includes('decant') || product.name.toLowerCase().includes('decant')) ? (
+                <div className="clay-card p-4 sm:p-5 rounded-3xl bg-white border border-slate-100 space-y-4 shadow-xs">
+                  <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                    <h3 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                      <Sparkles className="w-4 h-4 text-indigo-500" />
+                      <span>Especificaciones del Decant</span>
+                    </h3>
+                    <span className="text-[10.5px] font-bold text-slate-400 font-mono">
+                      {product.sku || 'DECANT'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                      <span className="text-[10px] font-black uppercase text-slate-400">Capacidad</span>
+                      <strong className="text-xs sm:text-sm font-bold text-slate-800">10 ml</strong>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                      <span className="text-[10px] font-black uppercase text-slate-400">Aplicación</span>
+                      <strong className="text-xs sm:text-sm font-bold text-indigo-700">Spray (Atomizador)</strong>
+                    </div>
+                    <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                      <span className="text-[10px] font-black uppercase text-slate-400">Material</span>
+                      <strong className="text-xs sm:text-sm font-bold text-slate-800">Vidrio</strong>
+                    </div>
+                  </div>
+                </div>
               ) : (
                 <div className="clay-card p-4 sm:p-5 rounded-3xl bg-white border border-slate-100 space-y-4 shadow-xs">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -2466,6 +2492,21 @@ export default function ProductDetailPage() {
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
                 <span className="text-[9.5px] font-black uppercase text-slate-400 block">Uso</span>
                 <span className="text-xs font-bold text-indigo-700">Envasado / Mezcla</span>
+              </div>
+            </div>
+          ) : (product.id.includes('decant') || product.name.toLowerCase().includes('decant')) ? (
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Capacidad</span>
+                <span className="text-xs font-bold text-slate-800">10 ml</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Tipo</span>
+                <span className="text-xs font-bold text-indigo-700">Spray</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Material</span>
+                <span className="text-xs font-bold text-slate-800">Vidrio</span>
               </div>
             </div>
           ) : (

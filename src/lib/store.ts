@@ -2064,7 +2064,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     "stock": 50,
     "minStock": 10,
     "imageUrl": "/images/insumos/decant_10ml_tapa_plateada.jpg",
-    "description": "Frasco decant atomizador de vidrio transparente de 10 ml con tapón metálico plateado. Ideal para muestras y perfumes de bolsillo.",
+    "description": "Decant de vidrio transparente de 10 ml con atomizador de spray y tapón plateado. Ideal para muestras y perfumes de bolsillo.",
     "isAvailableOnline": true,
     "puesto": "C2",
     "stockHalf": 0
@@ -2084,7 +2084,7 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     "stock": 50,
     "minStock": 10,
     "imageUrl": "/images/insumos/decant_10ml_tapa_negra.jpg",
-    "description": "Frasco decant atomizador de vidrio transparente de 10 ml con tapón negro. Ideal para muestras y perfumes de bolsillo.",
+    "description": "Decant de vidrio transparente de 10 ml con atomizador de spray y tapón negro. Ideal para muestras y perfumes de bolsillo.",
     "isAvailableOnline": true,
     "puesto": "C2",
     "stockHalf": 0
