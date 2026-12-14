@@ -23,7 +23,7 @@ import {
   RotateCw,
   FileDown
 } from 'lucide-react';
-import { SaleRecord } from '@/lib/store';
+import { SaleRecord, saveStoredSales } from '@/lib/store';
 import { printThermalTicketPdf, downloadThermalTicketPdf } from '@/lib/thermalTicketPdf';
 import { flushOfflineQueue } from '@/lib/offlineSync';
 
@@ -45,7 +45,7 @@ export default function VentasPage() {
   const [isSyncingAll, setIsSyncingAll] = useState(false);
 
   useEffect(() => {
-    localStorage.setItem('kodelocal_sales', JSON.stringify(sales));
+    saveStoredSales(sales);
   }, [sales]);
 
   // Cargar ventas y DTEs oficiales registrados en la base de datos Supabase
@@ -116,9 +116,6 @@ export default function VentasPage() {
               }
             });
             const merged = Array.from(mergedMap.values());
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('kodelocal_sales', JSON.stringify(merged));
-            }
             return merged;
           });
         }
@@ -263,8 +260,7 @@ export default function VentasPage() {
         });
 
         setSales(updatedSales);
-        localStorage.setItem('kodelocal_sales', JSON.stringify(updatedSales));
-        window.dispatchEvent(new Event('kodelocal_sales_updated'));
+        saveStoredSales(updatedSales, { emitEvent: true });
 
         if (selectedSale && (selectedSale.id === sale.id || selectedSale.saleNumber === sale.saleNumber)) {
           setSelectedSale({ ...selectedSale, dteInfo: newDteInfo });

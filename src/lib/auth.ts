@@ -101,13 +101,17 @@ export function getStoredRoles(): CustomRole[] {
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     } catch (e) {}
   }
-  localStorage.setItem('kodelocal_roles', JSON.stringify(INITIAL_ROLES));
+  try {
+    localStorage.setItem('kodelocal_roles', JSON.stringify(INITIAL_ROLES));
+  } catch (_) {}
   return INITIAL_ROLES;
 }
 
 export function saveStoredRoles(roles: CustomRole[]) {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('kodelocal_roles', JSON.stringify(roles));
+  try {
+    localStorage.setItem('kodelocal_roles', JSON.stringify(roles));
+  } catch (_) {}
 }
 
 export function getStoredUsers(): UserAccount[] {
@@ -119,7 +123,9 @@ export function getStoredUsers(): UserAccount[] {
       if (Array.isArray(parsed) && parsed.length > 0) return parsed;
     } catch (e) {}
   }
-  localStorage.setItem('kodelocal_users', JSON.stringify(INITIAL_USERS));
+  try {
+    localStorage.setItem('kodelocal_users', JSON.stringify(INITIAL_USERS));
+  } catch (_) {}
   return INITIAL_USERS;
 }
 
@@ -157,13 +163,15 @@ export function getActiveUser(): UserAccount | null {
 
 export function setActiveUser(user: UserAccount | null) {
   if (typeof window === 'undefined') return;
-  if (user) {
-    localStorage.setItem('kodelocal_active_user', JSON.stringify(user));
-  } else {
-    localStorage.removeItem('kodelocal_active_user');
-    localStorage.removeItem('kodelocal_staff_token');
-  }
-  sessionStorage.removeItem('kodelocal_staff_token');
+  try {
+    if (user) {
+      localStorage.setItem('kodelocal_active_user', JSON.stringify(user));
+    } else {
+      localStorage.removeItem('kodelocal_active_user');
+      localStorage.removeItem('kodelocal_staff_token');
+    }
+    sessionStorage.removeItem('kodelocal_staff_token');
+  } catch (_) {}
 }
 
 let inFlightTokenPromise: Promise<string | null> | null = null;
@@ -230,8 +238,10 @@ export async function getStaffToken(forceRefresh = false): Promise<string | null
 
       const data = await res.json();
       if (data.success && data.token) {
-        sessionStorage.setItem('kodelocal_staff_token', data.token);
-        localStorage.setItem('kodelocal_staff_token', data.token);
+        try {
+          sessionStorage.setItem('kodelocal_staff_token', data.token);
+          localStorage.setItem('kodelocal_staff_token', data.token);
+        } catch (_) {}
         lastServerCookieSyncAt = Date.now();
         return data.token;
       }

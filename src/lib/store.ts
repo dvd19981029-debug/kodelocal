@@ -3971,3 +3971,52 @@ export function saveStoredProducts(products: ProductItem[]): void {
   } catch (_) {}
   window.dispatchEvent(new Event('kodelocal_products_updated'));
 }
+
+export function saveStoredSales(
+  sales: SaleRecord[],
+  options?: { emitEvent?: boolean }
+): void {
+  if (typeof window === 'undefined' || !Array.isArray(sales)) return;
+
+  // Compact only the serialized localStorage snapshot (never mutates in-memory React state)
+  const compactForStorage = (list: SaleRecord[]) =>
+    list.map((sale) => ({
+      ...sale,
+      items: Array.isArray(sale.items)
+        ? sale.items.map(({ product: _omitHeavyProductCopy, ...restItem }: any) => restItem)
+        : [],
+    }));
+
+  try {
+    localStorage.setItem('kodelocal_sales', JSON.stringify(compactForStorage(sales)));
+  } catch (_) {
+    // Fallback if origin localStorage is near 5MB from Admin/Kardex caches:
+    // keep 100% of active/pending/unpaid orders + latest 100 completed orders in cache
+    try {
+      const activeOrders = sales.filter(
+        (s) =>
+          s.status === 'PENDING_PREPARATION' ||
+          s.status === 'READY_AT_WINDOW' ||
+          !s.status ||
+          s.paymentStatus === 'PENDING'
+      );
+      const activeKeys = new Set(activeOrders.map((s) => s.id || s.saleNumber));
+      const recentCompleted = sales
+        .filter((s) => !activeKeys.has(s.id || s.saleNumber))
+        .sort(
+          (a, b) =>
+            (new Date(b.createdAt || 0).getTime() || 0) -
+            (new Date(a.createdAt || 0).getTime() || 0)
+        )
+        .slice(0, 100);
+      localStorage.setItem(
+        'kodelocal_sales',
+        JSON.stringify(compactForStorage([...activeOrders, ...recentCompleted]))
+      );
+    } catch (_) {}
+  }
+
+  if (options?.emitEvent) {
+    window.dispatchEvent(new Event('kodelocal_sales_updated'));
+  }
+}

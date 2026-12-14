@@ -49,6 +49,7 @@ import {
   DATA_VERSION,
   getStoredProducts, 
   saveStoredProducts,
+  saveStoredSales,
   getOrderPaymentDisplayInfo
 } from '@/lib/store';
 import { 
@@ -69,7 +70,7 @@ import EnvasarKgModal from '@/components/inventory/EnvasarKgModal';
 // Singleton para el AudioContext
 let globalAudioCtx: AudioContext | null = null;
 
-export function initGlobalAudio() {
+function initGlobalAudio() {
   if (typeof window === 'undefined') return;
   try {
     if (!globalAudioCtx) {
@@ -144,7 +145,6 @@ export default function BodegaPage() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Estados de Sincronización en Tiempo Real
-  const [hasInteracted, setHasInteracted] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [soundEnabled, setSoundEnabled] = useState(true);
   const [lastSyncTime, setLastSyncTime] = useState<Date>(new Date());
@@ -160,7 +160,10 @@ export default function BodegaPage() {
       if (currentVersion && currentVersion !== DATA_VERSION && currentVersion !== '2026_zero_stock_v3') return [];
       const saved = localStorage.getItem('kodelocal_sales');
       if (saved) {
-        try { return JSON.parse(saved); } catch (e) {}
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) return parsed;
+        } catch (e) {}
       }
     }
     return [];
@@ -286,7 +289,10 @@ export default function BodegaPage() {
     const handleSalesUpdate = () => {
       const saved = localStorage.getItem('kodelocal_sales');
       if (saved) {
-        try { setSales(JSON.parse(saved)); } catch (err) {}
+        try {
+          const parsed = JSON.parse(saved);
+          if (Array.isArray(parsed)) setSales(parsed);
+        } catch (err) {}
       }
     };
     const handleStorageUpdate = (e: StorageEvent) => {
@@ -294,17 +300,26 @@ export default function BodegaPage() {
       if (e.key === 'kodelocal_purchases') setPurchases(getStoredPurchases());
       if (e.key === 'kodelocal_sales') {
         try {
-          if (e.newValue) setSales(JSON.parse(e.newValue));
+          if (e.newValue) {
+            const parsed = JSON.parse(e.newValue);
+            if (Array.isArray(parsed)) setSales(parsed);
+          }
         } catch (err) {}
       }
     };
 
+    const handleFirstPointerDown = () => {
+      initGlobalAudio();
+    };
+
+    window.addEventListener('pointerdown', handleFirstPointerDown, { once: true, passive: true });
     window.addEventListener('kodelocal_products_updated', handleProductsUpdate);
     window.addEventListener('kodelocal_purchases_updated', handlePurchasesUpdate);
     window.addEventListener('kodelocal_sales_updated', handleSalesUpdate);
     window.addEventListener('storage', handleStorageUpdate);
 
     return () => {
+      window.removeEventListener('pointerdown', handleFirstPointerDown);
       window.removeEventListener('kodelocal_products_updated', handleProductsUpdate);
       window.removeEventListener('kodelocal_purchases_updated', handlePurchasesUpdate);
       window.removeEventListener('kodelocal_sales_updated', handleSalesUpdate);
@@ -312,11 +327,9 @@ export default function BodegaPage() {
     };
   }, []);
 
-  // Guardar ventas al cambiar
+  // Guardar ventas al cambiar (compacto y protegido contra QuotaExceededError)
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('kodelocal_sales', JSON.stringify(sales));
-    }
+    saveStoredSales(sales);
   }, [sales]);
 
   // Sincronizar catálogo y compras de Supabase
@@ -326,7 +339,7 @@ export default function BodegaPage() {
       .then(data => {
         if (data.success && Array.isArray(data.products) && data.products.length > 0) {
           setProducts(data.products);
-          localStorage.setItem('kodelocal_products', JSON.stringify(data.products));
+          saveStoredProducts(data.products);
         }
       })
       .catch(err => console.error('Error sincronizando productos con Supabase en Bodega:', err));
@@ -395,7 +408,7 @@ export default function BodegaPage() {
         salesRes = retrySales.status === 'fulfilled' ? retrySales.value : null;
       }
 
-      const data = res ? await res.json() : { success: false };
+      const data = res ? await res.json().catch(() => ({ success: false })) : { success: false };
       if (data.success && Array.isArray(data.orders)) {
         // Solo enviar a preparación en bodega pedidos con pago confirmado (autorización de Wompi)
         // o transferencias válidas. Descartar órdenes canceladas e intentos de tarjeta no pagados.
@@ -435,7 +448,7 @@ export default function BodegaPage() {
             direccion: `${o.shippingAddress}, ${o.municipality}, ${o.department}`,
           },
           items: [
-            ...o.items.map((it: any) => {
+            ...(Array.isArray(o.items) ? o.items : []).map((it: any) => {
               const prod = it.product || products.find((p: any) => p.id === it.productId || p.sku === it.productId);
               const origInfo = getOriginalFragranceInfo({ ...it, product: prod }, products);
               const kitParsed = parseKitOrderItem({ ...it, product: prod }, products);
@@ -687,9 +700,6 @@ export default function BodegaPage() {
             });
           });
           const merged = Array.from(mergedMap.values());
-          if (typeof window !== 'undefined') {
-            localStorage.setItem('kodelocal_sales', JSON.stringify(merged));
-          }
           return merged;
         });
       }
@@ -857,8 +867,7 @@ export default function BodegaPage() {
         }
         return s;
       });
-      localStorage.setItem('kodelocal_sales', JSON.stringify(updated));
-      window.dispatchEvent(new Event('kodelocal_sales_updated'));
+      saveStoredSales(updated, { emitEvent: true });
       return updated;
     });
     
@@ -912,8 +921,7 @@ export default function BodegaPage() {
         }
         return s;
       });
-      localStorage.setItem('kodelocal_sales', JSON.stringify(updated));
-      window.dispatchEvent(new Event('kodelocal_sales_updated'));
+      saveStoredSales(updated, { emitEvent: true });
       return updated;
     });
     showToast('✅ Pedido preparado y enviado a Ventanilla / Despacho.');
@@ -940,8 +948,7 @@ export default function BodegaPage() {
         }
         return s;
       });
-      localStorage.setItem('kodelocal_sales', JSON.stringify(updated));
-      window.dispatchEvent(new Event('kodelocal_sales_updated'));
+      saveStoredSales(updated, { emitEvent: true });
       return updated;
     });
     showToast('📦 Pedido entregado al cliente / repartidor.');
@@ -1001,8 +1008,7 @@ export default function BodegaPage() {
         }
         return s;
       });
-      localStorage.setItem('kodelocal_sales', JSON.stringify(updated));
-      window.dispatchEvent(new Event('kodelocal_sales_updated'));
+      saveStoredSales(updated, { emitEvent: true });
       return updated;
     });
 
@@ -1039,10 +1045,10 @@ export default function BodegaPage() {
         if (!searchQuery.trim()) return true;
         const q = searchQuery.toLowerCase().trim();
         return (
-          s.saleNumber.toLowerCase().includes(q) ||
-          (s.vendedor && s.vendedor.toLowerCase().includes(q)) ||
-          (s.cliente?.nombre && s.cliente.nombre.toLowerCase().includes(q)) ||
-          s.items.some(it => it.name.toLowerCase().includes(q) || (it.puesto && it.puesto.toLowerCase().includes(q)))
+          String(s.saleNumber || '').toLowerCase().includes(q) ||
+          (s.vendedor && String(s.vendedor).toLowerCase().includes(q)) ||
+          (s.cliente?.nombre && String(s.cliente.nombre).toLowerCase().includes(q)) ||
+          (s.items || []).some(it => String(it?.name || '').toLowerCase().includes(q) || (it?.puesto && String(it.puesto).toLowerCase().includes(q)))
         );
       })
       .sort((a, b) => {
@@ -1068,10 +1074,10 @@ export default function BodegaPage() {
 
       if (!q) return true;
       return (
-        p.name.toLowerCase().includes(q) ||
-        p.sku.toLowerCase().includes(q) ||
-        (p.puesto && p.puesto.toLowerCase().includes(q)) ||
-        (p.brand && p.brand.toLowerCase().includes(q))
+        String(p.name || '').toLowerCase().includes(q) ||
+        String(p.sku || '').toLowerCase().includes(q) ||
+        (p.puesto && String(p.puesto).toLowerCase().includes(q)) ||
+        (p.brand && String(p.brand).toLowerCase().includes(q))
       );
     });
   }, [products, stockSearch, selectedStockCategory, stockFilterType]);
@@ -1145,49 +1151,59 @@ export default function BodegaPage() {
     saveStoredPurchases(updatedPurchases);
 
     // 2.1 Sincronizar recepción física con Supabase (ingreso a inventario y Kardex oficial)
-    const token = getStaffToken();
-    fetch('/api/purchases', {
-      method: 'PATCH',
-      headers: {
-        'Content-Type': 'application/json',
-        ...(token ? { Authorization: `Bearer ${token}`, 'x-staff-token': token } : {}),
-      },
-      body: JSON.stringify({
-        purchaseId: activeConfrontationPurchase.id,
-        action: 'receive',
-        receivedBy: receivedByPerson.trim() || currentUser?.name || 'Bodeguero en Turno',
-        receivedNotes: receptionNotes.trim() || 'Ingreso verificado y aplicado en bodega',
-        items: activeConfrontationPurchase.items.map(it => ({
-          productId: it.productId,
-          unit: it.unit,
-          quantity: it.quantity,
-          receivedQty: receivedQuantities[it.productId] ?? it.quantity,
-          costPrice: it.costPrice,
-        })),
-      }),
-    })
-      .then(res => res.json())
-      .then(data => {
+    const purchaseToSync = activeConfrontationPurchase;
+    const receivedQtysSnapshot = { ...receivedQuantities };
+    const receivedBySnapshot = receivedByPerson.trim() || currentUser?.name || 'Bodeguero en Turno';
+    const receivedNotesSnapshot = receptionNotes.trim() || 'Ingreso verificado y aplicado en bodega';
+
+    void (async () => {
+      try {
+        const token = await getStaffToken();
+        const res = await fetch('/api/purchases', {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            ...(token ? { Authorization: `Bearer ${token}`, 'x-staff-token': token } : {}),
+          },
+          body: JSON.stringify({
+            purchaseId: purchaseToSync.id,
+            action: 'receive',
+            receivedBy: receivedBySnapshot,
+            receivedNotes: receivedNotesSnapshot,
+            items: purchaseToSync.items.map(it => ({
+              productId: it.productId,
+              unit: it.unit,
+              quantity: it.quantity,
+              receivedQty: receivedQtysSnapshot[it.productId] ?? it.quantity,
+              costPrice: it.costPrice,
+            })),
+          }),
+        });
+        const data = await res.json();
         if (data.success) {
           fetch('/api/products')
             .then(r => r.json())
             .then(pData => {
               if (pData.success && Array.isArray(pData.products)) {
                 setProducts(pData.products);
-                localStorage.setItem('kodelocal_products', JSON.stringify(pData.products));
+                saveStoredProducts(pData.products);
               }
-            });
+            })
+            .catch(() => {});
           fetch('/api/purchases')
             .then(r => r.json())
             .then(purData => {
               if (purData.success && Array.isArray(purData.purchases)) {
                 setPurchases(purData.purchases);
-                localStorage.setItem('kodelocal_purchases', JSON.stringify(purData.purchases));
+                saveStoredPurchases(purData.purchases);
               }
-            });
+            })
+            .catch(() => {});
         }
-      })
-      .catch(err => console.error('Error aplicando ingreso a bodega en Supabase:', err));
+      } catch (err) {
+        console.error('Error aplicando ingreso a bodega en Supabase:', err);
+      }
+    })();
 
     // 3. Cerrar panel y notificar
     setActiveConfrontationPurchase(null);
@@ -1303,6 +1319,7 @@ export default function BodegaPage() {
           <button
             type="button"
             onClick={() => {
+              initGlobalAudio();
               const next = !soundEnabled;
               setSoundEnabled(next);
               if (next) playNewOrderChime();
@@ -1695,7 +1712,8 @@ export default function BodegaPage() {
               ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
                   {filteredOrders.map((order) => {
-                    const allItemsChecked = order.items.every((_, idx) => checkedItems[`${order.id}-${idx}`]);
+                    const orderItems = Array.isArray(order.items) ? order.items : [];
+                    const allItemsChecked = orderItems.every((_, idx) => checkedItems[`${order.id}-${idx}`]);
                     const paymentInfo = getOrderPaymentDisplayInfo(order);
                     const isOnlineOrder =
                       order.channel === 'ONLINE' ||
@@ -1828,7 +1846,7 @@ export default function BodegaPage() {
                                 {paymentInfo.isPaid ? 'Ya Pagó' : 'Por Cobrar'}
                               </span>
                               <span className="text-[10.5px] font-bold text-slate-500 font-mono">
-                                Vol: {order.items.reduce((a, b) => a + b.quantity, 0)} {order.items.some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
+                                Vol: {(order.items || []).reduce((a, b) => a + Number(b.quantity || 0), 0)} {(order.items || []).some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
                               </span>
                             </div>
                           </div>
@@ -1891,7 +1909,7 @@ export default function BodegaPage() {
                                     ${resolveOrderTotal(order).toFixed(2)}
                                   </span>
                                   <span className="text-[10px] font-bold text-slate-400 block font-mono mt-0.5">
-                                    Vol: {order.items.reduce((a, b) => a + b.quantity, 0)} {order.items.some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
+                                    Vol: {(order.items || []).reduce((a, b) => a + Number(b.quantity || 0), 0)} {(order.items || []).some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
                                   </span>
                                 </div>
                                 <button
@@ -1973,7 +1991,7 @@ export default function BodegaPage() {
 
                           {/* Ítems para preparar con su PUESTO */}
                           <div className="space-y-2 mb-3">
-                            {order.items.map((item, idx) => {
+                            {(order.items || []).map((item, idx) => {
                               const isChecked = checkedItems[`${order.id}-${idx}`];
                               const kitInfo = parseKitOrderItem(item, products);
                               const shelfLocation = kitInfo?.essencePuesto || item.puesto || products.find(p => p.id === item.productId)?.puesto || 'A1';
@@ -2419,7 +2437,7 @@ export default function BodegaPage() {
                                 {paymentInfo.isPaid ? 'Ya Pagó' : 'Por Cobrar'}
                               </span>
                               <span className="text-[10.5px] font-bold text-slate-500 font-mono">
-                                Ítems: {order.items.reduce((a, b) => a + b.quantity, 0)} {order.items.some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
+                                Ítems: {(order.items || []).reduce((a, b) => a + Number(b.quantity || 0), 0)} {(order.items || []).some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
                               </span>
                             </div>
                           </div>
@@ -2477,7 +2495,7 @@ export default function BodegaPage() {
                                   ${resolveOrderTotal(order).toFixed(2)}
                                 </span>
                                 <span className="text-[10px] font-bold text-slate-400 block font-mono mt-0.5">
-                                  Ítems: {order.items.reduce((a, b) => a + b.quantity, 0)} {order.items.some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
+                                  Ítems: {(order.items || []).reduce((a, b) => a + Number(b.quantity || 0), 0)} {(order.items || []).some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
                                 </span>
                               </div>
                               <button
@@ -2556,7 +2574,7 @@ export default function BodegaPage() {
                         </div>
 
                         <div className="space-y-1.5 mb-3">
-                          {order.items.map((item, idx) => {
+                          {(order.items || []).map((item, idx) => {
                             const origInfo = getOriginalFragranceInfo(item, products);
                             const kitInfo = parseKitOrderItem(item, products);
                             if (kitInfo) {
@@ -2818,7 +2836,7 @@ export default function BodegaPage() {
                               {order.vendedor || 'Caja 1'}
                             </td>
                             <td className="py-2.5 px-4 text-center font-mono font-black text-slate-700">
-                              {order.items.reduce((a, b) => a + b.quantity, 0)} {order.items.some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
+                              {(order.items || []).reduce((a, b) => a + Number(b.quantity || 0), 0)} {(order.items || []).some(i => i.unit === 'Onza') ? 'Oz' : 'Un.'}
                             </td>
                             <td className="py-2.5 px-4 text-right">
                               <span className="font-mono font-black text-emerald-700 block">

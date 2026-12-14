@@ -2,7 +2,7 @@
  * POS Aromaniak - Capa de Almacenamiento Local Seguro (localStorage)
  */
 
-import { ProductItem, SaleRecord } from '@/lib/store';
+import { ProductItem, SaleRecord, saveStoredSales } from '@/lib/store';
 import { CustomerRecord, getStoredCustomers, saveStoredCustomers } from '@/lib/customers';
 
 const STORAGE_KEYS = {
@@ -58,13 +58,7 @@ export const posStorage = {
    * Guarda las ventas en localStorage y emite el evento para bodega y caja
    */
   saveSales(sales: SaleRecord[]): void {
-    if (typeof window === 'undefined') return;
-    try {
-      localStorage.setItem(STORAGE_KEYS.SALES, JSON.stringify(sales));
-      window.dispatchEvent(new CustomEvent('kodelocal_sales_updated'));
-    } catch (e) {
-      console.error('Error guardando ventas en posStorage:', e);
-    }
+    saveStoredSales(sales, { emitEvent: true });
   },
 
   /**

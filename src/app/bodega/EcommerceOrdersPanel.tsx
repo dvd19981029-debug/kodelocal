@@ -22,6 +22,7 @@ import {
   Check,
 } from 'lucide-react';
 import { getStaffToken } from '@/lib/auth';
+import { saveStoredSales } from '@/lib/store';
 import { parseKitOrderItem } from '@/lib/perfumeNames';
 import { TransferReceiptButton } from '@/components/common/TransferReceiptModal';
 import {
@@ -381,8 +382,7 @@ export default function EcommerceOrdersPanel() {
                     ? { ...s, paymentStatus: 'COMPLETED' }
                     : s
                 );
-                localStorage.setItem('kodelocal_sales', JSON.stringify(updated));
-                window.dispatchEvent(new Event('kodelocal_sales_updated'));
+                saveStoredSales(updated, { emitEvent: true });
               }
             }
           } catch (_) {}
@@ -1515,8 +1515,7 @@ function OrderDetailModal({
                                       ? { ...s, paymentStatus: 'COMPLETED' }
                                       : s
                                   );
-                                  localStorage.setItem('kodelocal_sales', JSON.stringify(updated));
-                                  window.dispatchEvent(new Event('kodelocal_sales_updated'));
+                                  saveStoredSales(updated, { emitEvent: true });
                                 }
                               }
                             } catch (_) {}

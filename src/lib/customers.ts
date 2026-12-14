@@ -90,11 +90,15 @@ export function getStoredCustomers(): CustomerRecord[] {
       console.error('Error parsing kodelocal_customers:', e);
     }
   }
-  localStorage.setItem('kodelocal_customers', JSON.stringify(INITIAL_CUSTOMERS));
+  try {
+    localStorage.setItem('kodelocal_customers', JSON.stringify(INITIAL_CUSTOMERS));
+  } catch (_) {}
   return INITIAL_CUSTOMERS;
 }
 
 export function saveStoredCustomers(customers: CustomerRecord[]): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('kodelocal_customers', JSON.stringify(customers));
+  try {
+    localStorage.setItem('kodelocal_customers', JSON.stringify(customers));
+  } catch (_) {}
 }

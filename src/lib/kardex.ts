@@ -35,7 +35,9 @@ export function getStoredKardex(): KardexMovement[] {
   if (typeof window === 'undefined') return INITIAL_KARDEX;
   const currentVersion = localStorage.getItem('kodelocal_data_version');
   if (currentVersion !== DATA_VERSION) {
-    localStorage.setItem('kodelocal_kardex', JSON.stringify([]));
+    try {
+      localStorage.setItem('kodelocal_kardex', JSON.stringify([]));
+    } catch (_) {}
     return [];
   }
   const saved = localStorage.getItem('kodelocal_kardex');
@@ -55,13 +57,17 @@ export function getStoredKardex(): KardexMovement[] {
       console.error('Error parsing kodelocal_kardex:', e);
     }
   }
-  localStorage.setItem('kodelocal_kardex', JSON.stringify(INITIAL_KARDEX));
+  try {
+    localStorage.setItem('kodelocal_kardex', JSON.stringify(INITIAL_KARDEX));
+  } catch (_) {}
   return INITIAL_KARDEX;
 }
 
 export function saveStoredKardex(movements: KardexMovement[]): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('kodelocal_kardex', JSON.stringify(movements));
+  try {
+    localStorage.setItem('kodelocal_kardex', JSON.stringify(movements));
+  } catch (_) {}
 }
 
 /**

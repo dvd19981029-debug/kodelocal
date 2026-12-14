@@ -143,20 +143,26 @@ export function getStoredSuppliers(): Supplier[] {
       console.error('Error parsing kodelocal_suppliers:', e);
     }
   }
-  localStorage.setItem('kodelocal_suppliers', JSON.stringify(INITIAL_SUPPLIERS));
+  try {
+    localStorage.setItem('kodelocal_suppliers', JSON.stringify(INITIAL_SUPPLIERS));
+  } catch (_) {}
   return INITIAL_SUPPLIERS;
 }
 
 export function saveStoredSuppliers(suppliers: Supplier[]): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('kodelocal_suppliers', JSON.stringify(suppliers));
+  try {
+    localStorage.setItem('kodelocal_suppliers', JSON.stringify(suppliers));
+  } catch (_) {}
 }
 
 export function getStoredPurchases(): PurchaseRecord[] {
   if (typeof window === 'undefined') return INITIAL_PURCHASES;
   const currentVersion = localStorage.getItem('kodelocal_data_version');
   if (currentVersion !== DATA_VERSION) {
-    localStorage.setItem('kodelocal_purchases', JSON.stringify([]));
+    try {
+      localStorage.setItem('kodelocal_purchases', JSON.stringify([]));
+    } catch (_) {}
     return [];
   }
   const saved = localStorage.getItem('kodelocal_purchases');
@@ -168,13 +174,17 @@ export function getStoredPurchases(): PurchaseRecord[] {
       console.error('Error parsing kodelocal_purchases:', e);
     }
   }
-  localStorage.setItem('kodelocal_purchases', JSON.stringify(INITIAL_PURCHASES));
+  try {
+    localStorage.setItem('kodelocal_purchases', JSON.stringify(INITIAL_PURCHASES));
+  } catch (_) {}
   return INITIAL_PURCHASES;
 }
 
 export function saveStoredPurchases(purchases: PurchaseRecord[]): void {
   if (typeof window === 'undefined') return;
-  localStorage.setItem('kodelocal_purchases', JSON.stringify(purchases));
+  try {
+    localStorage.setItem('kodelocal_purchases', JSON.stringify(purchases));
+  } catch (_) {}
   window.dispatchEvent(new Event('kodelocal_purchases_updated'));
 }
 
