@@ -16,6 +16,14 @@ export const CHRISTMAS_KIT_EXTRASHOT_ADDON = 2.00;
 export const CHRISTMAS_KIT_PLUS_TOTAL_PRICE = 11.00;
 export const CHRISTMAS_KIT_ORIGINAL_PLUS_TOTAL_PRICE = 13.00;
 
+// Promoción Navideña exclusiva en Ecommerce para Esencias por Onza:
+// - 1 Onza: $3.50 (antes $3.75) únicamente en esencias cuyo precio normal es $3.75.
+// - Las esencias con precio mayor a $3.75 mantienen su precio normal.
+// - Media Onza mantiene su precio normal.
+export const CHRISTMAS_ESSENCE_PROMO_ENABLED = true;
+export const CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ = 3.50;
+export const CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ = 3.75;
+
 export function isChristmasThemeActive(nowMs: number = Date.now()): boolean {
   if (!CHRISTMAS_THEME_ENABLED) return false;
   return nowMs <= CHRISTMAS_THEME_END_TIMESTAMP;
@@ -24,6 +32,29 @@ export function isChristmasThemeActive(nowMs: number = Date.now()): boolean {
 export function isChristmasKitPromoActive(nowMs: number = Date.now()): boolean {
   if (!CHRISTMAS_KIT_PROMO_ENABLED) return false;
   return isChristmasThemeActive(nowMs);
+}
+
+export function isChristmasEssencePromoActive(nowMs: number = Date.now()): boolean {
+  if (!CHRISTMAS_ESSENCE_PROMO_ENABLED) return false;
+  return isChristmasThemeActive(nowMs);
+}
+
+export function isChristmasEssencePromoProduct(
+  product?: {
+    id?: string | null;
+    name?: string | null;
+    category?: string | { name?: string | null } | null;
+    unit?: string | null;
+    price?: number | string | null;
+  } | null,
+  nowMs: number = Date.now()
+): boolean {
+  if (!isChristmasEssencePromoActive(nowMs) || !product) return false;
+  const priceNum = Number(product.price ?? 0);
+  if (!(priceNum >= CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ && priceNum <= CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ + 0.005)) {
+    return false;
+  }
+  return isChristmasKitEligibleEssence(product, nowMs);
 }
 
 export function isChristmasKitEligibleEssence(

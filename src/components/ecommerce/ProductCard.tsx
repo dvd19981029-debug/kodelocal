@@ -18,7 +18,7 @@ import {
   HALLOWEEN_ORIGINAL_PRICE_HALF_OZ,
 } from '@/lib/halloweenPromo';
 import { CRICUT_STICKER_SPECS, STICKER_BOTTLE_MOCKUPS } from '@/lib/cricutStickers';
-import { isChristmasThemeActive } from '@/lib/christmasTheme';
+import { isChristmasThemeActive, isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ } from '@/lib/christmasTheme';
 import StickerBottlePreview from '@/components/ecommerce/StickerBottlePreview';
 
 interface ProductCardProps {
@@ -34,6 +34,7 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
   const presentations = getPresentationsForProduct(product, customer);
   const isHalloweenPromo = isHalloweenPromoProduct(product);
   const isChristmas = !isHalloweenSeasonActive() && isChristmasThemeActive();
+  const isChristmasEssencePromo = isChristmas && isChristmasEssencePromoProduct(product);
   
   const isEssence = product.category === 'Esencias para Perfume';
   const totalStock = typeof product.stock === 'number' ? product.stock : 0;
@@ -406,6 +407,15 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
                   </span>
                   <span className="text-sm sm:text-base font-black text-purple-700 leading-tight tracking-tight">
                     Ahora ${activeOption.price.toFixed(2)}
+                  </span>
+                </div>
+              ) : isChristmasEssencePromo && selectedPresentation !== 'MEDIA_ONZA' && activeOption.price < (activeOption.originalPrice || CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ) ? (
+                <div className="flex items-baseline gap-1.5 bg-[#f8fbf9] border border-[#d4af37]/45 px-1.5 py-0.5 rounded-lg">
+                  <span className="text-[9px] sm:text-[10px] font-bold text-slate-500 line-through decoration-[#7a1932] decoration-2">
+                    ${(activeOption.originalPrice || CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ).toFixed(2)}
+                  </span>
+                  <span className="text-sm sm:text-base font-black text-[#14532d] leading-tight tracking-tight">
+                    ${activeOption.price.toFixed(2)}
                   </span>
                 </div>
               ) : (

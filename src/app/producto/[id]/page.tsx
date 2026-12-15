@@ -37,7 +37,8 @@ import {
 import StickerBottlePreview from '@/components/ecommerce/StickerBottlePreview';
 import { getFragranceDescription } from '@/lib/fragranceDescriptions';
 import { resolveTargetProductId } from '@/lib/productUrl';
-import { isHalloweenPromoProduct, getHalloweenPotionInfo, getActivePromoCampaignName, HALLOWEEN_ORIGINAL_PRICE_1OZ, HALLOWEEN_ORIGINAL_PRICE_HALF_OZ } from '@/lib/halloweenPromo';
+import { isHalloweenPromoProduct, isHalloweenSeasonActive, getHalloweenPotionInfo, getActivePromoCampaignName, HALLOWEEN_ORIGINAL_PRICE_1OZ, HALLOWEEN_ORIGINAL_PRICE_HALF_OZ } from '@/lib/halloweenPromo';
+import { isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ } from '@/lib/christmasTheme';
 import { trackMarketingEvent } from '@/components/analytics/MarketingScripts';
 
 export default function ProductDetailPage() {
@@ -339,6 +340,10 @@ export default function ProductDetailPage() {
   const displayName = formatPerfumeDisplayName(product);
   const potionInfo = getHalloweenPotionInfo(product);
   const isHalloweenPromo = Boolean(potionInfo);
+  const isChristmasEssencePromo =
+    !isHalloweenSeasonActive() &&
+    selectedPresentation !== 'MEDIA_ONZA' &&
+    isChristmasEssencePromoProduct(product);
   const activeStickerBottle =
     isSticker && selectedStickerBottleId
       ? STICKER_BOTTLE_MOCKUPS.find((b) => b.id === selectedStickerBottleId) || null
@@ -905,6 +910,18 @@ export default function ProductDetailPage() {
                     </span>
                     <span className="text-xs font-extrabold text-purple-800 bg-purple-50 border border-purple-200 px-2 py-0.5 rounded-lg">
                       Oferta especial
+                    </span>
+                  </div>
+                ) : isChristmasEssencePromo && activeOption && activeOption.price < (activeOption.originalPrice || CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ) ? (
+                  <div className="flex flex-wrap items-baseline gap-2.5">
+                    <span className="text-sm font-bold text-slate-500 line-through decoration-[#7a1932] decoration-2 tabular-nums">
+                      ${((activeOption.originalPrice || CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ) * quantity).toFixed(2)}
+                    </span>
+                    <span className="text-3xl sm:text-4xl font-black text-[#14532d] tracking-tight tabular-nums">
+                      ${lineTotal.toFixed(2)}
+                    </span>
+                    <span className="text-xs font-extrabold text-[#113d2e] bg-[#f8fbf9] border border-[#d4af37]/50 px-2 py-0.5 rounded-lg">
+                      Promo Navidad
                     </span>
                   </div>
                 ) : (

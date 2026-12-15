@@ -19,8 +19,10 @@ import {
 import {
   isChristmasKitPromoActive,
   isChristmasKitEligibleEssence,
+  isChristmasEssencePromoProduct,
   CHRISTMAS_KIT_BASE_PRICE,
   CHRISTMAS_KIT_EXTRASHOT_ADDON,
+  CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ,
 } from '@/lib/christmasTheme';
 import { buildCustomerLookupOrConditions, consolidateCustomerDiscounts, isFixedPriceEssence } from '@/lib/customerDiscounts';
 import { extractTransferReceiptUrl, stripTransferReceiptTag, upsertTransferReceiptInNotes } from '@/lib/bankAccounts';
@@ -1433,10 +1435,20 @@ export async function POST(request: Request) {
 
         const isHalfOunce = isEssence && (presLower.includes('media') || presLower.includes('½') || presLower.includes('half'));
         const isHalloweenPromo = isEssence && isHalloweenPromoProduct(prod);
+        const isChristmasEssencePromo = !isHalloweenSeasonActive() && isEssence && !isHalfOunce && isChristmasEssencePromoProduct(prod);
         const isFixedEssence = isEssence && isFixedPriceEssence(prod);
 
         if (isHalloweenPromo) {
           legitimateUnitPrice = isHalfOunce ? HALLOWEEN_PROMO_PRICE_HALF_OZ : HALLOWEEN_PROMO_PRICE_1OZ;
+        } else if (isChristmasEssencePromo) {
+          const specialPrice =
+            dbCustomer?.specialEssencePrice != null && Number(dbCustomer.specialEssencePrice) > 0
+              ? Number(Number(dbCustomer.specialEssencePrice).toFixed(2))
+              : null;
+          legitimateUnitPrice =
+            specialPrice != null && specialPrice < CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ
+              ? specialPrice
+              : CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ;
         } else if (isFixedEssence) {
           legitimateUnitPrice = isHalfOunce
             ? (prod.priceHalfOunce != null ? Number(prod.priceHalfOunce) : Number((Number(prod.price) / 2).toFixed(2)))

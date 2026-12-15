@@ -11,7 +11,7 @@ import { trackMetaInitiateCheckout } from '@/components/analytics/MarketingScrip
 import { getProductImage } from '@/lib/perfumeImages';
 import { getInspiracionPerfumeName, formatPerfumeDisplayName } from '@/lib/perfumeNames';
 import { isHalloweenPromoProduct, isHalloweenSeasonActive, getActivePromoCampaignName } from '@/lib/halloweenPromo';
-import { isChristmasKitPromoActive, CHRISTMAS_KIT_BASE_PRICE, CHRISTMAS_KIT_PLUS_TOTAL_PRICE } from '@/lib/christmasTheme';
+import { isChristmasKitPromoActive, isChristmasEssencePromoProduct, CHRISTMAS_KIT_BASE_PRICE, CHRISTMAS_KIT_PLUS_TOTAL_PRICE, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
 
 export default function CartDrawer() {
   const { 
@@ -817,10 +817,15 @@ export default function CartDrawer() {
                     ) {
                       halloweenDiscount = Number((halloweenDiscount + itemDisc).toFixed(2));
                     } else if (
-                      it.kitDetails &&
-                      isChristmasKitPromoActive() &&
-                      itemDisc > 0 &&
-                      Math.abs(it.unitPrice - (it.kitDetails.isPlus ? CHRISTMAS_KIT_PLUS_TOTAL_PRICE : CHRISTMAS_KIT_BASE_PRICE)) < 0.005
+                      (it.kitDetails &&
+                        isChristmasKitPromoActive() &&
+                        itemDisc > 0 &&
+                        Math.abs(it.unitPrice - (it.kitDetails.isPlus ? CHRISTMAS_KIT_PLUS_TOTAL_PRICE : CHRISTMAS_KIT_BASE_PRICE)) < 0.005) ||
+                      (!it.kitDetails &&
+                        it.presentation !== 'MEDIA_ONZA' &&
+                        isChristmasEssencePromoProduct(it.product) &&
+                        itemDisc > 0 &&
+                        Math.abs(it.unitPrice - CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ) < 0.005)
                     ) {
                       christmasDiscount = Number((christmasDiscount + itemDisc).toFixed(2));
                     } else {

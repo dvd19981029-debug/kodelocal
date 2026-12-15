@@ -19,9 +19,12 @@ import {
 import {
   isChristmasKitPromoActive,
   isChristmasKitEligibleEssence,
+  isChristmasEssencePromoProduct,
   CHRISTMAS_KIT_BASE_PRICE,
   CHRISTMAS_KIT_EXTRASHOT_ADDON,
   CHRISTMAS_KIT_PLUS_TOTAL_PRICE,
+  CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ,
+  CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ,
 } from '@/lib/christmasTheme';
 import { isFixedPriceEssence } from '@/lib/customerDiscounts';
 
@@ -80,6 +83,32 @@ export function applyCustomerProductPricing(
       return { price: HALLOWEEN_PROMO_PRICE_HALF_OZ, originalPrice: HALLOWEEN_ORIGINAL_PRICE_HALF_OZ };
     }
     return { price: HALLOWEEN_PROMO_PRICE_1OZ, originalPrice: HALLOWEEN_ORIGINAL_PRICE_1OZ };
+  }
+
+  // Promoción Navideña de Esencias (hasta el 31 de dic 11:59 PM):
+  // 1 Onza en $3.50 (Antes $3.75) solo para esencias de precio estándar $3.75.
+  // Si el cliente tiene un precio fijo especial aún menor (ej. $3.25), se respeta ese precio menor.
+  const isChristmasEssencePromo =
+    !isHalloweenSeasonActive() &&
+    isEssence &&
+    presentation !== 'MEDIA_ONZA' &&
+    presentation !== 'KIT_PREPARADO' &&
+    presentation !== 'KIT_PREPARADO_PLUS' &&
+    isChristmasEssencePromoProduct(product);
+
+  if (isChristmasEssencePromo) {
+    const specialPrice =
+      customer?.specialEssencePrice != null && Number(customer.specialEssencePrice) > 0
+        ? Number(Number(customer.specialEssencePrice).toFixed(2))
+        : null;
+    const effectivePromoPrice =
+      specialPrice != null && specialPrice < CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ
+        ? specialPrice
+        : CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ;
+    return {
+      price: effectivePromoPrice,
+      originalPrice: Math.max(originalPrice, CHRISTMAS_ESSENCE_ORIGINAL_PRICE_1OZ),
+    };
   }
 
   // Esencias de alto costo con precio fijo protegido (sin descuento de cliente)
