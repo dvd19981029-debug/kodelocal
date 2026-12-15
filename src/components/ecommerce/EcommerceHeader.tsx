@@ -8,6 +8,7 @@ import { useEcommerceCart } from '@/context/EcommerceCartContext';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useScrolled } from '@/hooks/useScrolled';
 import { getCurrentCatalogMonthYear } from '@/lib/aromaniakCatalogPdf';
+import { ChristmasHeaderGarland } from '@/components/ecommerce/ChristmasDecorations';
 
 export default function EcommerceHeader() {
   const pathname = usePathname();
@@ -105,6 +106,7 @@ export default function EcommerceHeader() {
     <header className={`sticky top-0 z-[45] w-full bg-[#f1f4f9]/90 backdrop-blur-md border-b border-white/80 shadow-2xs transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
       isScrolled ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100 pointer-events-auto'
     }`}>
+      <ChristmasHeaderGarland />
       <div className="max-w-7xl mx-auto grid grid-cols-3 items-center relative px-3 sm:px-6 py-2 sm:py-2.5">
         
         {/* ================= LADO IZQUIERDO: Botón de Usuario / Mi Cuenta + Descarga Catálogo ================= */}
