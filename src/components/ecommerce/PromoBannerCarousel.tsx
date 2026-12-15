@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { ChevronLeft, ChevronRight, Sparkles } from 'lucide-react';
 import { isHalloweenSeasonActive, isCyberMondayPhaseActive } from '@/lib/halloweenPromo';
+import { isChristmasThemeActive } from '@/lib/christmasTheme';
 import { AnimatedWitchCauldronSVG } from '@/components/ecommerce/WitchCauldronHeaderBanner';
 
 interface PromoSlide {
@@ -40,6 +41,7 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
 
   const halloweenActive = isHalloweenSeasonActive();
   const isCyberMonday = isCyberMondayPhaseActive();
+  const christmasActive = !halloweenActive && isChristmasThemeActive();
 
   const blogSlides: PromoSlide[] = [
     {
@@ -111,6 +113,20 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
     action: 'arma-tu-perfume',
   };
 
+  const christmasEssencesSlide: PromoSlide = {
+    id: 'promo-navidad-esencias-350',
+    imageUrl: '/images/promo/banner_navidad_esencias_350.jpg?v=1',
+    imageAlt: 'Promoción Navideña Aromaniak: Todas las esencias a solo $3.50 (antes $3.75). Aplican restricciones.',
+    action: 'aromas',
+  };
+
+  const christmasKitSlide: PromoSlide = {
+    id: 'promo-navidad-arma-tu-perfume',
+    imageUrl: '/images/promo/banner_navidad_arma_tu_perfume.jpg?v=1',
+    imageAlt: 'Promo Navideña Aromaniak: Arma tu perfume ideal de 100 ml esta Navidad — Normal $9.00 y PLUS $11.00',
+    action: 'arma-tu-perfume',
+  };
+
   const newArrivalsSlide: PromoSlide = {
     id: 'promo-nuevos-ingresos',
     imageUrl: '/images/promo/banner_nuevos_ingresos.webp',
@@ -120,7 +136,9 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
 
   const slides: PromoSlide[] = halloweenActive
     ? [blackWeekSlide, blackWeekKitSlide, newArrivalsSlide, ...blogSlides, ...baseSlides]
-    : [newArrivalsSlide, ...blogSlides, ...baseSlides];
+    : christmasActive
+      ? [christmasEssencesSlide, christmasKitSlide, newArrivalsSlide, ...blogSlides, ...baseSlides]
+      : [newArrivalsSlide, ...blogSlides, ...baseSlides];
 
   // Diapositivas extendidas con clones en ambos extremos para bucle infinito 100% continuo
   const extendedSlides = [
@@ -428,8 +446,10 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
             }}
             className={`transition-all duration-300 rounded-full cursor-pointer p-0 border-0 block ${
               idx === activeDotIndex
-                ? 'w-4 sm:w-6 h-1.5 sm:h-2 bg-gradient-to-r from-purple-600 to-indigo-600 shadow-xs'
-                : 'w-1.5 sm:w-2 h-1.5 sm:h-2 bg-slate-300/90 hover:bg-purple-300'
+                ? christmasActive
+                  ? 'w-4 sm:w-6 h-1.5 sm:h-2 bg-gradient-to-r from-[#113d2e] to-[#17523e] shadow-xs'
+                  : 'w-4 sm:w-6 h-1.5 sm:h-2 bg-gradient-to-r from-purple-600 to-indigo-600 shadow-xs'
+                : 'w-1.5 sm:w-2 h-1.5 sm:h-2 bg-slate-300/90 hover:bg-slate-400'
             }`}
             aria-label={`Ir a diapositiva ${idx + 1}`}
           />
