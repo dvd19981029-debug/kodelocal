@@ -16,6 +16,13 @@ import {
   BLACK_WEEK_KIT_EXTRASHOT_ADDON,
   BLACK_WEEK_KIT_EXTRASHOT_TOTAL_PRICE,
 } from '@/lib/halloweenPromo';
+import {
+  isChristmasKitPromoActive,
+  isChristmasKitEligibleEssence,
+  CHRISTMAS_KIT_BASE_PRICE,
+  CHRISTMAS_KIT_EXTRASHOT_ADDON,
+  CHRISTMAS_KIT_PLUS_TOTAL_PRICE,
+} from '@/lib/christmasTheme';
 import { isFixedPriceEssence } from '@/lib/customerDiscounts';
 
 export type ProductPresentation = 
@@ -772,6 +779,24 @@ export function EcommerceCartProvider({ children }: { children: React.ReactNode 
             return item;
           }
 
+          const isChristmasEssencePromo = liveEssence
+            ? isChristmasKitEligibleEssence(liveEssence)
+            : (item.unitPrice === CHRISTMAS_KIT_BASE_PRICE || item.unitPrice === CHRISTMAS_KIT_PLUS_TOTAL_PRICE);
+
+          if (isChristmasKitPromoActive() && isChristmasEssencePromo) {
+            const promoKitPrice = isPlusKit ? CHRISTMAS_KIT_PLUS_TOTAL_PRICE : CHRISTMAS_KIT_BASE_PRICE;
+            if (item.unitPrice !== promoKitPrice || item.originalUnitPrice !== regularRawKit) {
+              changed = true;
+              return {
+                ...item,
+                unitPrice: promoKitPrice,
+                originalUnitPrice: regularRawKit,
+                totalPrice: Number((promoKitPrice * item.quantity).toFixed(2)),
+              };
+            }
+            return item;
+          }
+
           const kitPricing = applyCustomerProductPricing(regularRawKit, item.product, item.presentation, customer);
           if (kitPricing.price !== item.unitPrice || kitPricing.originalPrice !== item.originalUnitPrice) {
             changed = true;
@@ -994,14 +1019,24 @@ export function EcommerceCartProvider({ children }: { children: React.ReactNode 
     const liveEssence = storedCatalog.find((p) => p.id === essence.id) || essence;
     const liveBottle = storedCatalog.find((p) => p.id === bottle.id) || bottle;
 
-    // Precio dinámico: base + extra shot si seleccionó PLUS (con tarifa fija Black Week solo si la esencia entra en promoción)
+    // Precio dinámico: base + extra shot si seleccionó PLUS (con tarifa fija de promo solo si la esencia entra en promoción)
     const isBlackWeekKitPromo = isHalloweenSeasonActive() && isHalloweenPromoProduct(liveEssence);
+    const isChristmasKitPromo = !isBlackWeekKitPromo && isChristmasKitPromoActive() && isChristmasKitEligibleEssence(liveEssence);
+    const isActiveKitPromo = isBlackWeekKitPromo || isChristmasKitPromo;
     const regularBaseKitPrice = liveEssence.finishedPerfumePrice != null ? Number(liveEssence.finishedPerfumePrice) : kitConfig.basePrice;
     const regularExtraShotPrice = kitConfig.extraShotPrice;
     const regularRawKitPrice = isPlus ? Number((regularBaseKitPrice + regularExtraShotPrice).toFixed(2)) : regularBaseKitPrice;
 
-    const baseKitPrice = isBlackWeekKitPromo ? BLACK_WEEK_KIT_BASE_PRICE : regularBaseKitPrice;
-    const extraShotPrice = isBlackWeekKitPromo ? BLACK_WEEK_KIT_EXTRASHOT_ADDON : regularExtraShotPrice;
+    const baseKitPrice = isBlackWeekKitPromo
+      ? BLACK_WEEK_KIT_BASE_PRICE
+      : isChristmasKitPromo
+        ? CHRISTMAS_KIT_BASE_PRICE
+        : regularBaseKitPrice;
+    const extraShotPrice = isBlackWeekKitPromo
+      ? BLACK_WEEK_KIT_EXTRASHOT_ADDON
+      : isChristmasKitPromo
+        ? CHRISTMAS_KIT_EXTRASHOT_ADDON
+        : regularExtraShotPrice;
     const rawKitPrice = isPlus ? Number((baseKitPrice + extraShotPrice).toFixed(2)) : baseKitPrice;
     const presentation: ProductPresentation = isPlus ? 'KIT_PREPARADO_PLUS' : 'KIT_PREPARADO';
     const bottleDisplayName = liveBottle.name || liveBottle.officialName || 'Frasco 100ml';
@@ -1033,7 +1068,7 @@ export function EcommerceCartProvider({ children }: { children: React.ReactNode 
       imageUrl: essenceImageUrl,
     };
 
-    const kitPricing = isBlackWeekKitPromo
+    const kitPricing = isActiveKitPromo
       ? { price: rawKitPrice, originalPrice: regularRawKitPrice }
       : applyCustomerProductPricing(rawKitPrice, kitProduct, presentation, customer);
     const unitPrice = kitPricing.price;

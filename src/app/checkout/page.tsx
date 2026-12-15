@@ -37,6 +37,7 @@ import { getInspiracionPerfumeName } from '@/lib/perfumeNames';
 import { saveGuestOrder, saveGuestShippingProfile, getGuestShippingProfile } from '@/lib/guestOrderStorage';
 import { GiroSearchSelect } from '@/components/common/GiroSearchSelect';
 import { isHalloweenPromoProduct, isHalloweenSeasonActive, getActivePromoCampaignName } from '@/lib/halloweenPromo';
+import { isChristmasKitPromoActive, CHRISTMAS_KIT_BASE_PRICE, CHRISTMAS_KIT_PLUS_TOTAL_PRICE } from '@/lib/christmasTheme';
 import { BankAccountsCardsList, OrderTransferReceiptSection } from '@/components/ecommerce/TransferBankAccountsWidget';
 
 type FieldKey =
@@ -2420,6 +2421,7 @@ export default function CheckoutPage() {
                   {discountTotal > 0 &&
                     (() => {
                       let halloweenPromoDiscount = 0;
+                      let christmasPromoDiscount = 0;
                       let vipDiscount = 0;
                       for (const it of cart) {
                         const orig = it.originalUnitPrice ?? it.unitPrice;
@@ -2432,6 +2434,15 @@ export default function CheckoutPage() {
                         ) {
                           halloweenPromoDiscount = Number(
                             (halloweenPromoDiscount + itemDisc).toFixed(2)
+                          );
+                        } else if (
+                          it.kitDetails &&
+                          isChristmasKitPromoActive() &&
+                          itemDisc > 0 &&
+                          Math.abs(it.unitPrice - (it.kitDetails.isPlus ? CHRISTMAS_KIT_PLUS_TOTAL_PRICE : CHRISTMAS_KIT_BASE_PRICE)) < 0.005
+                        ) {
+                          christmasPromoDiscount = Number(
+                            (christmasPromoDiscount + itemDisc).toFixed(2)
                           );
                         } else {
                           vipDiscount = Number((vipDiscount + itemDisc).toFixed(2));
@@ -2471,6 +2482,14 @@ export default function CheckoutPage() {
                               <span>Descuento {getActivePromoCampaignName() === 'CYBER MONDAY' ? 'Cyber Monday' : 'Black Week'}</span>
                               <span className="tabular-nums">
                                 -${halloweenPromoDiscount.toFixed(2)}
+                              </span>
+                            </div>
+                          )}
+                          {christmasPromoDiscount > 0 && (
+                            <div className="flex items-center justify-between text-red-700 font-bold">
+                              <span>Descuento Promo Navidad</span>
+                              <span className="tabular-nums">
+                                -${christmasPromoDiscount.toFixed(2)}
                               </span>
                             </div>
                           )}
@@ -2522,6 +2541,15 @@ export default function CheckoutPage() {
                           (!it.kitDetails && isHalloweenPromoProduct(it.product)) ||
                           (it.kitDetails && isHalloweenSeasonActive())
                       );
+                      const hasChristmasItems = cart.some((it) => {
+                        const orig = it.originalUnitPrice ?? it.unitPrice;
+                        return Boolean(
+                          it.kitDetails &&
+                          isChristmasKitPromoActive() &&
+                          orig > it.unitPrice &&
+                          Math.abs(it.unitPrice - (it.kitDetails.isPlus ? CHRISTMAS_KIT_PLUS_TOTAL_PRICE : CHRISTMAS_KIT_BASE_PRICE)) < 0.005
+                        );
+                      });
                       const hasVipItems = cart.some((it) => {
                         const orig = it.originalUnitPrice ?? it.unitPrice;
                         return (
@@ -2536,6 +2564,10 @@ export default function CheckoutPage() {
                           ? `Ahorro aplicado (${activeCampaignName} + Nivel VIP)`
                           : hasHalloweenItems
                           ? `Ahorro aplicado con Promo ${activeCampaignName}`
+                          : hasChristmasItems && hasVipItems
+                          ? 'Ahorro aplicado (Promo Navidad + Nivel VIP)'
+                          : hasChristmasItems
+                          ? 'Ahorro aplicado con Promo Navidad'
                           : `Ahorro aplicado (${
                               customer?.tier?.name ||
                               customer?.bottleTier?.name ||

@@ -16,6 +16,12 @@ import {
   BLACK_WEEK_KIT_BASE_PRICE,
   BLACK_WEEK_KIT_EXTRASHOT_ADDON,
 } from '@/lib/halloweenPromo';
+import {
+  isChristmasKitPromoActive,
+  isChristmasKitEligibleEssence,
+  CHRISTMAS_KIT_BASE_PRICE,
+  CHRISTMAS_KIT_EXTRASHOT_ADDON,
+} from '@/lib/christmasTheme';
 import { buildCustomerLookupOrConditions, consolidateCustomerDiscounts, isFixedPriceEssence } from '@/lib/customerDiscounts';
 import { extractTransferReceiptUrl, stripTransferReceiptTag, upsertTransferReceiptInNotes } from '@/lib/bankAccounts';
 import { restoreArmedPerfumeStickersOnCancel } from '@/lib/armedPerfumeStickerInventory';
@@ -1321,11 +1327,21 @@ export async function POST(request: Request) {
 
           const targetProductId = essenceProd.id;
           const isBlackWeekKitPromo = isHalloweenSeasonActive() && isHalloweenPromoProduct(essenceProd);
-          let baseKitPrice = isBlackWeekKitPromo ? BLACK_WEEK_KIT_BASE_PRICE : dynamicKitBasePrice;
-          if (!isBlackWeekKitPromo && essenceProd.finishedPerfumePrice != null) {
+          const isChristmasKitPromo = !isBlackWeekKitPromo && isChristmasKitPromoActive() && isChristmasKitEligibleEssence(essenceProd);
+          const isActiveKitPromo = isBlackWeekKitPromo || isChristmasKitPromo;
+          let baseKitPrice = isBlackWeekKitPromo
+            ? BLACK_WEEK_KIT_BASE_PRICE
+            : isChristmasKitPromo
+              ? CHRISTMAS_KIT_BASE_PRICE
+              : dynamicKitBasePrice;
+          if (!isActiveKitPromo && essenceProd.finishedPerfumePrice != null) {
             baseKitPrice = Number(essenceProd.finishedPerfumePrice);
           }
-          const effectiveExtraShotPrice = isBlackWeekKitPromo ? BLACK_WEEK_KIT_EXTRASHOT_ADDON : dynamicExtraShotPrice;
+          const effectiveExtraShotPrice = isBlackWeekKitPromo
+            ? BLACK_WEEK_KIT_EXTRASHOT_ADDON
+            : isChristmasKitPromo
+              ? CHRISTMAS_KIT_EXTRASHOT_ADDON
+              : dynamicExtraShotPrice;
 
           stockDeltas.set(essenceProd.id, (stockDeltas.get(essenceProd.id) || 0) + qty);
           if (isPlus) {
@@ -1337,7 +1353,7 @@ export async function POST(request: Request) {
 
           let kitUnitPrice = isPlus ? Number((baseKitPrice + effectiveExtraShotPrice).toFixed(2)) : baseKitPrice;
           let hasSpecialKitPrice = false;
-          if (!isBlackWeekKitPromo) {
+          if (!isActiveKitPromo) {
             if (isPlus && (dbCustomer as any)?.specialKitPlusPrice != null && Number((dbCustomer as any).specialKitPlusPrice) > 0) {
               kitUnitPrice = Number(Number((dbCustomer as any).specialKitPlusPrice).toFixed(2));
               hasSpecialKitPrice = true;
@@ -1346,7 +1362,7 @@ export async function POST(request: Request) {
               hasSpecialKitPrice = true;
             }
           }
-          if (!isBlackWeekKitPromo && !hasSpecialKitPrice && dbCustomer?.tier) {
+          if (!isActiveKitPromo && !hasSpecialKitPrice && dbCustomer?.tier) {
             let appliedPct = 0;
             if (dbCustomer.tier.name === 'Personalizado' && dbCustomer.customDiscountPct) {
               appliedPct = Number(dbCustomer.customDiscountPct);
@@ -1357,7 +1373,7 @@ export async function POST(request: Request) {
               const discountAmt = kitUnitPrice * (appliedPct / 100);
               kitUnitPrice = Number((kitUnitPrice - discountAmt).toFixed(2));
             }
-          } else if (!isBlackWeekKitPromo && !hasSpecialKitPrice && dbCustomer?.customDiscountPct && Number(dbCustomer.customDiscountPct) > 0) {
+          } else if (!isActiveKitPromo && !hasSpecialKitPrice && dbCustomer?.customDiscountPct && Number(dbCustomer.customDiscountPct) > 0) {
             const appliedPct = Number(dbCustomer.customDiscountPct);
             const discountAmt = kitUnitPrice * (appliedPct / 100);
             kitUnitPrice = Number((kitUnitPrice - discountAmt).toFixed(2));

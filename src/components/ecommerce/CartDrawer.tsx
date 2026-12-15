@@ -11,6 +11,7 @@ import { trackMetaInitiateCheckout } from '@/components/analytics/MarketingScrip
 import { getProductImage } from '@/lib/perfumeImages';
 import { getInspiracionPerfumeName, formatPerfumeDisplayName } from '@/lib/perfumeNames';
 import { isHalloweenPromoProduct, isHalloweenSeasonActive, getActivePromoCampaignName } from '@/lib/halloweenPromo';
+import { isChristmasKitPromoActive, CHRISTMAS_KIT_BASE_PRICE, CHRISTMAS_KIT_PLUS_TOTAL_PRICE } from '@/lib/christmasTheme';
 
 export default function CartDrawer() {
   const { 
@@ -805,6 +806,7 @@ export default function CartDrawer() {
                 </div>
                 {discountTotal > 0 && (() => {
                   let halloweenDiscount = 0;
+                  let christmasDiscount = 0;
                   let vipDiscount = 0;
                   for (const it of cart) {
                     const orig = it.originalUnitPrice ?? it.unitPrice;
@@ -814,6 +816,13 @@ export default function CartDrawer() {
                       (it.kitDetails && isHalloweenSeasonActive())
                     ) {
                       halloweenDiscount = Number((halloweenDiscount + itemDisc).toFixed(2));
+                    } else if (
+                      it.kitDetails &&
+                      isChristmasKitPromoActive() &&
+                      itemDisc > 0 &&
+                      Math.abs(it.unitPrice - (it.kitDetails.isPlus ? CHRISTMAS_KIT_PLUS_TOTAL_PRICE : CHRISTMAS_KIT_BASE_PRICE)) < 0.005
+                    ) {
+                      christmasDiscount = Number((christmasDiscount + itemDisc).toFixed(2));
                     } else {
                       vipDiscount = Number((vipDiscount + itemDisc).toFixed(2));
                     }
@@ -825,6 +834,12 @@ export default function CartDrawer() {
                         <div className="flex items-center justify-between text-purple-700 font-bold">
                           <span className="flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Ahorro {activeCampaignName}:</span>
                           <span>-${halloweenDiscount.toFixed(2)}</span>
+                        </div>
+                      )}
+                      {christmasDiscount > 0 && (
+                        <div className="flex items-center justify-between text-red-700 font-bold">
+                          <span className="flex items-center gap-1"><Tag className="w-2.5 h-2.5" /> Ahorro Promo Navidad:</span>
+                          <span>-${christmasDiscount.toFixed(2)}</span>
                         </div>
                       )}
                       {vipDiscount > 0 && (

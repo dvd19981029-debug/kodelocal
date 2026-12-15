@@ -345,6 +345,12 @@ export function resolveDteItemDiscount(item: {
         unitDiscountConIva: Number((BLACK_WEEK_KIT_ORIGINAL_EXTRASHOT_TOTAL_PRICE - BLACK_WEEK_KIT_EXTRASHOT_TOTAL_PRICE).toFixed(2)),
       };
     }
+    if (isPlusKit && Math.abs(paidUnit - 11.00) < 0.005) {
+      return {
+        originalUnitPriceConIva: BLACK_WEEK_KIT_ORIGINAL_EXTRASHOT_TOTAL_PRICE,
+        unitDiscountConIva: Number((BLACK_WEEK_KIT_ORIGINAL_EXTRASHOT_TOTAL_PRICE - 11.00).toFixed(2)),
+      };
+    }
   }
 
   return { originalUnitPriceConIva: paidUnit, unitDiscountConIva: 0 };

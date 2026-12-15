@@ -53,8 +53,8 @@ const CHRISTMAS_MESSAGES: TickerMessage[] = [
     id: 'navidad-regalo',
     badge: 'NAVIDAD',
     icon: Gift,
-    text: 'Regala fragancias inolvidables esta Navidad • Arma tu Perfume de 100 ml personalizado',
-    highlight: 'El regalo perfecto',
+    text: 'Arma tu Perfume 100 ml: Normal a $9.00 y PLUS a $11.00 (esencias de $3.75)',
+    highlight: 'Promo navideña exclusiva en web',
   },
   {
     id: 'envios-navidad',

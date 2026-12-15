@@ -26,6 +26,12 @@ import {
   BLACK_WEEK_KIT_BASE_PRICE,
   BLACK_WEEK_KIT_EXTRASHOT_ADDON,
 } from '@/lib/halloweenPromo';
+import {
+  isChristmasKitPromoActive,
+  isChristmasKitEligibleEssence,
+  CHRISTMAS_KIT_BASE_PRICE,
+  CHRISTMAS_KIT_EXTRASHOT_ADDON,
+} from '@/lib/christmasTheme';
 
 interface PerfumeKitBuilderModalProps {
   isOpen?: boolean;
@@ -215,22 +221,28 @@ export default function PerfumeKitBuilderModal({
   }, [hasHalfOzAvailable, isPlus]);
 
   const isBlackWeekPromo = isHalloweenSeasonActive() && (!selectedEssence || isHalloweenPromoProduct(selectedEssence));
+  const isChristmasKitPromo = !isBlackWeekPromo && isChristmasKitPromoActive() && (!selectedEssence || isChristmasKitEligibleEssence(selectedEssence));
+  const isActiveKitPromo = isBlackWeekPromo || isChristmasKitPromo;
   const regularBasePrice = selectedEssence?.finishedPerfumePrice != null 
     ? Number(selectedEssence.finishedPerfumePrice) 
     : (kitConfig?.basePrice ?? 15.00);
   const regularExtraShotPrice = kitConfig?.extraShotPrice ?? 3.00;
-  const customNormalPrice = !isBlackWeekPromo && customer?.specialKitNormalPrice != null && Number(customer.specialKitNormalPrice) > 0
+  const customNormalPrice = !isActiveKitPromo && customer?.specialKitNormalPrice != null && Number(customer.specialKitNormalPrice) > 0
     ? Number(customer.specialKitNormalPrice)
     : null;
-  const customPlusPrice = !isBlackWeekPromo && customer?.specialKitPlusPrice != null && Number(customer.specialKitPlusPrice) > 0
+  const customPlusPrice = !isActiveKitPromo && customer?.specialKitPlusPrice != null && Number(customer.specialKitPlusPrice) > 0
     ? Number(customer.specialKitPlusPrice)
     : null;
   const basePrice = isBlackWeekPromo
     ? BLACK_WEEK_KIT_BASE_PRICE
-    : (customNormalPrice ?? regularBasePrice);
+    : isChristmasKitPromo
+      ? CHRISTMAS_KIT_BASE_PRICE
+      : (customNormalPrice ?? regularBasePrice);
   const extraShotPrice = isBlackWeekPromo
     ? BLACK_WEEK_KIT_EXTRASHOT_ADDON
-    : (customPlusPrice != null ? Math.max(0, Number((customPlusPrice - basePrice).toFixed(2))) : regularExtraShotPrice);
+    : isChristmasKitPromo
+      ? CHRISTMAS_KIT_EXTRASHOT_ADDON
+      : (customPlusPrice != null ? Math.max(0, Number((customPlusPrice - basePrice).toFixed(2))) : regularExtraShotPrice);
   const plusCost = (isPlus && hasHalfOzAvailable) ? extraShotPrice : 0.00;
   const totalPrice = (isPlus && hasHalfOzAvailable && customPlusPrice != null)
     ? customPlusPrice
@@ -887,7 +899,7 @@ export default function PerfumeKitBuilderModal({
                 Total:
               </span>
               <div className="flex items-baseline gap-1.5">
-                {isBlackWeekPromo && regularTotalPrice > totalPrice && (
+                {isActiveKitPromo && regularTotalPrice > totalPrice && (
                   <span className="text-xs sm:text-sm font-bold text-slate-400 line-through decoration-rose-500">
                     ${regularTotalPrice.toFixed(2)}
                   </span>
