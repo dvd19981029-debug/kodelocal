@@ -9,6 +9,8 @@ import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import { useScrolled } from '@/hooks/useScrolled';
 import { getCurrentCatalogMonthYear } from '@/lib/aromaniakCatalogPdf';
 import { ChristmasHeaderGarland } from '@/components/ecommerce/ChristmasDecorations';
+import { isChristmasThemeActive } from '@/lib/christmasTheme';
+import { isHalloweenSeasonActive } from '@/lib/halloweenPromo';
 
 export default function EcommerceHeader() {
   const pathname = usePathname();
@@ -23,6 +25,7 @@ export default function EcommerceHeader() {
   const menuGroupRef = useRef<HTMLDivElement>(null);
 
   const { label: monthYearLabel } = getCurrentCatalogMonthYear();
+  const isChristmas = !isHalloweenSeasonActive() && isChristmasThemeActive();
 
   useEffect(() => {
     if (!isMenuOpen) return;
@@ -103,7 +106,11 @@ export default function EcommerceHeader() {
   };
 
   return (
-    <header className={`sticky top-0 z-[45] w-full bg-[#f1f4f9]/90 backdrop-blur-md border-b border-white/80 shadow-2xs transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+    <header className={`sticky top-0 z-[45] w-full backdrop-blur-md border-b transition-all duration-400 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+      isChristmas
+        ? 'bg-gradient-to-b from-[#fdfbf7]/95 to-[#f8f5ee]/95 border-[#d4af37]/40 shadow-[0_4px_16px_rgba(17,61,46,0.05)]'
+        : 'bg-[#f1f4f9]/90 border-white/80 shadow-2xs'
+    } ${
       isScrolled ? '-translate-y-full opacity-0 pointer-events-none' : 'translate-y-0 opacity-100 pointer-events-auto'
     }`}>
       <ChristmasHeaderGarland />
@@ -120,7 +127,11 @@ export default function EcommerceHeader() {
             onClick={() => setIsMenuOpen((prev) => !prev)}
             className={
               isLoggedIn && customer
-                ? 'flex items-center gap-1.5 sm:gap-2 py-1 px-2 sm:px-2.5 rounded-xl bg-white/90 hover:bg-white border border-slate-200/80 hover:border-indigo-300 shadow-2xs transition-all text-left cursor-pointer active:scale-95 group'
+                ? isChristmas
+                  ? 'flex items-center gap-1.5 sm:gap-2 py-1 px-2 sm:px-2.5 rounded-xl bg-white hover:bg-[#fdfbf7] border border-[#d4af37]/45 hover:border-[#d4af37]/80 shadow-[0_1px_4px_rgba(17,61,46,0.06)] transition-all text-left cursor-pointer active:scale-95 group'
+                  : 'flex items-center gap-1.5 sm:gap-2 py-1 px-2 sm:px-2.5 rounded-xl bg-white/90 hover:bg-white border border-slate-200/80 hover:border-indigo-300 shadow-2xs transition-all text-left cursor-pointer active:scale-95 group'
+                : isChristmas
+                ? 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-[#113d2e] bg-white hover:bg-[#fdfbf7] border border-[#d4af37]/50 hover:border-[#d4af37]/85 rounded-xl transition-all shadow-[0_1px_4px_rgba(17,61,46,0.06)] active:scale-95 cursor-pointer group'
                 : 'flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 text-[11px] sm:text-xs font-bold text-indigo-700 bg-indigo-50/95 hover:bg-indigo-100 border border-indigo-200/80 rounded-xl transition-all shadow-2xs active:scale-95 cursor-pointer group'
             }
             title="Opciones de cuenta y catálogo PDF"
@@ -131,23 +142,27 @@ export default function EcommerceHeader() {
                   <img
                     src={customer.avatarUrl}
                     alt={customer.name}
-                    className="w-6 h-6 rounded-full object-cover border border-indigo-200"
+                    className={`w-6 h-6 rounded-full object-cover border ${isChristmas ? 'border-[#d4af37]/55' : 'border-indigo-200'}`}
                   />
                 ) : (
-                  <div className="w-6 h-6 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center text-[10px] font-black">
+                  <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-black ${isChristmas ? 'bg-[#113d2e]/10 text-[#113d2e] border border-[#d4af37]/40' : 'bg-indigo-100 text-indigo-700'}`}>
                     {customer.name.charAt(0).toUpperCase()}
                   </div>
                 )}
-                <span className="text-[11px] font-black text-slate-800 hidden sm:inline truncate max-w-[90px]">
+                <span className={`text-[11px] font-black hidden sm:inline truncate max-w-[90px] ${isChristmas ? 'text-[#113d2e]' : 'text-slate-800'}`}>
                   {customer.name.split(' ')[0]}
                 </span>
-                <ChevronDown className={`w-3 h-3 text-slate-400 group-hover:text-indigo-600 transition-transform duration-200 ${isMenuOpen ? 'rotate-180 text-indigo-600' : ''}`} />
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${
+                  isChristmas
+                    ? `text-[#b58c2a] ${isMenuOpen ? 'rotate-180' : ''}`
+                    : `text-slate-400 group-hover:text-indigo-600 ${isMenuOpen ? 'rotate-180 text-indigo-600' : ''}`
+                }`} />
               </>
             ) : (
               <>
-                <User className="w-3.5 h-3.5 shrink-0 text-indigo-600" />
+                <User className={`w-3.5 h-3.5 shrink-0 ${isChristmas ? 'text-[#b58c2a]' : 'text-indigo-600'}`} />
                 <span className="hidden sm:inline">Mi Cuenta</span>
-                <ChevronDown className={`w-3 h-3 text-indigo-500 transition-transform duration-200 ${isMenuOpen ? 'rotate-180' : ''}`} />
+                <ChevronDown className={`w-3 h-3 transition-transform duration-200 ${isChristmas ? 'text-[#b58c2a]' : 'text-indigo-500'} ${isMenuOpen ? 'rotate-180' : ''}`} />
               </>
             )}
           </button>
@@ -238,16 +253,28 @@ export default function EcommerceHeader() {
         <div className="flex items-center justify-end">
           <button
             onClick={() => setIsCartOpen(true)}
-            className={`clay-btn clay-btn-primary px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 sm:gap-2 relative transition-all duration-300 cursor-pointer ${
+            className={`${
+              isChristmas
+                ? 'bg-gradient-to-r from-[#113d2e] via-[#17523e] to-[#113d2e] hover:from-[#0c2e22] hover:via-[#124232] hover:to-[#0c2e22] border border-[#d4af37]/55 hover:border-[#d4af37]/85 text-white'
+                : 'clay-btn clay-btn-primary'
+            } px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 sm:gap-2 relative transition-all duration-300 cursor-pointer ${
               isCartPulsing
-                ? 'scale-105 ring-4 ring-purple-300 shadow-[0_4px_20px_rgba(124,58,237,0.45)]'
+                ? isChristmas
+                  ? 'scale-105 ring-4 ring-[#d4af37]/40 shadow-[0_4px_20px_rgba(17,61,46,0.45)]'
+                  : 'scale-105 ring-4 ring-purple-300 shadow-[0_4px_20px_rgba(124,58,237,0.45)]'
+                : isChristmas
+                ? 'shadow-[0_3px_12px_rgba(17,61,46,0.24)] hover:brightness-105 active:scale-95'
                 : '!shadow-[2px_4px_12px_rgba(124,58,237,0.3)] hover:brightness-105 active:scale-95'
             }`}
           >
-            <ShoppingBag className={`w-4 h-4 text-white transition-transform duration-300 ${isCartPulsing ? '-translate-y-0.5 scale-110' : ''}`} />
+            <ShoppingBag className={`w-4 h-4 ${isChristmas ? 'text-[#f3dfb0]' : 'text-white'} transition-transform duration-300 ${isCartPulsing ? '-translate-y-0.5 scale-110' : ''}`} />
             <span className="text-xs font-black hidden sm:inline text-white">Carrito</span>
             {totalItems > 0 && (
-              <span className={`px-2 h-5 rounded-full bg-purple-950/85 text-white border border-purple-400/30 text-[10px] sm:text-[11px] font-black flex items-center justify-center shadow-md transition-all duration-300 ${
+              <span className={`px-2 h-5 rounded-full text-[10px] sm:text-[11px] font-black flex items-center justify-center shadow-md transition-all duration-300 ${
+                isChristmas
+                  ? 'bg-[#3b0d19] text-[#f3dfb0] border border-[#d4af37]/45'
+                  : 'bg-purple-950/85 text-white border border-purple-400/30'
+              } ${
                 isCartPulsing ? 'scale-115 ring-2 ring-white' : ''
               }`}>
                 ${subtotal.toFixed(2)}
