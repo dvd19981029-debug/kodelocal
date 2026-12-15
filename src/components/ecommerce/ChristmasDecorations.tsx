@@ -1,35 +1,62 @@
 'use client';
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { isChristmasThemeActive } from '@/lib/christmasTheme';
+import { isHalloweenSeasonActive } from '@/lib/halloweenPromo';
 
-interface SnowParticle {
-  id: number;
-  left: string;
-  size: number;
-  duration: number;
-  delay: number;
-  opacity: number;
-  sway: number;
-  kind: 'star' | 'frost';
-  desktopOnly?: boolean;
+interface Flake {
+  x: number;
+  y: number;
+  radius: number;
+  speedY: number;
+  driftAmp: number;
+  driftFreq: number;
+  phase: number;
+  windBias: number;
+  alpha: number;
+  layer: 0 | 1 | 2; // 0 = fondo lejano, 1 = plano medio, 2 = primer plano bokeh
 }
 
-const PARTICLES: SnowParticle[] = [
-  { id: 1, left: '6%', size: 9, duration: 18, delay: -2, opacity: 0.32, sway: 12, kind: 'star' },
-  { id: 2, left: '14%', size: 10, duration: 22, delay: -11, opacity: 0.28, sway: -10, kind: 'frost', desktopOnly: true },
-  { id: 3, left: '23%', size: 8, duration: 19, delay: -6, opacity: 0.3, sway: 14, kind: 'star' },
-  { id: 4, left: '34%', size: 11, duration: 23, delay: -15, opacity: 0.25, sway: -12, kind: 'frost', desktopOnly: true },
-  { id: 5, left: '46%', size: 8, duration: 20, delay: -4, opacity: 0.28, sway: 10, kind: 'star', desktopOnly: true },
-  { id: 6, left: '58%', size: 10, duration: 21, delay: -13, opacity: 0.26, sway: -12, kind: 'frost' },
-  { id: 7, left: '69%', size: 9, duration: 18, delay: -8, opacity: 0.32, sway: 14, kind: 'star', desktopOnly: true },
-  { id: 8, left: '79%', size: 10, duration: 22, delay: -3, opacity: 0.26, sway: -10, kind: 'frost' },
-  { id: 9, left: '89%', size: 9, duration: 19, delay: -10, opacity: 0.32, sway: 12, kind: 'star' },
-  { id: 10, left: '95%', size: 8, duration: 24, delay: -17, opacity: 0.24, sway: -8, kind: 'frost', desktopOnly: true },
-];
+function createSnowSprite(layer: 0 | 1 | 2): HTMLCanvasElement {
+  const size = layer === 2 ? 32 : layer === 1 ? 20 : 12;
+  const off = document.createElement('canvas');
+  off.width = size;
+  off.height = size;
+  const ctx = off.getContext('2d');
+  if (!ctx) return off;
+
+  const c = size / 2;
+  const g = ctx.createRadialGradient(c, c, 0, c, c, c);
+
+  if (layer === 2) {
+    // Primer plano: desenfoque bokeh suave tipo lente de cámara
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.92)');
+    g.addColorStop(0.35, 'rgba(244, 248, 255, 0.62)');
+    g.addColorStop(0.68, 'rgba(176, 194, 218, 0.24)');
+    g.addColorStop(1, 'rgba(176, 194, 218, 0)');
+  } else if (layer === 1) {
+    // Plano medio: copo suave con ligero contraste perlado visible en fondos claros y oscuros
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+    g.addColorStop(0.42, 'rgba(232, 240, 252, 0.78)');
+    g.addColorStop(0.75, 'rgba(156, 176, 206, 0.34)');
+    g.addColorStop(1, 'rgba(156, 176, 206, 0)');
+  } else {
+    // Fondo lejano: micropartículas nítidas y sutiles
+    g.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+    g.addColorStop(0.5, 'rgba(218, 230, 246, 0.65)');
+    g.addColorStop(0.85, 'rgba(148, 168, 198, 0.28)');
+    g.addColorStop(1, 'rgba(148, 168, 198, 0)');
+  }
+
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(c, c, c, 0, Math.PI * 2);
+  ctx.fill();
+  return off;
+}
 
 export function ChristmasHeaderGarland() {
-  if (!isChristmasThemeActive()) return null;
+  if (isHalloweenSeasonActive() || !isChristmasThemeActive()) return null;
 
   return (
     <div
@@ -40,85 +67,153 @@ export function ChristmasHeaderGarland() {
 }
 
 export default function ChristmasDecorations() {
-  if (!isChristmasThemeActive()) return null;
+  const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const active = !isHalloweenSeasonActive() && isChristmasThemeActive();
+
+  useEffect(() => {
+    if (!active) return;
+
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d', { alpha: true });
+    if (!ctx) return;
+
+    const motionQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if (motionQuery.matches) return;
+
+    const sprites: [HTMLCanvasElement, HTMLCanvasElement, HTMLCanvasElement] = [
+      createSnowSprite(0),
+      createSnowSprite(1),
+      createSnowSprite(2),
+    ];
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const resize = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+
+    resize();
+
+    const makeFlake = (randomY: boolean): Flake => {
+      const roll = Math.random();
+      const layer: 0 | 1 | 2 = roll < 0.48 ? 0 : roll < 0.88 ? 1 : 2;
+
+      if (layer === 0) {
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : -12,
+          radius: 1.4 + Math.random() * 1.4,
+          speedY: 16 + Math.random() * 14,
+          driftAmp: 6 + Math.random() * 10,
+          driftFreq: 0.35 + Math.random() * 0.35,
+          phase: Math.random() * Math.PI * 2,
+          windBias: 3 + Math.random() * 5,
+          alpha: 0.42 + Math.random() * 0.28,
+          layer,
+        };
+      }
+      if (layer === 1) {
+        return {
+          x: Math.random() * width,
+          y: randomY ? Math.random() * height : -18,
+          radius: 2.6 + Math.random() * 2.1,
+          speedY: 28 + Math.random() * 20,
+          driftAmp: 12 + Math.random() * 16,
+          driftFreq: 0.45 + Math.random() * 0.4,
+          phase: Math.random() * Math.PI * 2,
+          windBias: 6 + Math.random() * 8,
+          alpha: 0.62 + Math.random() * 0.28,
+          layer,
+        };
+      }
+      return {
+        x: Math.random() * width,
+        y: randomY ? Math.random() * height : -28,
+        radius: 5.2 + Math.random() * 3.4,
+        speedY: 42 + Math.random() * 26,
+        driftAmp: 18 + Math.random() * 22,
+        driftFreq: 0.5 + Math.random() * 0.35,
+        phase: Math.random() * Math.PI * 2,
+        windBias: 9 + Math.random() * 10,
+        alpha: 0.48 + Math.random() * 0.28,
+        layer,
+      };
+    };
+
+    const targetCount = width < 640 ? 44 : width < 1024 ? 64 : 84;
+    const flakes: Flake[] = Array.from({ length: targetCount }, () => makeFlake(true));
+
+    let rafId = 0;
+    let lastTime = performance.now();
+    let elapsed = 0;
+
+    const tick = (now: number) => {
+      if (document.hidden) {
+        lastTime = now;
+        rafId = window.requestAnimationFrame(tick);
+        return;
+      }
+
+      const dt = Math.min((now - lastTime) / 1000, 0.05);
+      lastTime = now;
+      elapsed += dt;
+
+      // Brisa ambiental muy suave que cambia lentamente
+      const globalGust = Math.sin(elapsed * 0.22) * 8 + Math.sin(elapsed * 0.07) * 5;
+
+      ctx.clearRect(0, 0, width, height);
+
+      for (let i = 0; i < flakes.length; i++) {
+        const f = flakes[i];
+        f.y += f.speedY * dt;
+        const sway = Math.cos(elapsed * f.driftFreq + f.phase) * f.driftAmp;
+        f.x += (f.windBias + globalGust * (f.layer * 0.35 + 0.3) + sway) * dt;
+
+        if (f.y - f.radius > height + 10) {
+          flakes[i] = makeFlake(false);
+          continue;
+        }
+        if (f.x - f.radius > width + 20) {
+          f.x = -f.radius - 10;
+        } else if (f.x + f.radius < -20) {
+          f.x = width + f.radius + 10;
+        }
+
+        const drawSize = f.radius * 2.8;
+        ctx.globalAlpha = f.alpha;
+        ctx.drawImage(sprites[f.layer], f.x - drawSize / 2, f.y - drawSize / 2, drawSize, drawSize);
+      }
+
+      ctx.globalAlpha = 1;
+      rafId = window.requestAnimationFrame(tick);
+    };
+
+    rafId = window.requestAnimationFrame(tick);
+    window.addEventListener('resize', resize, { passive: true });
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [active]);
+
+  if (!active) return null;
 
   return (
-    <div
+    <canvas
+      ref={canvasRef}
       aria-hidden="true"
-      className="xmas-snow-layer fixed inset-0 pointer-events-none z-[35] overflow-hidden select-none"
-    >
-      {PARTICLES.map((p) => (
-        <span
-          key={p.id}
-          className={`xmas-particle absolute -top-6 ${p.desktopOnly ? 'hidden sm:block' : 'block'}`}
-          style={
-            {
-              left: p.left,
-              opacity: p.opacity,
-              animationDuration: `${p.duration}s`,
-              animationDelay: `${p.delay}s`,
-              '--sway': `${p.sway}px`,
-            } as React.CSSProperties
-          }
-        >
-          {p.kind === 'star' ? (
-            <svg
-              width={p.size}
-              height={p.size}
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="text-[#c9a24b]"
-            >
-              <path
-                d="M12 2L13.9 10.1L22 12L13.9 13.9L12 22L10.1 13.9L2 12L10.1 10.1L12 2Z"
-                fill="currentColor"
-              />
-            </svg>
-          ) : (
-            <svg
-              width={p.size}
-              height={p.size}
-              viewBox="0 0 24 24"
-              fill="none"
-              xmlns="http://www.w3.org/2000/svg"
-              className="text-slate-400/80"
-            >
-              <path
-                d="M12 3V21M3 12H21M5.64 5.64L18.36 18.36M18.36 5.64L5.64 18.36"
-                stroke="currentColor"
-                strokeWidth="1.2"
-                strokeLinecap="round"
-              />
-            </svg>
-          )}
-        </span>
-      ))}
-
-      <style jsx>{`
-        .xmas-particle {
-          will-change: transform;
-          animation-name: xmasSnowFall;
-          animation-timing-function: linear;
-          animation-iteration-count: infinite;
-        }
-        @keyframes xmasSnowFall {
-          0% {
-            transform: translate3d(0, -5vh, 0) rotate(0deg);
-          }
-          50% {
-            transform: translate3d(var(--sway), 50vh, 0) rotate(90deg);
-          }
-          100% {
-            transform: translate3d(0, 105vh, 0) rotate(180deg);
-          }
-        }
-        @media (prefers-reduced-motion: reduce) {
-          .xmas-snow-layer {
-            display: none;
-          }
-        }
-      `}</style>
-    </div>
+      className="fixed inset-0 pointer-events-none z-[35] select-none"
+    />
   );
 }
