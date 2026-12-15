@@ -18,6 +18,7 @@ import {
   HALLOWEEN_ORIGINAL_PRICE_HALF_OZ,
 } from '@/lib/halloweenPromo';
 import { CRICUT_STICKER_SPECS, STICKER_BOTTLE_MOCKUPS } from '@/lib/cricutStickers';
+import { isChristmasThemeActive } from '@/lib/christmasTheme';
 import StickerBottlePreview from '@/components/ecommerce/StickerBottlePreview';
 
 interface ProductCardProps {
@@ -32,6 +33,7 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
   const { customer } = useCustomerAuth();
   const presentations = getPresentationsForProduct(product, customer);
   const isHalloweenPromo = isHalloweenPromoProduct(product);
+  const isChristmas = !isHalloweenSeasonActive() && isChristmasThemeActive();
   
   const isEssence = product.category === 'Esencias para Perfume';
   const totalStock = typeof product.stock === 'number' ? product.stock : 0;
@@ -476,9 +478,13 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
                       onClick={() => setSelectedPresentation(opt.id)}
                       className={`h-full rounded-lg text-center transition-all cursor-pointer select-none flex items-center justify-center px-1 relative ${
                         isSelected
-                          ? 'bg-[#7c3aed] text-white shadow-xs font-black scale-[1.02]'
+                          ? isChristmas
+                            ? 'bg-gradient-to-r from-[#113d2e] via-[#17523e] to-[#113d2e] text-white border border-[#d4af37]/45 shadow-xs font-black scale-[1.02]'
+                            : 'bg-[#7c3aed] text-white shadow-xs font-black scale-[1.02]'
                           : isOptOutOfStock
                           ? 'bg-white/50 text-slate-400 opacity-60 hover:bg-white/80 font-medium'
+                          : isChristmas
+                          ? 'bg-white hover:bg-[#f8fbf9] text-slate-600 border border-[#d4af37]/25 shadow-2xs font-bold'
                           : 'bg-white hover:bg-purple-50 text-slate-600 border border-slate-200/80 shadow-2xs font-bold'
                       }`}
                     >
@@ -490,7 +496,13 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
                 })}
               </div>
             ) : (
-              <div className="w-full h-full flex items-center justify-center bg-slate-50/70 rounded-xl border border-slate-100 px-2 text-center text-[10px] sm:text-[11px] font-bold text-slate-500">
+              <div
+                className={`w-full h-full flex items-center justify-center rounded-xl border px-2 text-center text-[10px] sm:text-[11px] font-bold ${
+                  isChristmas
+                    ? 'bg-[#f8fbf9] border-[#d4af37]/30 text-slate-600'
+                    : 'bg-slate-50/70 border-slate-100 text-slate-500'
+                }`}
+              >
                 <span className="truncate">{isSticker ? 'Medida 5.3 × 5.0 cm • Unidad' : (presentations[0]?.description || 'Presentación única')}</span>
               </div>
             )}
@@ -508,7 +520,13 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
             ) : currentQuantity > 0 ? (
               /* YA ESTÁ EN EL CARRITO: Misma altura fija de 38px/40px */
               <div className={`transition-all duration-300 ${isCardPulsing ? 'scale-[1.02]' : ''}`}>
-                <div className="flex items-center justify-between gap-1 w-full bg-slate-100/90 p-0.5 rounded-xl border border-slate-200/80 shadow-2xs h-[38px] sm:h-[40px]">
+                <div
+                  className={`flex items-center justify-between gap-1 w-full p-0.5 rounded-xl border shadow-2xs h-[38px] sm:h-[40px] ${
+                    isChristmas
+                      ? 'bg-white border-[#d4af37]/45'
+                      : 'bg-slate-100/90 border-slate-200/80'
+                  }`}
+                >
                   <button
                     onClick={handleDecrement}
                     className="w-8 h-full rounded-lg bg-white hover:bg-rose-50 text-slate-700 hover:text-rose-600 font-black text-xs flex items-center justify-center transition-all shadow-xs active:scale-90 cursor-pointer"
@@ -519,7 +537,7 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
                   </button>
 
                   <div className="flex-1 text-center font-black text-xs sm:text-sm text-slate-900 leading-tight">
-                    <span className="text-purple-700 font-extrabold">{currentQuantity}</span>
+                    <span className={`${isChristmas ? 'text-[#14532d]' : 'text-purple-700'} font-extrabold`}>{currentQuantity}</span>
                     <span className="text-[8px] sm:text-[9px] text-slate-500 font-medium block">
                       {selectedPresentation === 'MEDIA_ONZA' ? '½ oz' : selectedPresentation === 'ONZA_COMPLETA' ? '1 oz' : 'en carrito'}
                     </span>
@@ -530,7 +548,9 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
                     disabled={!canAddMore}
                     className={`w-8 h-full rounded-lg font-black text-xs flex items-center justify-center transition-all shadow-xs ${
                       canAddMore
-                        ? 'bg-[#7c3aed] hover:bg-[#6d28d9] text-white active:scale-90 cursor-pointer'
+                        ? isChristmas
+                          ? 'bg-[#17523e] hover:bg-[#113d2e] text-white border border-[#d4af37]/45 active:scale-90 cursor-pointer'
+                          : 'bg-[#7c3aed] hover:bg-[#6d28d9] text-white active:scale-90 cursor-pointer'
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                     title={canAddMore ? "Aumentar una unidad" : "Máximo disponible en inventario"}
@@ -548,21 +568,25 @@ function ProductCardComponent({ product, priority = false, onBuildPerfume }: Pro
                 className={`w-full h-[38px] sm:h-[40px] text-[10.5px] sm:text-xs font-black rounded-xl flex items-center justify-center gap-1.5 transition-all duration-300 select-none ${
                   !canAddMore
                     ? 'bg-slate-100 text-slate-400 cursor-not-allowed border border-slate-200'
-                    : justAdded 
-                    ? 'bg-[#6d28d9] text-white shadow-md scale-[1.02]' 
+                    : justAdded
+                    ? isChristmas
+                      ? 'bg-[#6b162a] border border-[#d4af37]/55 text-white shadow-md scale-[1.02]'
+                      : 'bg-[#6d28d9] text-white shadow-md scale-[1.02]'
+                    : isChristmas
+                    ? 'bg-gradient-to-r from-[#113d2e] via-[#17523e] to-[#113d2e] hover:from-[#0c2e22] hover:via-[#124232] hover:to-[#0c2e22] border border-[#d4af37]/50 hover:border-[#d4af37]/85 text-white shadow-[0_2px_8px_rgba(17,61,46,0.22)] hover:shadow-[0_4px_12px_rgba(17,61,46,0.32)] active:scale-95 cursor-pointer'
                     : 'bg-[#7c3aed] hover:bg-[#6d28d9] text-white shadow-xs active:scale-95 cursor-pointer'
                 }`}
               >
                 {justAdded ? (
                   <>
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
+                    <Check className={`w-3.5 h-3.5 stroke-[3] ${isChristmas ? 'text-[#f3dfb0]' : ''}`} />
                     <span>¡Agregado!</span>
                   </>
                 ) : !canAddMore ? (
                   <span>{isIncoming ? 'En camino' : 'Sin existencias'}</span>
                 ) : (
                   <>
-                    <ShoppingBag className="w-3.5 h-3.5" />
+                    <ShoppingBag className={`w-3.5 h-3.5 ${isChristmas ? 'text-[#f3dfb0]' : ''}`} />
                     <span>Agregar al carrito</span>
                   </>
                 )}
