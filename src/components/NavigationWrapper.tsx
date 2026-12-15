@@ -81,7 +81,7 @@ export default function NavigationWrapper({ children }: { children: React.ReactN
         // En la tienda pública (E-commerce) se muestra la barra de promociones en el tope superior, cabecera original y pie de Aromaniak
         <div className="flex flex-col min-h-screen w-full max-w-full overflow-x-clip relative">
           {/* Parche visual para el arrastre (rubber-banding) en iOS Safari para el TickerBar */}
-          <div className={`absolute top-0 left-0 w-full h-[50vh] ${isChristmasThemeActive() ? 'bg-[#7f1d1d]' : 'bg-[#4338ca]'} -translate-y-full z-0`}></div>
+          <div className={`absolute top-0 left-0 w-full h-[50vh] ${isChristmasThemeActive() ? 'bg-[#2c0912]' : 'bg-[#4338ca]'} -translate-y-full z-0`}></div>
           <ChristmasDecorations />
           <PromoTickerBar />
           <EcommerceHeader />

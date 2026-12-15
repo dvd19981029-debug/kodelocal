@@ -100,15 +100,15 @@ export default function PromoTickerBar() {
   const barBgClass = isBlackWeek
     ? 'bg-[#160d29] border-white/10'
     : isChristmas
-      ? 'bg-gradient-to-r from-[#7f1d1d] via-[#991b1b] to-[#14532d] border-amber-300/35'
+      ? 'bg-gradient-to-r from-[#2c0912] via-[#410e1b] to-[#2c0912] border-[#d4af37]/30'
       : 'bg-[#4338ca] border-indigo-500/25';
 
-  const iconColorClass = isChristmas ? 'text-amber-200' : 'text-purple-200';
+  const iconColorClass = isChristmas ? 'text-[#e6c67c]' : 'text-purple-200';
   const badgeClass = isChristmas
-    ? 'bg-amber-300/20 text-amber-100 text-[9px] font-extrabold px-1.5 py-0.5 rounded tracking-wider uppercase border border-amber-200/35'
+    ? 'bg-[#d4af37]/15 text-[#f3dfb0] text-[9px] font-bold px-2 py-0.5 rounded-sm tracking-[0.14em] uppercase border border-[#d4af37]/40'
     : 'bg-white/15 text-white text-[9px] font-extrabold px-1.5 py-0.5 rounded tracking-wider uppercase border border-white/20';
-  const separatorChar = isChristmas ? '❄' : '✦';
-  const separatorClass = isChristmas ? 'text-amber-200/55 text-xs ml-6' : 'text-purple-300/40 text-xs ml-6';
+  const separatorChar = '✦';
+  const separatorClass = isChristmas ? 'text-[#d4af37]/50 text-[10px] ml-6' : 'text-purple-300/40 text-xs ml-6';
 
   return (
     <aside
@@ -135,7 +135,7 @@ export default function PromoTickerBar() {
                     {msg.highlight && (
                       <>
                         {' • '}
-                        <strong className={`font-extrabold ${isChristmas ? 'text-amber-200' : 'text-white'}`}>{msg.highlight}</strong>
+                        <strong className={`font-extrabold ${isChristmas ? 'text-[#f3dfb0]' : 'text-white'}`}>{msg.highlight}</strong>
                       </>
                     )}
                   </span>
@@ -162,7 +162,7 @@ export default function PromoTickerBar() {
                     {msg.highlight && (
                       <>
                         {' • '}
-                        <strong className={`font-extrabold ${isChristmas ? 'text-amber-200' : 'text-white'}`}>{msg.highlight}</strong>
+                        <strong className={`font-extrabold ${isChristmas ? 'text-[#f3dfb0]' : 'text-white'}`}>{msg.highlight}</strong>
                       </>
                     )}
                   </span>
