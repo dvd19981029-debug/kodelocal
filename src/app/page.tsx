@@ -31,6 +31,7 @@ import ReactiveSearchBar from '@/components/ecommerce/ReactiveSearchBar';
 import { getInspiracionPerfumeName, isIncomingEssence } from '@/lib/perfumeNames';
 import { useEcommerceCart } from '@/context/EcommerceCartContext';
 import { isHalloweenPromoProduct, isHalloweenSeasonActive } from '@/lib/halloweenPromo';
+import { isChristmasThemeActive } from '@/lib/christmasTheme';
 import { WitchPotionsEventSection } from '@/app/pociones-halloween/page';
 
 const PerfumeKitBuilderModal = dynamic(() => import('@/components/ecommerce/PerfumeKitBuilderModal'), { ssr: false });
@@ -39,6 +40,8 @@ const StoreLocationMapSection = dynamic(() => import('@/components/ecommerce/Sto
 
 export default function EcommerceHomePage() {
   const { setIsArmaTuPerfumeActive } = useEcommerceCart();
+  const isChristmas = !isHalloweenSeasonActive() && isChristmasThemeActive();
+  const activeTabClass = isChristmas ? 'xmas-tab-active' : 'clay-tab-active';
   const [products, setProducts] = useState<ProductItem[]>(INITIAL_PRODUCTS);
 
   // Sincronizar con almacenamiento local y con la API de productos una sola vez de forma eficiente
@@ -592,7 +595,9 @@ export default function EcommerceHomePage() {
                 onClick={() => handlePageChange(item)}
                 className={`w-8 h-8 rounded-xl text-xs font-black transition-all cursor-pointer ${
                   currentPage === item
-                    ? 'clay-btn-primary text-white shadow-xs scale-105'
+                    ? isChristmas
+                      ? 'bg-gradient-to-r from-[#113d2e] via-[#17523e] to-[#113d2e] border border-[#d4af37]/55 text-white shadow-xs scale-105'
+                      : 'clay-btn-primary text-white shadow-xs scale-105'
                     : 'bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 shadow-2xs'
                 }`}
               >
@@ -710,7 +715,7 @@ export default function EcommerceHomePage() {
               onClick={() => handleSelectCategory('Esencias para Perfume')}
               className={`clay-tab-item py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                 selectedCategory === 'Esencias para Perfume'
-                  ? 'clay-tab-active flex-[1.3] sm:flex-[1.4]'
+                  ? `${activeTabClass} flex-[1.3] sm:flex-[1.4]`
                   : 'clay-tab-inactive flex-1'
               }`}
             >
@@ -723,7 +728,7 @@ export default function EcommerceHomePage() {
               onClick={() => handleSelectCategory('Botes')}
               className={`clay-tab-item py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                 selectedCategory === 'Botes'
-                  ? 'clay-tab-active flex-[1.1] sm:flex-[1.2]'
+                  ? `${activeTabClass} flex-[1.1] sm:flex-[1.2]`
                   : 'clay-tab-inactive flex-1'
               }`}
             >
@@ -736,7 +741,7 @@ export default function EcommerceHomePage() {
               onClick={() => handleSelectCategory('Insumos')}
               className={`clay-tab-item py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                 selectedCategory === 'Insumos' || selectedCategory === 'Alcohol y Materiales'
-                  ? 'clay-tab-active flex-[1.1] sm:flex-[1.2]'
+                  ? `${activeTabClass} flex-[1.1] sm:flex-[1.2]`
                   : 'clay-tab-inactive flex-1'
               }`}
             >
@@ -749,12 +754,12 @@ export default function EcommerceHomePage() {
               onClick={() => handleSelectCategory('Arma tu perfume')}
               className={`clay-tab-item py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                 selectedCategory === 'Arma tu perfume'
-                  ? 'clay-tab-active flex-[1.3] sm:flex-[1.4]'
+                  ? `${activeTabClass} flex-[1.3] sm:flex-[1.4]`
                   : 'clay-tab-inactive flex-1 text-amber-700 hover:text-amber-800'
               }`}
             >
               <span className="truncate flex items-center justify-center gap-1">
-                <Wand2 className={`w-3.5 h-3.5 shrink-0 ${selectedCategory === 'Arma tu perfume' ? 'text-white' : 'text-amber-500'}`} />
+                <Wand2 className={`w-3.5 h-3.5 shrink-0 ${selectedCategory === 'Arma tu perfume' ? (isChristmas ? 'text-[#f3dfb0]' : 'text-white') : 'text-amber-500'}`} />
                 <span>Arma tu perfume</span>
               </span>
             </button>
@@ -763,7 +768,7 @@ export default function EcommerceHomePage() {
               <button
                 type="button"
                 onClick={() => handleSelectCategory('Pociones de la Bruja')}
-                className="clay-tab-item clay-tab-active flex-[1.3] sm:flex-[1.4] py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300"
+                className={`clay-tab-item ${activeTabClass} flex-[1.3] sm:flex-[1.4] py-2 sm:py-2.5 px-2.5 sm:px-4 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300`}
               >
                 <span className="truncate">La Bruja</span>
               </button>
@@ -808,7 +813,11 @@ export default function EcommerceHomePage() {
                           : selectedCategory}
                   </span>
                 </h2>
-                <span className="clay-badge text-[10px] sm:text-xs bg-purple-50 text-purple-900 border border-purple-200 px-2.5 py-0.5 rounded-lg font-black">
+                <span className={`clay-badge text-[10px] sm:text-xs border px-2.5 py-0.5 rounded-lg font-black ${
+                  isChristmas
+                    ? 'bg-[#f8fbf9] text-[#113d2e] border-[#d4af37]/40'
+                    : 'bg-purple-50 text-purple-900 border-purple-200'
+                }`}>
                   {filteredProducts.length} {selectedCategory === 'Esencias para Perfume' && !isSearching ? 'fragancias' : (selectedCategory === 'Insumos' && selectedInsumoSubTab === 'Stickers' && !isSearching) ? 'stickers' : 'productos'}
                 </span>
                 {onlyNewArrivals && selectedCategory === 'Esencias para Perfume' && (
@@ -841,7 +850,7 @@ export default function EcommerceHomePage() {
                     }}
                     className={`clay-tab-item py-1.5 sm:py-2 px-3 sm:px-5 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                       selectedInsumoSubTab === 'Insumos'
-                        ? 'clay-tab-active flex-[1.2]'
+                        ? `${activeTabClass} flex-[1.2]`
                         : 'clay-tab-inactive flex-1'
                     }`}
                   >
@@ -856,7 +865,7 @@ export default function EcommerceHomePage() {
                     }}
                     className={`clay-tab-item py-1.5 sm:py-2 px-3 sm:px-5 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                       selectedInsumoSubTab === 'Stickers'
-                        ? 'clay-tab-active flex-[1.2]'
+                        ? `${activeTabClass} flex-[1.2]`
                         : 'clay-tab-inactive flex-1'
                     }`}
                   >
@@ -880,7 +889,7 @@ export default function EcommerceHomePage() {
                     }}
                     className={`clay-tab-item py-1.5 sm:py-2 px-2 sm:px-3.5 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                       selectedGender === 'Todos'
-                        ? 'clay-tab-active flex-[1.3] sm:flex-[1.4]'
+                        ? `${activeTabClass} flex-[1.3] sm:flex-[1.4]`
                         : 'clay-tab-inactive flex-1'
                     }`}
                   >
@@ -897,7 +906,7 @@ export default function EcommerceHomePage() {
                     }}
                     className={`clay-tab-item py-1.5 sm:py-2 px-2 sm:px-3.5 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                       selectedGender === 'Caballero'
-                        ? 'clay-tab-active flex-[1.3] sm:flex-[1.4]'
+                        ? `${activeTabClass} flex-[1.3] sm:flex-[1.4]`
                         : 'clay-tab-inactive flex-1'
                     }`}
                   >
@@ -914,7 +923,7 @@ export default function EcommerceHomePage() {
                     }}
                     className={`clay-tab-item py-1.5 sm:py-2 px-2 sm:px-3.5 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                       selectedGender === 'Dama'
-                        ? 'clay-tab-active flex-[1.3] sm:flex-[1.4]'
+                        ? `${activeTabClass} flex-[1.3] sm:flex-[1.4]`
                         : 'clay-tab-inactive flex-1'
                     }`}
                   >
@@ -931,7 +940,7 @@ export default function EcommerceHomePage() {
                     }}
                     className={`clay-tab-item py-1.5 sm:py-2 px-2 sm:px-3.5 text-xs sm:text-sm tracking-tight cursor-pointer transition-all duration-300 ${
                       selectedGender === 'Unisex'
-                        ? 'clay-tab-active flex-[1.3] sm:flex-[1.4]'
+                        ? `${activeTabClass} flex-[1.3] sm:flex-[1.4]`
                         : 'clay-tab-inactive flex-1'
                     }`}
                   >

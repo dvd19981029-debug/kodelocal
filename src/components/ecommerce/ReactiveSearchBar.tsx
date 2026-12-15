@@ -4,6 +4,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Search, X, ShoppingBag } from 'lucide-react';
 import { useScrolled } from '@/hooks/useScrolled';
 import { useEcommerceCart } from '@/context/EcommerceCartContext';
+import { isChristmasThemeActive } from '@/lib/christmasTheme';
+import { isHalloweenSeasonActive } from '@/lib/halloweenPromo';
 
 interface ReactiveSearchBarProps {
   searchQuery: string;
@@ -36,6 +38,7 @@ export default function ReactiveSearchBar({
 }: ReactiveSearchBarProps) {
   const isScrolled = useScrolled(75);
   const { totalItems, subtotal, setIsCartOpen, isCartPulsing } = useEcommerceCart();
+  const isChristmas = !isHalloweenSeasonActive() && isChristmasThemeActive();
   const inputRef = useRef<HTMLInputElement>(null);
 
   // Detección de dirección de scroll: ocultar barra de búsqueda hacia arriba al hacer scroll down (arrastrar hacia arriba),
@@ -179,16 +182,24 @@ export default function ReactiveSearchBar({
               <button
                 type="button"
                 onClick={() => setIsCartOpen(true)}
-                className={`clay-btn clay-btn-primary px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 sm:gap-2 relative transition-all duration-300 cursor-pointer !shadow-none !ring-0 ${
+                className={`${
+                  isChristmas
+                    ? 'bg-gradient-to-r from-[#113d2e] via-[#17523e] to-[#113d2e] hover:from-[#0c2e22] hover:via-[#124232] hover:to-[#0c2e22] border border-[#d4af37]/55 hover:border-[#d4af37]/85 text-white shadow-[0_3px_12px_rgba(17,61,46,0.24)]'
+                    : 'clay-btn clay-btn-primary !shadow-none !ring-0'
+                } px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl flex items-center gap-1.5 sm:gap-2 relative transition-all duration-300 cursor-pointer ${
                   isCartPulsing
                     ? 'scale-105 brightness-105'
                     : 'active:scale-95'
                 }`}
               >
-                <ShoppingBag className={`w-4 h-4 text-white transition-transform duration-300 ${isCartPulsing ? '-translate-y-0.5 scale-110' : ''}`} />
+                <ShoppingBag className={`w-4 h-4 ${isChristmas ? 'text-[#f3dfb0]' : 'text-white'} transition-transform duration-300 ${isCartPulsing ? '-translate-y-0.5 scale-110' : ''}`} />
                 <span className="text-xs font-black hidden sm:inline text-white">Carrito</span>
                 {totalItems > 0 && (
-                  <span className={`px-2 h-5 rounded-full bg-purple-950/85 text-white border border-purple-400/30 text-[10px] sm:text-[11px] font-black flex items-center justify-center transition-all duration-300 ${
+                  <span className={`px-2 h-5 rounded-full text-[10px] sm:text-[11px] font-black flex items-center justify-center transition-all duration-300 ${
+                    isChristmas
+                      ? 'bg-[#3b0d19] text-[#f3dfb0] border border-[#d4af37]/45'
+                      : 'bg-purple-950/85 text-white border border-purple-400/30'
+                  } ${
                     isCartPulsing ? 'scale-115' : ''
                   }`}>
                     ${subtotal.toFixed(2)}
