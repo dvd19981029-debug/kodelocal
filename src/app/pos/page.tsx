@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { INITIAL_PRODUCTS, ProductItem, CartItem, SaleRecord, PERFUME_CATEGORIES, getStoredProducts } from '@/lib/store';
 import { extractNumericSkuFromEssenceRef, isArmedPerfumeWithSticker } from '@/lib/armedPerfumeStickerInventory';
 import { isHalloweenPromoProduct, isHalloweenSeasonActive, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isChristmasEssencePromoActive, isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
 import { consolidateCustomerDiscounts, hasCustomerDiscountFields, isFixedPriceEssence } from '@/lib/customerDiscounts';
 import CotizacionModal, { type CotizacionNotices } from '@/components/pos/CotizacionModal';
 import CotizacionesHistoryModal from '@/components/pos/CotizacionesHistoryModal';
@@ -1024,8 +1025,14 @@ export default function PosPage() {
   const activeEssencePrice = activeCustomer?.specialEssencePrice 
     ? (isHalloweenSeasonActive()
         ? Math.min(POS_PROMO_PRICE_1OZ, Number(activeCustomer.specialEssencePrice))
+        : isChristmasEssencePromoActive()
+        ? Math.min(CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ, Number(activeCustomer.specialEssencePrice))
         : Number(activeCustomer.specialEssencePrice))
-    : (isHalloweenSeasonActive() ? POS_PROMO_PRICE_1OZ : (sampleEssence?.price ?? 3.75));
+    : (isHalloweenSeasonActive()
+        ? POS_PROMO_PRICE_1OZ
+        : isChristmasEssencePromoActive()
+        ? CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ
+        : (sampleEssence?.price ?? 3.75));
     
   const activeEssenceHalfPrice = activeCustomer?.specialHalfEssencePrice
     ? Number(activeCustomer.specialHalfEssencePrice)
@@ -1128,6 +1135,17 @@ export default function PosPage() {
           listPrice: regularFull,
           finalPrice: POS_PROMO_PRICE_1OZ,
           discountAmt: Number(Math.max(0, regularFull - POS_PROMO_PRICE_1OZ).toFixed(4)),
+        };
+      }
+    }
+
+    if (!isHalloweenSeasonActive() && isEssence && item.presentation !== "MEDIA_ONZA" && isChristmasEssencePromoProduct(item.product)) {
+      const regularFull = Number(item.product.price);
+      if (CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ < finalPrice) {
+        return {
+          listPrice: regularFull,
+          finalPrice: CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ,
+          discountAmt: Number(Math.max(0, regularFull - CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ).toFixed(4)),
         };
       }
     }

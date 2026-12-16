@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { verifyStaffInternalToken } from '@/lib/customerAuthToken';
 import { prisma } from '@/lib/prisma';
-import { isHalloweenPromoProduct, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isHalloweenPromoProduct, isHalloweenSeasonActive, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
 import { buildCustomerLookupOrConditions, consolidateCustomerDiscounts, isFixedPriceEssence } from '@/lib/customerDiscounts';
 
 export const dynamic = 'force-dynamic';
@@ -292,6 +293,7 @@ export async function POST(request: Request) {
           prod.unit === 'Servicio';
 
         const isHalloweenPromo = isEssence && it.presentation !== 'MEDIA_ONZA' && isHalloweenPromoProduct(prod);
+        const isChristmasEssencePromo = !isHalloweenSeasonActive() && isEssence && it.presentation !== 'MEDIA_ONZA' && isChristmasEssencePromoProduct(prod);
         const isFixedEssence = isEssence && isFixedPriceEssence(prod);
         if (isFixedEssence) {
           if (catalogListPrice != null && catalogListPrice > 0) {
@@ -362,6 +364,8 @@ export async function POST(request: Request) {
           }
           if (isHalloweenPromo && POS_PROMO_PRICE_1OZ < unitPrice) {
             unitPrice = POS_PROMO_PRICE_1OZ;
+          } else if (isChristmasEssencePromo && CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ < unitPrice) {
+            unitPrice = CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ;
           }
         }
       }

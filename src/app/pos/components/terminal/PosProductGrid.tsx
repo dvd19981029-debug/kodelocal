@@ -3,7 +3,8 @@ import { Search, Barcode, Sparkles, Edit3, Plus, Check, Wand2, Sticker } from 'l
 import { ProductItem, CartItem } from '@/lib/store';
 import { getProductImage } from '@/lib/perfumeImages';
 import { isIncomingEssence } from '@/lib/perfumeNames';
-import { isHalloweenPromoProduct, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isHalloweenPromoProduct, isHalloweenSeasonActive, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
 import { isFixedPriceEssence } from '@/lib/customerDiscounts';
 
 export interface PosProductGridProps {
@@ -285,9 +286,12 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
           const isLowStock = product.stock > 0 && product.stock <= product.minStock;
           const availableRemaining = isEssence ? fullRemaining + halfRemaining : Math.max(0, product.stock - cartFullForProduct);
           const isHalloweenPromo = isEssence && isHalloweenPromoProduct(product);
+          const isChristmasEssencePromo = !isHalloweenSeasonActive() && isEssence && isChristmasEssencePromoProduct(product);
           const isFixedEssence = isEssence && isFixedPriceEssence(product);
           const fullPrice = isHalloweenPromo
             ? (customEssencePrice != null ? Math.min(POS_PROMO_PRICE_1OZ, customEssencePrice) : POS_PROMO_PRICE_1OZ)
+            : isChristmasEssencePromo
+            ? (customEssencePrice != null ? Math.min(CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ, customEssencePrice) : CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ)
             : isFixedEssence
             ? product.price
             : (customEssencePrice != null ? customEssencePrice : product.price);

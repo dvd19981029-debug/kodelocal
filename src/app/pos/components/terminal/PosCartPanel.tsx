@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { CartItem } from '@/lib/store';
 import { getProductImage } from '@/lib/perfumeImages';
-import { isHalloweenPromoProduct, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isHalloweenPromoProduct, isHalloweenSeasonActive, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
+import { isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
 import { isFixedPriceEssence } from '@/lib/customerDiscounts';
 import { CustomerRecord } from '@/lib/customers';
 import { DEPARTAMENTOS_CATALOG, getMunicipiosByDepartamento } from '@/lib/svTerritory';
@@ -580,11 +581,16 @@ export const PosCartPanel: React.FC<PosCartPanelProps> = ({
               const isBottle = cat === 'Botes' || cat === 'Botes & Envases' || cat === 'Envases & Botes' || item.product.name.toLowerCase().startsWith('bote') || item.product.name.toLowerCase().includes('frasco');
               const unitPrice = getItemUnitPrice(item);
               const isHalloweenPromo = isEssence && isHalloweenPromoProduct(item.product);
+              const isChristmasEssencePromo = !isHalloweenSeasonActive() && isEssence && isChristmasEssencePromoProduct(item.product);
               const isFixedEssence = isEssence && isFixedPriceEssence(item.product);
               const fullPriceVal = isHalloweenPromo
                 ? (selectedCustomerObj?.specialEssencePrice
                     ? Math.min(POS_PROMO_PRICE_1OZ, Number(selectedCustomerObj.specialEssencePrice))
                     : POS_PROMO_PRICE_1OZ)
+                : isChristmasEssencePromo
+                ? (selectedCustomerObj?.specialEssencePrice
+                    ? Math.min(CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ, Number(selectedCustomerObj.specialEssencePrice))
+                    : CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ)
                 : isFixedEssence
                 ? item.product.price
                 : (isEssence && selectedCustomerObj?.specialEssencePrice) 
