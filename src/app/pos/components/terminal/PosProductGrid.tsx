@@ -25,6 +25,7 @@ export interface PosProductGridProps {
   activeEssenceHalfPrice: number;
   customEssencePrice?: number | null;
   customEssenceHalfPrice?: number | null;
+  essenceDiscountPct?: number;
   activeBottlePrice?: number | null;
   cart: CartItem[];
   onAddToCart: (product: ProductItem, presentation?: 'ONZA_COMPLETA' | 'MEDIA_ONZA') => void;
@@ -52,6 +53,7 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
   activeEssenceHalfPrice,
   customEssencePrice,
   customEssenceHalfPrice,
+  essenceDiscountPct = 0,
   activeBottlePrice,
   cart,
   onAddToCart,
@@ -288,22 +290,28 @@ export const PosProductGrid: React.FC<PosProductGridProps> = ({
           const isHalloweenPromo = isEssence && isHalloweenPromoProduct(product);
           const isChristmasEssencePromo = !isHalloweenSeasonActive() && isEssence && isChristmasEssencePromoProduct(product);
           const isFixedEssence = isEssence && isFixedPriceEssence(product);
-          const fullPrice = isHalloweenPromo
-            ? (customEssencePrice != null ? Math.min(POS_PROMO_PRICE_1OZ, customEssencePrice) : POS_PROMO_PRICE_1OZ)
-            : isChristmasEssencePromo
-            ? (customEssencePrice != null ? Math.min(CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ, customEssencePrice) : CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ)
-            : isFixedEssence
+          const customerFullPrice = customEssencePrice != null
+            ? customEssencePrice
+            : essenceDiscountPct > 0
+            ? Number((product.price - Number((product.price * (essenceDiscountPct / 100)).toFixed(4))).toFixed(2))
+            : product.price;
+          const fullPrice = isFixedEssence
             ? product.price
-            : (customEssencePrice != null ? customEssencePrice : product.price);
+            : isHalloweenPromo
+            ? Math.min(POS_PROMO_PRICE_1OZ, customerFullPrice)
+            : isChristmasEssencePromo
+            ? Math.min(CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ, customerFullPrice)
+            : customerFullPrice;
+          const baseHalfPrice = product.priceHalfOunce != null
+            ? Number(product.priceHalfOunce)
+            : Number((product.price / 2).toFixed(2));
           const halfPrice = isFixedEssence
-            ? (product.priceHalfOunce != null
-              ? Number(product.priceHalfOunce)
-              : Number((product.price / 2).toFixed(2)))
-            : (customEssenceHalfPrice != null
-              ? customEssenceHalfPrice
-              : (product.priceHalfOunce != null 
-                ? Number(product.priceHalfOunce) 
-                : Number((product.price / 2).toFixed(2))));
+            ? baseHalfPrice
+            : customEssenceHalfPrice != null
+            ? customEssenceHalfPrice
+            : essenceDiscountPct > 0
+            ? Number((baseHalfPrice - Number((baseHalfPrice * (essenceDiscountPct / 100)).toFixed(4))).toFixed(2))
+            : baseHalfPrice;
 
           const feedback = clickedFeedback[product.id];
           const isPressing = feedback?.phase === 'press';

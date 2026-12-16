@@ -1022,6 +1022,22 @@ export default function PosPage() {
     });
   }, [selectedCustomerObj, customers, clienteEmail, clienteNrc, clienteDoc, domicilioPhone]);
 
+  const activeEssenceDiscountPct = (() => {
+    if (!activeCustomer) return 0;
+    if (activeCustomer.tier) {
+      if (activeCustomer.tier.name === 'Personalizado' && activeCustomer.customDiscountPct) {
+        return Number(activeCustomer.customDiscountPct) || 0;
+      }
+      if (activeCustomer.tier.discountPct) {
+        return Number(activeCustomer.tier.discountPct) || 0;
+      }
+    }
+    if (activeCustomer.customDiscountPct && Number(activeCustomer.customDiscountPct) > 0) {
+      return Number(activeCustomer.customDiscountPct) || 0;
+    }
+    return 0;
+  })();
+
   const activeEssencePrice = activeCustomer?.specialEssencePrice 
     ? (isHalloweenSeasonActive()
         ? Math.min(POS_PROMO_PRICE_1OZ, Number(activeCustomer.specialEssencePrice))
@@ -3938,6 +3954,7 @@ export default function PosPage() {
                 activeEssenceHalfPrice={activeEssenceHalfPrice}
                 customEssencePrice={activeCustomer?.specialEssencePrice != null && Number(activeCustomer.specialEssencePrice) > 0 ? Number(activeCustomer.specialEssencePrice) : null}
                 customEssenceHalfPrice={activeCustomer?.specialHalfEssencePrice != null && Number(activeCustomer.specialHalfEssencePrice) > 0 ? Number(activeCustomer.specialHalfEssencePrice) : null}
+                essenceDiscountPct={activeEssenceDiscountPct}
                 activeBottlePrice={activeBottlePrice}
                 cart={cart}
                 onAddToCart={addToCart}
