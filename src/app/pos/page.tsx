@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { INITIAL_PRODUCTS, ProductItem, CartItem, SaleRecord, PERFUME_CATEGORIES, getStoredProducts } from '@/lib/store';
 import { extractNumericSkuFromEssenceRef, isArmedPerfumeWithSticker } from '@/lib/armedPerfumeStickerInventory';
 import { isHalloweenPromoProduct, isHalloweenSeasonActive, POS_PROMO_PRICE_1OZ } from '@/lib/halloweenPromo';
-import { isChristmasEssencePromoActive, isChristmasEssencePromoProduct, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
+import { isChristmasEssencePromoActive, isChristmasEssencePromoProduct, isChristmasKitPromoActive, CHRISTMAS_ESSENCE_PROMO_PRICE_1OZ } from '@/lib/christmasTheme';
 import { consolidateCustomerDiscounts, hasCustomerDiscountFields, isFixedPriceEssence } from '@/lib/customerDiscounts';
 import CotizacionModal, { type CotizacionNotices } from '@/components/pos/CotizacionModal';
 import CotizacionesHistoryModal from '@/components/pos/CotizacionesHistoryModal';
@@ -1051,7 +1051,10 @@ export default function PosPage() {
         ? activeCustomer?.specialKitPlusPrice
         : activeCustomer?.specialKitNormalPrice;
       if (specialKit != null && Number(specialKit) > 0) {
-        const fixedPrice = Number(Number(specialKit).toFixed(2));
+        const specialFixed = Number(Number(specialKit).toFixed(2));
+        const fixedPrice = isChristmasKitPromoActive() && !isHalloweenSeasonActive()
+          ? Math.min(listPrice, specialFixed)
+          : specialFixed;
         return { listPrice: fixedPrice, finalPrice: fixedPrice, discountAmt: 0 };
       }
       return { listPrice, finalPrice: listPrice, discountAmt: 0 };

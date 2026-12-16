@@ -11,6 +11,13 @@ import {
   BLACK_WEEK_KIT_BASE_PRICE,
   BLACK_WEEK_KIT_EXTRASHOT_ADDON,
 } from '@/lib/halloweenPromo';
+import {
+  isChristmasKitPromoActive,
+  isChristmasKitEligibleEssence,
+  CHRISTMAS_KIT_BASE_PRICE,
+  CHRISTMAS_KIT_EXTRASHOT_ADDON,
+  CHRISTMAS_KIT_PLUS_TOTAL_PRICE,
+} from '@/lib/christmasTheme';
 
 export interface PosArmaTuPerfumeModalProps {
   isOpen: boolean;
@@ -186,20 +193,36 @@ export const PosArmaTuPerfumeModal: React.FC<PosArmaTuPerfumeModalProps> = ({
 
   const isBlackWeekPromo =
     isHalloweenSeasonActive() && (!selectedEssence || isHalloweenPromoProduct(selectedEssence));
+  const isChristmasKitPromo =
+    !isHalloweenSeasonActive() &&
+    isChristmasKitPromoActive() &&
+    (!selectedEssence || isChristmasKitEligibleEssence(selectedEssence));
+  const isActiveKitPromo = isBlackWeekPromo || isChristmasKitPromo;
   const regularBaseKitPrice =
     selectedEssence?.finishedPerfumePrice != null
       ? Number(selectedEssence.finishedPerfumePrice)
       : kitConfig.basePrice;
-  const hasCustomNormal = !isBlackWeekPromo && specialKitNormalPrice != null && Number(specialKitNormalPrice) > 0;
-  const hasCustomPlus = !isBlackWeekPromo && specialKitPlusPrice != null && Number(specialKitPlusPrice) > 0;
-  const baseKitPrice = isBlackWeekPromo
-    ? BLACK_WEEK_KIT_BASE_PRICE
+  const hasCustomNormal = !isActiveKitPromo && specialKitNormalPrice != null && Number(specialKitNormalPrice) > 0;
+  const hasCustomPlus = !isActiveKitPromo && specialKitPlusPrice != null && Number(specialKitPlusPrice) > 0;
+  const promoBasePrice = isBlackWeekPromo ? BLACK_WEEK_KIT_BASE_PRICE : CHRISTMAS_KIT_BASE_PRICE;
+  const promoExtraShotPrice = isBlackWeekPromo ? BLACK_WEEK_KIT_EXTRASHOT_ADDON : CHRISTMAS_KIT_EXTRASHOT_ADDON;
+  const baseKitPrice = isActiveKitPromo
+    ? (specialKitNormalPrice != null && Number(specialKitNormalPrice) > 0
+        ? Math.min(promoBasePrice, Number(Number(specialKitNormalPrice).toFixed(2)))
+        : promoBasePrice)
     : (hasCustomNormal ? Number(specialKitNormalPrice) : regularBaseKitPrice);
-  const effectiveExtraShotPrice = isBlackWeekPromo
-    ? BLACK_WEEK_KIT_EXTRASHOT_ADDON
+  const effectiveExtraShotPrice = isActiveKitPromo
+    ? promoExtraShotPrice
     : (hasCustomPlus ? Math.max(0, Number((Number(specialKitPlusPrice) - baseKitPrice).toFixed(2))) : kitConfig.extraShotPrice);
+  const promoPlusTotal = isBlackWeekPromo
+    ? Number((BLACK_WEEK_KIT_BASE_PRICE + BLACK_WEEK_KIT_EXTRASHOT_ADDON).toFixed(2))
+    : CHRISTMAS_KIT_PLUS_TOTAL_PRICE;
   const unitPrice = isPlus
-    ? (hasCustomPlus ? Number(Number(specialKitPlusPrice).toFixed(2)) : Number((baseKitPrice + effectiveExtraShotPrice).toFixed(2)))
+    ? (isActiveKitPromo
+        ? (specialKitPlusPrice != null && Number(specialKitPlusPrice) > 0
+            ? Math.min(promoPlusTotal, Number(Number(specialKitPlusPrice).toFixed(2)))
+            : promoPlusTotal)
+        : (hasCustomPlus ? Number(Number(specialKitPlusPrice).toFixed(2)) : Number((baseKitPrice + effectiveExtraShotPrice).toFixed(2))))
     : baseKitPrice;
   const lineTotal = Number((unitPrice * quantity).toFixed(2));
   const canSubmit = Boolean(selectedEssence && selectedBottle && maxKits >= 1 && quantity >= 1);
@@ -295,8 +318,12 @@ export const PosArmaTuPerfumeModal: React.FC<PosArmaTuPerfumeModalProps> = ({
                 const disabled = avail.available1oz <= 0;
                 const isSelected = selectedEssence?.id === ess.id;
                 const isEssPromo = isHalloweenSeasonActive() && isHalloweenPromoProduct(ess);
+                const isEssChristmasPromo =
+                  !isHalloweenSeasonActive() && isChristmasKitPromoActive() && isChristmasKitEligibleEssence(ess);
                 const kitBase = isEssPromo
                   ? BLACK_WEEK_KIT_BASE_PRICE
+                  : isEssChristmasPromo
+                  ? CHRISTMAS_KIT_BASE_PRICE
                   : ess.finishedPerfumePrice != null
                   ? Number(ess.finishedPerfumePrice)
                   : kitConfig.basePrice;
