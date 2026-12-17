@@ -44,6 +44,7 @@ export default function NavigationWrapper({ children }: { children: React.ReactN
 
   const isKodeRoute = pathname.startsWith('/kode');
   const isMarcadorRoute = pathname.toLowerCase().startsWith('/marcador');
+  const isEnrollmentRoute = pathname.toLowerCase().startsWith('/registro-colaborador');
   const isLoginPage = pathname === '/login';
   const isBlogRoute = pathname.startsWith('/blog');
 
@@ -51,14 +52,14 @@ export default function NavigationWrapper({ children }: { children: React.ReactN
     <CustomerAuthProvider>
       <EcommerceCartProvider>
         <div>
-          {!isKodeRoute && !isMarcadorRoute && <EcommerceLazyOverlays />}
+          {!isKodeRoute && !isMarcadorRoute && !isEnrollmentRoute && <EcommerceLazyOverlays />}
         </div>
 
       {isKodeRoute ? (
         // En KODE: Sistema totalmente independiente (marca paralela sin mezclar con Aromaniak)
         <main className="flex-1 w-full min-h-screen bg-slate-950 text-slate-100">{children}</main>
-      ) : isMarcadorRoute || isLoginPage ? (
-        // En Marcador QR y Login: Vista limpia blanca sin barras ni cabeceras
+      ) : isMarcadorRoute || isEnrollmentRoute || isLoginPage ? (
+        // En Marcador QR, Registro de Colaborador y Login: Vista limpia blanca sin barras ni cabeceras
         <main className="flex-1 w-full min-h-screen bg-white text-slate-800">{children}</main>
       ) : isOperationalRoute ? (
         // En rutas operativas se muestra la barra de navegación administrativa de empleados
