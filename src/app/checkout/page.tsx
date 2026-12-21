@@ -288,13 +288,14 @@ export default function CheckoutPage() {
     } catch (_) {}
   }, [cancelAbandonedWompiAttempt]);
 
-  // Restablecer el botón y activar aviso de rescate si el usuario regresa con el botón de atrás del navegador (bfcache)
+  // Restablecer el botón si el usuario regresa; solo cancelar el intento cuando vuelve realmente desde bfcache (botón Atrás)
   React.useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    const handleReset = () => {
+    const handlePageShow = (event: PageTransitionEvent) => {
       setIsSubmitting(false);
       setWompiStatusText(null);
+      if (!event.persisted) return;
       try {
         const rawAttempt = sessionStorage.getItem('aromaniak_active_wompi_attempt');
         if (rawAttempt) {
@@ -311,12 +312,17 @@ export default function CheckoutPage() {
       } catch (_) {}
     };
 
-    window.addEventListener('pageshow', handleReset);
-    window.addEventListener('focus', handleReset);
+    const handleFocus = () => {
+      setIsSubmitting(false);
+      setWompiStatusText(null);
+    };
+
+    window.addEventListener('pageshow', handlePageShow);
+    window.addEventListener('focus', handleFocus);
 
     return () => {
-      window.removeEventListener('pageshow', handleReset);
-      window.removeEventListener('focus', handleReset);
+      window.removeEventListener('pageshow', handlePageShow);
+      window.removeEventListener('focus', handleFocus);
     };
   }, [cancelAbandonedWompiAttempt]);
 

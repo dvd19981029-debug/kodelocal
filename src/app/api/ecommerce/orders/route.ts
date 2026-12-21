@@ -801,10 +801,14 @@ export async function PATCH(request: Request) {
         ? (body.readyAt && !isNaN(new Date(body.readyAt).getTime()) ? new Date(body.readyAt) : ((order as any).readyAt || new Date()))
         : undefined;
 
+    const effectiveOrderStatus =
+      safeOrderStatus ||
+      (safePaymentStatus === 'COMPLETED' && order.orderStatus === 'CANCELADO' ? 'NUEVO' : undefined);
+
     const updated = await prisma.ecommerceOrder.update({
       where: { id: order.id },
       data: {
-        ...(safeOrderStatus ? { orderStatus: safeOrderStatus } : {}),
+        ...(effectiveOrderStatus ? { orderStatus: effectiveOrderStatus } : {}),
         ...(resolvedReadyAt ? { readyAt: resolvedReadyAt } : {}),
         ...(safePaymentStatus ? { paymentStatus: safePaymentStatus } : {}),
         ...(resolvedCourier ? { courierName: resolvedCourier } : {}),

@@ -95,6 +95,18 @@ export async function POST(request: Request) {
         const cleanWebhookTxId = IdTransaccion ? String(IdTransaccion).trim() : '';
         const alreadyHasTx = cleanWebhookTxId.length >= 4 && order.notes?.includes(cleanWebhookTxId);
         if (order.paymentStatus === 'COMPLETED' || alreadyHasTx) {
+          if (order.orderStatus === 'CANCELADO') {
+            await prisma.ecommerceOrder.update({
+              where: { id: order.id },
+              data: {
+                orderStatus: 'NUEVO',
+                notes: [
+                  order.notes,
+                  `[Reactivado automáticamente a NUEVO tras confirmación Wompi Tx: ${IdTransaccion || 'N/A'}]`,
+                ].filter(Boolean).join(' '),
+              },
+            });
+          }
           console.log(`ℹ️ Webhook Wompi: Orden ${orderNumber} ya fue procesada anteriormente. Respuesta idempotente.`);
           return NextResponse.json({ success: true, message: 'Transacción ya procesada' });
         }
@@ -133,14 +145,18 @@ export async function POST(request: Request) {
           }
         }
 
-        // Actualizar pedido a PAGADO
+        // Actualizar pedido a PAGADO (y reactivarlo a NUEVO si había sido marcado como CANCELADO por abandono previo)
+        const wasCancelled = order.orderStatus === 'CANCELADO';
         const paidOrder = await prisma.ecommerceOrder.update({
           where: { id: order.id },
           data: {
             paymentStatus: 'COMPLETED',
+            ...(wasCancelled ? { orderStatus: 'NUEVO' } : {}),
             notes: [
               order.notes,
-              `[Pago Aprobado Wompi Tx: ${IdTransaccion || 'N/A'} - Cod: ${CodigoAutorizacion || 'N/A'}]`,
+              wasCancelled
+                ? `[Reactivado automáticamente a NUEVO tras pago aprobado Wompi Tx: ${IdTransaccion || 'N/A'} - Cod: ${CodigoAutorizacion || 'N/A'}]`
+                : `[Pago Aprobado Wompi Tx: ${IdTransaccion || 'N/A'} - Cod: ${CodigoAutorizacion || 'N/A'}]`,
             ].filter(Boolean).join(' '),
           },
           include: {
