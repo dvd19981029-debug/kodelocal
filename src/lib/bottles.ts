@@ -449,5 +449,23 @@ export const MOCK_100ML_BOTTLES: ProductItem[] = [
     imageUrl: '/images/botes/bote_100ml_rey_jorge.jpg',
     isAvailableOnline: true,
     puesto: 'B6',
+  },
+  {
+    id: 'bote-100ml-rey-guala',
+    sku: 'BOT-100-REY-G',
+    barcode: '741002000027',
+    name: 'Bote Rey Guala 100ml Rosca',
+    officialName: 'Rey Guala',
+    brand: '',
+    gender: 'Unisex',
+    category: 'Botes',
+    unit: 'Unidad',
+    price: 1.45,
+    cost: 0.90,
+    stock: 0,
+    minStock: 15,
+    imageUrl: '/images/botes/bote_100ml_rey_guala.jpg',
+    isAvailableOnline: true,
+    puesto: 'B6',
   }
 ];

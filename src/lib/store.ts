@@ -1890,6 +1890,26 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     "stockHalf": 0
   },
   {
+    "id": "bote-100ml-rey-guala",
+    "sku": "BOT-100-REY-G",
+    "barcode": "741002000027",
+    "name": "Bote Rey Guala 100ml Rosca",
+    "officialName": "Rey Guala",
+    "brand": "",
+    "gender": "Unisex",
+    "category": "Botes",
+    "unit": "Unidad",
+    "price": 1.45,
+    "cost": 0.9,
+    "stock": 0,
+    "minStock": 15,
+    "imageUrl": "/images/botes/bote_100ml_rey_guala.jpg",
+    "description": "Frasco cilíndrico de vidrio transparente 100ml con hombros suavemente inclinados, base gruesa, cierre de rosca y tapa cilíndrica metálica plateada con doble anillo.",
+    "isAvailableOnline": true,
+    "puesto": "B6",
+    "stockHalf": 0
+  },
+  {
     "id": "alcohol-perfumero-fijador-1l",
     "sku": "INS-ALC-1L",
     "barcode": "741999000INS-ALC-1L",
