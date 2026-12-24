@@ -134,7 +134,16 @@ export const INSPIRACION_PERFUME_MAP: Record<string, string> = {
   '126': 'Starwalker H',
   '127': 'Phantom H',
   '128': 'Odyssey Bahamas H',
-  '129': 'Can Can F'
+  '129': 'Can Can F',
+  '130': 'Ange ou Démon F',
+  '131': 'Ari F',
+  '132': 'Fantasy F',
+  '133': '360° Purple F',
+  '134': 'Olympéa F',
+  '135': '18 Perry Ellis F',
+  '136': 'Carolina Herrera H',
+  '137': '1 Million Royal H',
+  '138': 'Armani Code Parfum H'
 };
 
 export const INSPIRACION_BRAND_MAP: Record<string, string> = {
@@ -266,7 +275,16 @@ export const INSPIRACION_BRAND_MAP: Record<string, string> = {
   '126': 'Montblanc',
   '127': 'Paco Rabanne',
   '128': 'Armaf',
-  '129': 'Paris Hilton'
+  '129': 'Paris Hilton',
+  '130': 'Givenchy',
+  '131': 'Ariana Grande',
+  '132': 'Britney Spears',
+  '133': 'Perry Ellis',
+  '134': 'Paco Rabanne',
+  '135': 'Perry Ellis',
+  '136': 'Carolina Herrera',
+  '137': 'Paco Rabanne',
+  '138': 'Giorgio Armani'
 };
 
 export const INCOMING_ESSENCE_SKUS = new Set([
@@ -276,7 +294,8 @@ export const INCOMING_ESSENCE_SKUS = new Set([
   '91', '92', '93', '94', '95', '96', '97', '98', '99', '100', '101', '102', '103', '104', '105',
   '106', '107', '108', '109', '110', '111',
   '112', '113', '114', '115', '116', '117', '118', '119', '120',
-  '121', '122', '123', '124', '125', '126', '127', '128', '129'
+  '121', '122', '123', '124', '125', '126', '127', '128', '129',
+  '130', '131', '132', '133', '134', '135', '136', '137', '138'
 ]);
 
 export function isIncomingEssence(product: { id?: string | null; sku?: string | null; category?: string | null } | null | undefined): boolean {
@@ -701,6 +720,15 @@ export const OFFICIAL_TO_ORIGINAL_MAP: Record<string, { originalName: string; br
   'CYBERBOT CLASSIC': { originalName: 'Phantom H', brand: 'Paco Rabanne', sku: '127' },
   'ISLAND BREEZE': { originalName: 'Odyssey Bahamas H', brand: 'Armaf', sku: '128' },
   'BEVERLY GLAM': { originalName: 'Can Can F', brand: 'Paris Hilton', sku: '129' },
+  'MYSTIC ANGEL': { originalName: 'Ange ou Démon F', brand: 'Givenchy', sku: '130' },
+  'SWEET HEAVEN': { originalName: 'Ari F', brand: 'Ariana Grande', sku: '131' },
+  'CUPCAKE DREAM': { originalName: 'Fantasy F', brand: 'Britney Spears', sku: '132' },
+  'ENGLAND PURPLE': { originalName: '360° Purple F', brand: 'Perry Ellis', sku: '133' },
+  'DIVINE GODDESS': { originalName: 'Olympéa F', brand: 'Paco Rabanne', sku: '134' },
+  'ENGLAND EIGHTEEN': { originalName: '18 Perry Ellis F', brand: 'Perry Ellis', sku: '135' },
+  'NOBLE CLASSIC': { originalName: 'Carolina Herrera H', brand: 'Carolina Herrera', sku: '136' },
+  'RICHRICH ROYAL': { originalName: '1 Million Royal H', brand: 'Paco Rabanne', sku: '137' },
+  'BLACK CODE': { originalName: 'Armani Code Parfum H', brand: 'Giorgio Armani', sku: '138' },
 };
 
 // Generar variaciones con sufijos H / F / M / U para match instantáneo

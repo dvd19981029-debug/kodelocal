@@ -135,7 +135,16 @@ export const CATALOG_DESCRIPTIONS_48: Record<string, string> = {
   '126': 'Serenidad amaderada, limpia y sofisticada. Bambú fresco, bergamota y mandarina iluminan un corazón cremoso de sándalo, almizcle blanco y cedro, sellado con un toque sutil de jengibre, nuez moscada, resina de abeto y ámbar.',
   '127': 'Futurismo aromático electrizante y adictivo. Lavanda luminosa y ralladura de limón de Amalfi se fusionan con manzana crujiente, notas ahumadas y pachulí sobre una estela cremosa e irresistible de vainilla y vetiver.',
   '128': 'Brisa oceánica tropical y frescura solar sin límites. Melón jugoso, pera, ciruela y sal marina abren paso a notas acuáticas, hojas de laurel e incienso ligero sobre una base cálida de ámbar, azúcar dorada y cedro.',
-  '129': 'Sensualidad frutal dulce y cautivadora con brillo de alfombra roja. Nectarina jugosa, grosellas negras y clementina envuelven un corazón radiante de orquídea silvestre y flor de azahar sobre una base cálida de ámbar, almizcle y maderas.'
+  '129': 'Sensualidad frutal dulce y cautivadora con brillo de alfombra roja. Nectarina jugosa, grosellas negras y clementina envuelven un corazón radiante de orquídea silvestre y flor de azahar sobre una base cálida de ámbar, almizcle y maderas.',
+  '130': 'Dualidad magnética entre luz floral y misterio oriental. Azafrán especiado, tomillo blanco y mandarina iluminan un corazón opulento de azucena, ylang-ylang y orquídea sobre una estela hipnótica de vainilla, haba tonka y palo de rosa.',
+  '131': 'Dulzura chispeante, coqueta y envolvente. Frambuesa crujiente, pera jugosa y toronja rosada despiertan un corazón femenino de orquídea de vainilla, rosa y lirio de los valles sobre una base adictiva de malvavisco cremoso y almizcle.',
+  '132': 'Poción gourmand irresistible y juguetona. Kiwi fresco, lichi rojo y membrillo dan paso a un corazón delicioso de chocolate blanco, cupcake y orquídea sobre una estela suave de almizcle, raíz de lirio y maderas sensuales.',
+  '133': 'Elegancia floral frutal fresca y vibrante. Zarzamora jugosa, durazno y flor de manzano abren paso a un bouquet luminoso de mimosa, rosa silvestre, nardos y jazmín sobre una base sedosa de almizcle, sándalo y musgo de roble.',
+  '134': 'Poder femenino solar con contraste salado inconfundible. Jazmín de agua, mandarina verde y flor de jengibre se funden en un corazón hipnótico de vainilla salada sobre ámbar gris, madera de cachemira y sándalo cremoso.',
+  '135': 'Frescura juvenil, alegre y chispeante. Frambuesa brillante, pera jugosa y un toque de mojito iluminan un corazón delicado de orquídea y nenúfar sobre una base cálida y suave de vainilla y sándalo.',
+  '136': 'Distinción masculina clásica y aristocrática. Lavanda aromática, romero, limón fresco y neroli evolucionan hacia un corazón especiado de clavos de olor y geranio sobre una estela inolvidable de tabaco noble, sándalo y ámbar gris.',
+  '137': 'Lujo audaz y magnetismo real para la noche. Cardamomo vibrante, tangerina y bergamota despiertan un corazón aromático de lavanda, salvia y hojas de violeta sobre una base intensa y resinosa de benjuí, cedro y pachulí.',
+  '138': 'Sofisticación moderna, limpia y seductora. Bergamota brillante y hojas verdes abren paso a un corazón refinado de iris empolvado, esclarea y aldehídos, sellado con una estela magnética y duradera de haba tonka y cedro.'
 };
 
 /**

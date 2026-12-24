@@ -166,7 +166,7 @@ export function consolidateCustomerDiscounts<T extends Record<string, any>>(
  * - Fija en $4.50/oz (½ oz: $2.25): #78 Cyberbot (Phantom Parfum)
  * - Fija en $6.00/oz (½ oz: $3.00): #66 Nicho Lavanda (Lavande 31)
  */
-export const FIXED_PRICE_ESSENCE_SKUS = new Set<string>(['63', '66', '69', '78', '80', '81', '84']);
+export const FIXED_PRICE_ESSENCE_SKUS = new Set<string>(['63', '66', '69', '78', '80', '81', '84', '131', '134']);
 
 export const FIXED_PRICE_ESSENCE_IDS = new Set<string>([
   'esencia-apae-063',
@@ -176,6 +176,8 @@ export const FIXED_PRICE_ESSENCE_IDS = new Set<string>([
   'esencia-apae-080',
   'esencia-apae-081',
   'esencia-apae-084',
+  'esencia-apae-131',
+  'esencia-apae-134',
 ]);
 
 export function isFixedPriceEssence(productOrId?: any): boolean {

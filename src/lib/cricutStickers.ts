@@ -3391,6 +3391,228 @@ export const CRICUT_STICKERS_CATALOG: CricutStickerCatalogEntry[] = [
       "Almizcle",
       "Notas amaderadas"
     ]
+  },
+  {
+    "sku": "130",
+    "contratipo": "MYSTIC ANGEL",
+    "nombre": "Ange ou Démon",
+    "genero": "F",
+    "marca": "Givenchy",
+    "anio": "2006",
+    "familia": "Ámbar Floral",
+    "fraseOlfativa": "Azafrán, azucena y vainilla misteriosa.",
+    "topNotes": [
+      "Azafrán",
+      "Tomillo",
+      "Mandarina"
+    ],
+    "heartNotes": [
+      "Azucena",
+      "Ylang-ylang",
+      "Orquídea"
+    ],
+    "baseNotes": [
+      "Vainilla",
+      "Haba tonka",
+      "Palo de rosa"
+    ]
+  },
+  {
+    "sku": "131",
+    "contratipo": "SWEET HEAVEN",
+    "nombre": "Ari",
+    "genero": "F",
+    "marca": "Ariana Grande",
+    "anio": "2015",
+    "familia": "Floral Frutal Gourmand",
+    "fraseOlfativa": "Frambuesa, orquídea y malvavisco dulce.",
+    "topNotes": [
+      "Frambuesa",
+      "Pera",
+      "Toronja"
+    ],
+    "heartNotes": [
+      "Orquídea de vainilla",
+      "Rosa",
+      "Lirio de los valles"
+    ],
+    "baseNotes": [
+      "Malvavisco",
+      "Almizcle",
+      "Notas amaderadas"
+    ]
+  },
+  {
+    "sku": "132",
+    "contratipo": "CUPCAKE DREAM",
+    "nombre": "Fantasy",
+    "genero": "F",
+    "marca": "Britney Spears",
+    "anio": "2005",
+    "familia": "Floral Frutal Gourmand",
+    "fraseOlfativa": "Kiwi, chocolate blanco y cupcake cremoso.",
+    "topNotes": [
+      "Kiwi",
+      "Lichi rojo",
+      "Membrillo"
+    ],
+    "heartNotes": [
+      "Chocolate blanco",
+      "Cupcake",
+      "Orquídea"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Raíz de lirio",
+      "Notas amaderadas"
+    ]
+  },
+  {
+    "sku": "133",
+    "contratipo": "ENGLAND PURPLE",
+    "nombre": "360° Purple",
+    "genero": "F",
+    "marca": "Perry Ellis",
+    "anio": "2013",
+    "familia": "Floral Frutal",
+    "fraseOlfativa": "Zarzamora, durazno y flores sobre almizcle.",
+    "topNotes": [
+      "Zarzamora",
+      "Durazno",
+      "Flor de manzano"
+    ],
+    "heartNotes": [
+      "Mimosa",
+      "Rosa silvestre",
+      "Nardos",
+      "Jazmín"
+    ],
+    "baseNotes": [
+      "Almizcle",
+      "Sándalo",
+      "Musgo de roble"
+    ]
+  },
+  {
+    "sku": "134",
+    "contratipo": "DIVINE GODDESS",
+    "nombre": "Olympéa",
+    "genero": "F",
+    "marca": "Paco Rabanne",
+    "anio": "2015",
+    "familia": "Ámbar Floral",
+    "fraseOlfativa": "Vainilla salada, jazmín y ámbar gris.",
+    "topNotes": [
+      "Jazmín de agua",
+      "Mandarina verde",
+      "Flor de jengibre"
+    ],
+    "heartNotes": [
+      "Vainilla",
+      "Sal"
+    ],
+    "baseNotes": [
+      "Ámbar gris",
+      "Madera de cachemira",
+      "Sándalo"
+    ]
+  },
+  {
+    "sku": "135",
+    "contratipo": "ENGLAND EIGHTEEN",
+    "nombre": "18 Perry Ellis",
+    "genero": "F",
+    "marca": "Perry Ellis",
+    "anio": "2006",
+    "familia": "Floral Frutal",
+    "fraseOlfativa": "Frambuesa, pera y orquídea con vainilla.",
+    "topNotes": [
+      "Frambuesa",
+      "Pera",
+      "Mojito"
+    ],
+    "heartNotes": [
+      "Orquídea",
+      "Nenúfar"
+    ],
+    "baseNotes": [
+      "Vainilla",
+      "Sándalo"
+    ]
+  },
+  {
+    "sku": "136",
+    "contratipo": "NOBLE CLASSIC",
+    "nombre": "Carolina Herrera",
+    "genero": "H",
+    "marca": "Carolina Herrera",
+    "anio": "1991",
+    "familia": "Amaderada Floral Almizcle",
+    "fraseOlfativa": "Romero, lavanda y tabaco sobre sándalo.",
+    "topNotes": [
+      "Lavanda",
+      "Romero",
+      "Limón",
+      "Neroli"
+    ],
+    "heartNotes": [
+      "Clavos de olor",
+      "Trébol blanco",
+      "Geranio"
+    ],
+    "baseNotes": [
+      "Tabaco",
+      "Sándalo",
+      "Ámbar gris"
+    ]
+  },
+  {
+    "sku": "137",
+    "contratipo": "RICHRICH ROYAL",
+    "nombre": "1 Million Royal",
+    "genero": "H",
+    "marca": "Paco Rabanne",
+    "anio": "2023",
+    "familia": "Ámbar Amaderada",
+    "fraseOlfativa": "Cardamomo, lavanda y benjuí amaderado.",
+    "topNotes": [
+      "Cardamomo",
+      "Tangerina",
+      "Bergamota"
+    ],
+    "heartNotes": [
+      "Lavanda",
+      "Salvia",
+      "Hojas de violeta"
+    ],
+    "baseNotes": [
+      "Benjuí",
+      "Cedro",
+      "Pachulí"
+    ]
+  },
+  {
+    "sku": "138",
+    "contratipo": "BLACK CODE",
+    "nombre": "Armani Code Parfum",
+    "genero": "H",
+    "marca": "Giorgio Armani",
+    "anio": "2022",
+    "familia": "Amaderada Aromática",
+    "fraseOlfativa": "Bergamota, iris elegante y haba tonka.",
+    "topNotes": [
+      "Bergamota",
+      "Hojas de bergamota"
+    ],
+    "heartNotes": [
+      "Iris",
+      "Esclarea",
+      "Aldehídos"
+    ],
+    "baseNotes": [
+      "Haba tonka",
+      "Cedro"
+    ]
   }
 ];
 

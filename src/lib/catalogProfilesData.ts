@@ -1300,6 +1300,96 @@ export const CATALOG_PROFILES_48: Record<string, StaticProfile> = {
     occasion: 'Citas románticas, salidas nocturnas y uso diario femenino',
     intensity: 'Moderada a Intensa'
   },
+  '130': {
+    family: 'Ámbar Floral',
+    accords: ['vainilla', 'floral blanco', 'dulce', 'especiado cálido', 'amaderado', 'ámbar'],
+    topNotes: ['Azafrán', 'Tomillo', 'Mandarina'],
+    heartNotes: ['Azucena', 'Ylang-ylang', 'Orquídea'],
+    baseNotes: ['Vainilla', 'Haba tonka', 'Palo de rosa', 'Musgo de roble'],
+    season: 'Otoño / Invierno / Noche',
+    occasion: 'Citas nocturnas, eventos elegantes y ocasiones especiales',
+    intensity: 'Intensa'
+  },
+  '131': {
+    family: 'Floral Frutal Gourmand',
+    accords: ['dulce', 'afrutado', 'atalcado', 'almizclado', 'floral', 'cítrico'],
+    topNotes: ['Frambuesa', 'Pera', 'Toronja'],
+    heartNotes: ['Orquídea de vainilla', 'Rosa', 'Lirio de los valles'],
+    baseNotes: ['Malvavisco', 'Almizcle', 'Notas amaderadas'],
+    season: 'Primavera / Otoño / Todo el año',
+    occasion: 'Uso diario femenino, salidas casuales y citas románticas',
+    intensity: 'Moderada a Intensa'
+  },
+  '132': {
+    family: 'Floral Frutal Gourmand',
+    accords: ['dulce', 'afrutado', 'tropical', 'vainilla', 'chocolate', 'almizclado'],
+    topNotes: ['Kiwi', 'Lichi rojo', 'Membrillo'],
+    heartNotes: ['Chocolate blanco', 'Cupcake', 'Orquídea', 'Jazmín'],
+    baseNotes: ['Almizcle', 'Raíz de lirio', 'Notas amaderadas'],
+    season: 'Otoño / Invierno / Todo el año',
+    occasion: 'Uso diario juvenil, salidas casuales, citas y tardes frescas',
+    intensity: 'Intensa'
+  },
+  '133': {
+    family: 'Floral Frutal',
+    accords: ['afrutado', 'floral', 'dulce', 'almizclado', 'fresco', 'amaderado'],
+    topNotes: ['Zarzamora', 'Durazno', 'Flor de manzano'],
+    heartNotes: ['Mimosa', 'Rosa silvestre', 'Nardos', 'Jazmín', 'Lirio de los valles'],
+    baseNotes: ['Almizcle', 'Sándalo', 'Musgo de roble'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Uso diario fresco, oficina, salidas de día y climas cálidos',
+    intensity: 'Moderada'
+  },
+  '134': {
+    family: 'Ámbar Floral',
+    accords: ['vainilla', 'salado', 'ámbar', 'floral blanco', 'amaderado', 'cítrico'],
+    topNotes: ['Jazmín de agua', 'Mandarina verde', 'Flor de jengibre'],
+    heartNotes: ['Vainilla', 'Sal'],
+    baseNotes: ['Ámbar gris', 'Madera de cachemira', 'Sándalo'],
+    season: 'Todo el año / Primavera / Otoño',
+    occasion: 'Citas, eventos de día y noche, uso diario con presencia',
+    intensity: 'Intensa'
+  },
+  '135': {
+    family: 'Floral Frutal',
+    accords: ['afrutado', 'dulce', 'floral', 'vainilla', 'fresco', 'amaderado'],
+    topNotes: ['Frambuesa', 'Pera', 'Mojito'],
+    heartNotes: ['Orquídea', 'Nenúfar'],
+    baseNotes: ['Vainilla', 'Sándalo'],
+    season: 'Primavera / Verano / Todo el año',
+    occasion: 'Uso diario alegre, oficina, salidas casuales y tardes soleadas',
+    intensity: 'Moderada'
+  },
+  '136': {
+    family: 'Amaderada Floral Almizcle',
+    accords: ['aromático', 'tabaco', 'amaderado', 'especiado cálido', 'cítrico', 'fresco'],
+    topNotes: ['Lavanda', 'Romero', 'Limón', 'Neroli'],
+    heartNotes: ['Clavos de olor', 'Trébol blanco', 'Geranio'],
+    baseNotes: ['Tabaco', 'Sándalo', 'Ámbar gris'],
+    season: 'Otoño / Invierno / Todo el año',
+    occasion: 'Oficina formal, reuniones, eventos elegantes y uso clásico diario',
+    intensity: 'Intensa'
+  },
+  '137': {
+    family: 'Ámbar Amaderada',
+    accords: ['ámbar', 'especiado cálido', 'amaderado', 'aromático', 'lavanda', 'cítrico'],
+    topNotes: ['Cardamomo', 'Tangerina', 'Bergamota'],
+    heartNotes: ['Lavanda', 'Salvia', 'Hojas de violeta'],
+    baseNotes: ['Benjuí', 'Cedro', 'Pachulí'],
+    season: 'Otoño / Invierno / Noche',
+    occasion: 'Fiestas, salidas nocturnas, citas y eventos de alto impacto',
+    intensity: 'Muy Intensa'
+  },
+  '138': {
+    family: 'Amaderada Aromática',
+    accords: ['iris', 'atalcado', 'cítrico', 'aromático', 'vainilla', 'amaderado'],
+    topNotes: ['Bergamota', 'Hojas de bergamota'],
+    heartNotes: ['Iris', 'Esclarea', 'Aldehídos'],
+    baseNotes: ['Haba tonka', 'Cedro'],
+    season: 'Todo el año / Otoño / Invierno',
+    occasion: 'Oficina elegante, citas nocturnas, cenas y eventos formales',
+    intensity: 'Intensa'
+  },
   'APAE-2154': {
     family: 'Floral Frutal',
     accords: ['floral', 'afrutado', 'fresco', 'dulce', 'acuático'],

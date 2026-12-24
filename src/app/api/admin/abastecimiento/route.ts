@@ -138,6 +138,15 @@ const DEFAULT_APAESA_CATALOG: SupplierCatalogEntry[] = [
   { sku: '127', id_proveedor: 'PH1kg', name: 'PHANTOM H', contratipo: 'CYBERBOT CLASSIC', price_per_kg: 69.91 },
   { sku: '128', id_proveedor: 'OB1kg', name: 'ODYSSEY BAHAMAS H', contratipo: 'ISLAND BREEZE', price_per_kg: 70.80 },
   { sku: '129', id_proveedor: 'CCF1kg', name: 'CAN CAN F', contratipo: 'BEVERLY GLAM', price_per_kg: 66.37 },
+  { sku: '130', id_proveedor: 'MPPE-72', name: 'ANGE OU DEMON F', contratipo: 'MYSTIC ANGEL', price_per_kg: 75.22 },
+  { sku: '131', id_proveedor: 'MPPE-408', name: 'ARI F', contratipo: 'SWEET HEAVEN', price_per_kg: 95.00 },
+  { sku: '132', id_proveedor: 'MPPE-47', name: 'FANTASY F', contratipo: 'CUPCAKE DREAM', price_per_kg: 53.10 },
+  { sku: '133', id_proveedor: 'MPPE-121', name: '360 PURPLE F', contratipo: 'ENGLAND PURPLE', price_per_kg: 65.00 },
+  { sku: '134', id_proveedor: 'MPPE-223', name: 'OLYMPEA F', contratipo: 'DIVINE GODDESS', price_per_kg: 95.58 },
+  { sku: '135', id_proveedor: 'MPPE-151', name: '18 PERRY ELLIS F', contratipo: 'ENGLAND EIGHTEEN', price_per_kg: 66.37 },
+  { sku: '136', id_proveedor: 'MPPE-22', name: 'CAROLINA HERRERA H', contratipo: 'NOBLE CLASSIC', price_per_kg: 70.80 },
+  { sku: '137', id_proveedor: 'MPPE-507', name: '1 MILLION ROYAL H', contratipo: 'RICHRICH ROYAL', price_per_kg: 75.22 },
+  { sku: '138', id_proveedor: 'MPPE-491', name: 'ARMANI CODE PARFUM H', contratipo: 'BLACK CODE', price_per_kg: 75.00 },
 ];
 
 function checkStaffAuth(request: Request): boolean {
