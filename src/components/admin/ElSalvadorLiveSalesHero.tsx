@@ -4,11 +4,8 @@ import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
 import { flushSync } from 'react-dom';
 import {
   MapPin,
-  TrendingUp,
-  ShoppingBag,
   Globe,
   Store,
-  DollarSign,
   Truck,
 } from 'lucide-react';
 import { supabase } from '@/lib/supabaseClient';
@@ -64,6 +61,7 @@ interface HoveredMapSpot {
 }
 
 interface ElSalvadorLiveSalesHeroProps {
+  period?: 'hoy' | '7d' | 'mes' | 'anio' | 'todo';
   onLiveSaleArrived?: () => void;
 }
 
@@ -109,7 +107,10 @@ function sanitizeTransitionName(id: string): string {
   return `svord-${id.replace(/[^a-zA-Z0-9_-]/g, '')}`;
 }
 
-export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvadorLiveSalesHeroProps) {
+export default function ElSalvadorLiveSalesHero({
+  period = 'hoy',
+  onLiveSaleArrived,
+}: ElSalvadorLiveSalesHeroProps) {
   const [liveData, setLiveData] = useState<LiveSalesApiResponse | null>(null);
   const [isInitialLoading, setIsInitialLoading] = useState(true);
   const [highlightedOrderId, setHighlightedOrderId] = useState<string | null>(null);
@@ -180,7 +181,7 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
   const fetchLiveSales = useCallback(async (opts: { silent?: boolean } = {}) => {
     if (!opts.silent) setIsInitialLoading(true);
     try {
-      const res = await fetch('/api/admin/live-sales', { cache: 'no-store' });
+      const res = await fetch(`/api/admin/live-sales?period=${encodeURIComponent(period)}`, { cache: 'no-store' });
       const json: LiveSalesApiResponse = await res.json();
       if (!json?.success) return;
 
@@ -249,7 +250,14 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
     } finally {
       if (!opts.silent) setIsInitialLoading(false);
     }
-  }, []);
+  }, [period]);
+
+  // Reiniciar baseline de IDs conocidos al cambiar de período para no disparar ondas falsas
+  useEffect(() => {
+    knownOrderIdsRef.current = null;
+    setHighlightedOrderId(null);
+    setHoveredSpot(null);
+  }, [period]);
 
   useEffect(() => {
     const keys = Object.keys(freshOrderIds);
@@ -418,10 +426,10 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
       });
       ctx.restore();
 
-      // 2. Matriz de píxeles de El Salvador (modo claro limpio)
+      // 2. Matriz de píxeles de El Salvador (morado claro de alta visibilidad sobre fondo claro)
       const cellPitch = mapW / 96;
-      const baseDotR = Math.max(1.15, Math.min(2.45, cellPitch * 0.29));
-      const rimDotR = baseDotR * 1.15;
+      const baseDotR = Math.max(1.35, Math.min(2.7, cellPitch * 0.33));
+      const rimDotR = baseDotR * 1.18;
 
       for (let i = 0; i < pixels.length; i++) {
         const px = pixels[i];
@@ -448,25 +456,22 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
         let r = baseDotR;
         if (px.edge === 2) {
           r = rimDotR + proximityEnergy * 0.35;
-          const alpha = Math.min(0.95, 0.62 + shimmer * 0.16 + proximityEnergy * 0.22);
+          const alpha = Math.min(0.98, 0.78 + shimmer * 0.14 + proximityEnergy * 0.14);
           ctx.fillStyle =
             proximityEnergy > 0.25
-              ? `rgba(16, 185, 129, ${alpha.toFixed(3)})`
-              : `rgba(79, 70, 229, ${alpha.toFixed(3)})`;
+              ? `rgba(124, 58, 237, ${alpha.toFixed(3)})`
+              : `rgba(139, 92, 246, ${alpha.toFixed(3)})`;
         } else if (px.edge === 1) {
-          const alpha = Math.min(0.82, (deptHasSales ? 0.44 : 0.32) + shimmer * 0.08 + proximityEnergy * 0.3);
-          ctx.fillStyle =
-            proximityEnergy > 0.2
-              ? `rgba(16, 185, 129, ${alpha.toFixed(3)})`
-              : `rgba(99, 102, 241, ${alpha.toFixed(3)})`;
+          const alpha = Math.min(0.9, (deptHasSales ? 0.62 : 0.52) + shimmer * 0.1 + proximityEnergy * 0.25);
+          ctx.fillStyle = `rgba(147, 51, 234, ${alpha.toFixed(3)})`;
         } else {
-          r = baseDotR * (0.94 + proximityEnergy * 0.24);
-          const baseAlpha = deptHasSales ? 0.32 : 0.2;
-          const alpha = Math.min(0.85, baseAlpha + shimmer * 0.08 + proximityEnergy * 0.45);
+          r = baseDotR * (0.96 + proximityEnergy * 0.22);
+          const baseAlpha = deptHasSales ? 0.56 : 0.42;
+          const alpha = Math.min(0.92, baseAlpha + shimmer * 0.1 + proximityEnergy * 0.35);
           ctx.fillStyle =
             proximityEnergy > 0.15 || deptHasSales
-              ? `rgba(16, 185, 129, ${alpha.toFixed(3)})`
-              : `rgba(100, 116, 139, ${alpha.toFixed(3)})`;
+              ? `rgba(139, 92, 246, ${alpha.toFixed(3)})`
+              : `rgba(167, 139, 250, ${alpha.toFixed(3)})`;
         }
 
         ctx.beginPath();
@@ -785,21 +790,17 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
   };
 
   const orders = liveData?.orders || [];
-  const animatedSales = useAnimatedMoney(summary.totalSales, reducedMotion);
-  const animatedProfit = useAnimatedMoney(summary.totalProfit, reducedMotion);
 
-  const formattedDateSv = useMemo(() => {
-    try {
-      return new Date().toLocaleDateString('es-SV', {
-        timeZone: 'America/El_Salvador',
-        weekday: 'short',
-        day: 'numeric',
-        month: 'short',
-      });
-    } catch {
-      return liveData?.dateSv || '';
-    }
-  }, [liveData?.dateSv]);
+  const periodLabel =
+    period === 'hoy'
+      ? 'Hoy'
+      : period === '7d'
+      ? 'Últimos 7 días'
+      : period === 'mes'
+      ? 'Este mes'
+      : period === 'anio'
+      ? 'Este año'
+      : 'Histórico completo';
 
   const highlightedOrder = useMemo(
     () => orders.find((o) => o.id === highlightedOrderId) || orders[0] || null,
@@ -809,119 +810,35 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
   return (
     <section
       ref={shellRef}
-      aria-label="Ventas del día en vivo en El Salvador"
+      aria-label="Mapa de ventas en vivo en El Salvador"
       className="sv-live-hero-shell clay-card p-4 sm:p-6 bg-white border border-slate-200/80"
     >
-      {/* Cabecera y métricas del día */}
-      <div className="flex flex-col gap-4 pb-4 sm:pb-5 border-b border-slate-100">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <span className="relative flex h-2.5 w-2.5 shrink-0">
-              <span className="sv-live-radar-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-              <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
-            </span>
-            <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
-              Ventas en Vivo · El Salvador
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
-            <span className="capitalize text-slate-600 font-sans font-semibold">{formattedDateSv}</span>
-            {svClock && (
-              <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-bold">
-                {svClock}
-              </span>
-            )}
-          </div>
+      {/* Cabecera compacta sin duplicar los KPIs financieros principales */}
+      <div className="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+        <div className="flex items-center gap-2.5">
+          <span className="relative flex h-2.5 w-2.5 shrink-0">
+            <span className="sv-live-radar-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
+            <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-emerald-500" />
+          </span>
+          <h2 className="text-sm sm:text-base font-black text-slate-900 tracking-tight">
+            Mapa de Compras en El Salvador · {periodLabel}
+          </h2>
         </div>
 
-        {/* 4 Tarjetas de resumen diario */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
-          <div className="rounded-2xl bg-slate-50/90 border border-slate-200/70 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Ventas Hoy
-              </span>
-              <DollarSign className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            </div>
-            <div className="mt-1 text-xl sm:text-3xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-              ${animatedSales.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-            </div>
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 font-medium">
-              <span className="text-indigo-700 font-mono font-bold">Web ${summary.onlineSales.toFixed(2)}</span>
-              <span className="text-slate-300">·</span>
-              <span className="text-emerald-700 font-mono font-bold">Local ${summary.posSales.toFixed(2)}</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-emerald-50/70 border border-emerald-200/80 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-emerald-800/80">
-                Ganancia & Margen
-              </span>
-              <TrendingUp className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-            </div>
-            <div className="mt-1 flex items-baseline gap-2 flex-wrap">
-              <span className="text-xl sm:text-3xl font-black font-mono tracking-tight text-emerald-700 tabular-nums">
-                +${animatedProfit.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              <span className="px-1.5 py-0.5 rounded-md bg-emerald-100 border border-emerald-200 text-[10px] sm:text-xs font-black font-mono text-emerald-800">
-                {summary.marginPct.toFixed(1)}%
-              </span>
-            </div>
-            <div className="mt-1.5 text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">
-              Costo directo: <span className="font-mono text-slate-700 font-semibold">${summary.totalCost.toFixed(2)}</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-slate-50/90 border border-slate-200/70 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Órdenes Hoy
-              </span>
-              <ShoppingBag className="w-3.5 h-3.5 text-indigo-600 shrink-0" />
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl sm:text-3xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {summary.ordersCount}
-              </span>
-              <span className="text-[10px] sm:text-xs font-bold font-mono text-indigo-700 bg-indigo-50 border border-indigo-100 px-1.5 py-0.5 rounded">
-                ${summary.avgTicket.toFixed(2)} prom.
-              </span>
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 font-medium">
-              <span>{summary.onlineOrdersCount} Online</span>
-              <span className="text-slate-300">·</span>
-              <span>{summary.posOrdersCount} Local</span>
-            </div>
-          </div>
-
-          <div className="rounded-2xl bg-slate-50/90 border border-slate-200/70 px-3.5 py-3 sm:px-4 sm:py-3.5">
-            <div className="flex items-center justify-between gap-1">
-              <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                Puntos de Compra
-              </span>
-              <MapPin className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-            </div>
-            <div className="mt-1 flex items-baseline gap-2">
-              <span className="text-xl sm:text-3xl font-black font-mono tracking-tight text-slate-900 tabular-nums">
-                {summary.activePointsCount}
-              </span>
-              <span className="text-[10px] sm:text-xs font-bold text-slate-500">
-                {summary.activePointsCount === 1 ? 'ubicación' : 'ubicaciones'}
-              </span>
-            </div>
-            <div className="mt-1.5 flex items-center gap-1.5 text-[10px] sm:text-[11px] text-slate-500 font-medium truncate">
-              <span>{summary.activeDepartmentsCount}/14 deptos</span>
-              <span className="text-slate-300">·</span>
-              <span className="font-mono text-slate-700 font-semibold">{summary.ouncesSoldCount} oz</span>
-            </div>
-          </div>
+        <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500">
+          <span className="font-sans font-semibold text-slate-600">
+            {summary.activePointsCount} {summary.activePointsCount === 1 ? 'punto' : 'puntos'} · {summary.activeDepartmentsCount}/14 deptos
+          </span>
+          {svClock && (
+            <span className="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200 text-slate-700 font-bold">
+              {svClock}
+            </span>
+          )}
         </div>
       </div>
 
-      {/* Mapa de El Salvador + Lista de órdenes del día */}
-      <div className="mt-4 sm:mt-5 grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
+      {/* Mapa de El Salvador + Lista de órdenes del período */}
+      <div className="mt-4 grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Mapa (7/12) */}
         <div className="xl:col-span-7 flex flex-col justify-between rounded-2xl bg-slate-50/90 border border-slate-200/80 overflow-hidden relative min-h-[290px] sm:min-h-[390px]">
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-1 z-10">
@@ -1013,14 +930,14 @@ export default function ElSalvadorLiveSalesHero({ onLiveSaleArrived }: ElSalvado
           <div className="px-4 py-3 border-b border-slate-200/80 flex items-center justify-between gap-2 bg-white">
             <div className="min-w-0">
               <h3 className="text-xs sm:text-sm font-black text-slate-900 truncate">
-                Órdenes del Día
+                Órdenes · {periodLabel}
               </h3>
               <p className="text-[10.5px] text-slate-500 truncate">
-                Web y sucursal en tiempo real
+                Web y sucursal ({summary.ordersCount} en el período)
               </p>
             </div>
             <span className="px-2.5 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-black font-mono text-slate-700 shrink-0">
-              {orders.length} {orders.length === 1 ? 'orden' : 'órdenes'}
+              {summary.ordersCount} {summary.ordersCount === 1 ? 'orden' : 'órdenes'}
             </span>
           </div>
 

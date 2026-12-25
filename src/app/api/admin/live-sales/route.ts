@@ -84,6 +84,26 @@ function cleanPreviewItemName(rawName: string, rawPres?: string | null): string 
   return shortBase.length > 34 ? `${shortBase.slice(0, 32)}…` : shortBase;
 }
 
+function getPeriodStart(period: string): Date {
+  const productionStart = new Date('2026-10-14T00:00:00-06:00');
+  const now = new Date();
+  const svDateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
+  const [year, month] = svDateStr.split('-');
+
+  let start = productionStart;
+  if (period === 'hoy') {
+    start = new Date(`${svDateStr}T00:00:00-06:00`);
+  } else if (period === '7d') {
+    start = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+  } else if (period === 'mes') {
+    start = new Date(`${year}-${month}-01T00:00:00-06:00`);
+  } else if (period === 'anio') {
+    start = new Date(`${year}-01-01T00:00:00-06:00`);
+  }
+
+  return start < productionStart ? productionStart : start;
+}
+
 export async function GET(request: Request) {
   try {
     const { authorized } = verifyStaffRequest(request);
@@ -94,13 +114,16 @@ export async function GET(request: Request) {
       );
     }
 
+    const { searchParams } = new URL(request.url);
+    const period = (searchParams.get('period') || 'hoy') as 'hoy' | '7d' | 'mes' | 'anio' | 'todo';
+
     const now = new Date();
     const svDateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
-    const startOfTodaySv = new Date(`${svDateStr}T00:00:00-06:00`);
+    const startOfPeriodSv = getPeriodStart(period);
 
     const [orders, sales, products] = await Promise.all([
       prisma.ecommerceOrder.findMany({
-        where: { createdAt: { gte: startOfTodaySv } },
+        where: { createdAt: { gte: startOfPeriodSv } },
         include: {
           items: true,
           customer: {
@@ -114,7 +137,7 @@ export async function GET(request: Request) {
         orderBy: { createdAt: 'desc' },
       }),
       prisma.sale.findMany({
-        where: { createdAt: { gte: startOfTodaySv } },
+        where: { createdAt: { gte: startOfPeriodSv } },
         include: {
           items: true,
           customer: {
@@ -347,12 +370,21 @@ export async function GET(request: Request) {
     };
 
     const formatSvTime = (dt: Date) =>
-      dt.toLocaleTimeString('es-SV', {
-        timeZone: 'America/El_Salvador',
-        hour: '2-digit',
-        minute: '2-digit',
-        hour12: true,
-      });
+      period === 'hoy'
+        ? dt.toLocaleTimeString('es-SV', {
+            timeZone: 'America/El_Salvador',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          })
+        : dt.toLocaleString('es-SV', {
+            timeZone: 'America/El_Salvador',
+            day: '2-digit',
+            month: 'short',
+            hour: '2-digit',
+            minute: '2-digit',
+            hour12: true,
+          });
 
     const unifiedOrders: LiveSaleOrderDto[] = [];
 
@@ -561,6 +593,7 @@ export async function GET(request: Request) {
 
     return NextResponse.json({
       success: true,
+      period,
       dateSv: svDateStr,
       serverTimeIso: now.toISOString(),
       summary: {
@@ -580,7 +613,7 @@ export async function GET(request: Request) {
         ouncesSoldCount: Number(unifiedOrders.reduce((a, b) => a + b.ouncesCount, 0).toFixed(1)),
       },
       hotspots,
-      orders: unifiedOrders,
+      orders: unifiedOrders.slice(0, 150),
     });
   } catch (error: any) {
     console.error('Error en /api/admin/live-sales:', error);

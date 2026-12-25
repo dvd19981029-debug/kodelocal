@@ -444,9 +444,6 @@ export default function AromaniakDashboardModule({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
-      {/* ================= MONITOR EN VIVO: MAPA DE PÍXELES DE LUZ DE EL SALVADOR & ÓRDENES DEL DÍA ================= */}
-      <ElSalvadorLiveSalesHero onLiveSaleArrived={() => fetchDashboardData(period)} />
-
       {/* ================= HEADER GERENCIAL & FILTROS ================= */}
       <div className="clay-card p-5 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
@@ -996,6 +993,12 @@ export default function AromaniakDashboardModule({
           </div>
         </div>
       </div>
+
+      {/* ================= MAPA DE EL SALVADOR & ÓRDENES DEL PERÍODO ================= */}
+      <ElSalvadorLiveSalesHero
+        period={period}
+        onLiveSaleArrived={() => fetchDashboardData(period)}
+      />
 
       {/* ================= BLOQUE 3: RETENCIÓN LTV & EMBUDO DE CARRITOS ================= */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
