@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
+import ElSalvadorLiveSalesHero from './ElSalvadorLiveSalesHero';
 import {
   TrendingUp,
   Receipt,
@@ -480,6 +481,9 @@ export default function AromaniakDashboardModule({
 
   return (
     <div className="space-y-6 animate-in fade-in duration-150">
+      {/* ================= MONITOR EN VIVO: MAPA DE PÍXELES DE LUZ DE EL SALVADOR & ÓRDENES DEL DÍA ================= */}
+      <ElSalvadorLiveSalesHero onLiveSaleArrived={() => fetchDashboardData(period)} />
+
       {/* ================= HEADER GERENCIAL & FILTROS ================= */}
       <div className="clay-card p-5 sm:p-6 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
