@@ -55,13 +55,13 @@ function rollServerSlotOutcome(): {
   // Premios físicos a elegir por el cliente en canje manual:
   // - 0.40% (40/10,000): 3× BOTE -> Bote 100ml a elegir Gratis
   // - 0.10% (10/10,000): 3× ESENCIA -> Esencia 1 Oz a elegir Gratis (0.50% total botes+esencias, 4:1 botes)
-  // - 6.75% (675/10,000): 3× STICKER -> Sticker a elegir Gratis (-10% relativo sobre el 7.50% anterior)
+  // - 5.06% (506/10,000): 3× STICKER -> Sticker a elegir Gratis (-25% relativo sobre el 6.75% anterior)
   // Bonos de créditos ("apenas frecuentes", normalmente +0.5 o +1, máximo con esfuerzo +5 créditos):
   // - 0.20% (20/10,000): 3× KIT_GOLD -> Bono Máximo +5.0 Créditos
   // - 1.00% (100/10,000): ALCOHOL + ALCOHOL + KIT_GOLD -> Bono +2.0 Créditos
   // - 5.00% (500/10,000): 3× ALCOHOL -> Bono +1.0 Crédito
   // - 8.50% (850/10,000): 3× DROP -> Bono +0.5 Créditos
-  // - 78.05% (7,805/10,000): Sin premio
+  // - 79.74% (7,974/10,000): Sin premio
   const roll = crypto.randomInt(0, 10000);
 
   if (roll < 40) {
@@ -82,7 +82,7 @@ function rollServerSlotOutcome(): {
       prizeLabel: getPrizeDisplayMeta('ESSENCE').title,
     };
   }
-  if (roll < 725) {
+  if (roll < 556) {
     return {
       outcome: 'STICKER',
       reels: ['STICKER', 'STICKER', 'STICKER'],
@@ -91,7 +91,7 @@ function rollServerSlotOutcome(): {
       prizeLabel: getPrizeDisplayMeta('STICKER').title,
     };
   }
-  if (roll < 745) {
+  if (roll < 576) {
     return {
       outcome: 'BONUS_5',
       reels: ['KIT_GOLD', 'KIT_GOLD', 'KIT_GOLD'],
@@ -100,7 +100,7 @@ function rollServerSlotOutcome(): {
       prizeLabel: 'Bono Máximo +5 Créditos',
     };
   }
-  if (roll < 845) {
+  if (roll < 676) {
     return {
       outcome: 'BONUS_2',
       reels: ['ALCOHOL', 'ALCOHOL', 'KIT_GOLD'],
@@ -109,7 +109,7 @@ function rollServerSlotOutcome(): {
       prizeLabel: 'Bono +2 Créditos',
     };
   }
-  if (roll < 1345) {
+  if (roll < 1176) {
     return {
       outcome: 'BONUS_1',
       reels: ['ALCOHOL', 'ALCOHOL', 'ALCOHOL'],
@@ -118,7 +118,7 @@ function rollServerSlotOutcome(): {
       prizeLabel: 'Bono +1 Crédito',
     };
   }
-  if (roll < 2195) {
+  if (roll < 2026) {
     return {
       outcome: 'BONUS_0_5',
       reels: ['DROP', 'DROP', 'DROP'],
