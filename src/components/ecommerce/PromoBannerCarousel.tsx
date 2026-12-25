@@ -12,6 +12,7 @@ interface PromoSlide {
   imageUrl?: string;
   imageAlt: string;
   action:
+    | 'ruleta-maniaka'
     | 'nuevos-ingresos'
     | 'bruja-halloween'
     | 'blog-como-hacer-perfume'
@@ -22,6 +23,7 @@ interface PromoSlide {
     | 'arma-tu-perfume'
     | 'botes';
   customRender?: boolean;
+  customType?: 'ruleta-maniaka' | 'halloween';
 }
 
 interface PromoBannerCarouselProps {
@@ -134,11 +136,19 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
     action: 'nuevos-ingresos',
   };
 
+  const ruletaManiakaSlide: PromoSlide = {
+    id: 'promo-ruleta-maniaka',
+    imageAlt: 'Ruleta Maniaka: Por cada dólar de compra recibe un giro para ganar stickers, botes y esencias gratis',
+    action: 'ruleta-maniaka',
+    customRender: true,
+    customType: 'ruleta-maniaka',
+  };
+
   const slides: PromoSlide[] = halloweenActive
-    ? [blackWeekSlide, blackWeekKitSlide, newArrivalsSlide, ...blogSlides, ...baseSlides]
+    ? [ruletaManiakaSlide, blackWeekSlide, blackWeekKitSlide, newArrivalsSlide, ...blogSlides, ...baseSlides]
     : christmasActive
-      ? [christmasEssencesSlide, christmasKitSlide, newArrivalsSlide, ...blogSlides, ...baseSlides]
-      : [newArrivalsSlide, ...blogSlides, ...baseSlides];
+      ? [ruletaManiakaSlide, christmasEssencesSlide, christmasKitSlide, newArrivalsSlide, ...blogSlides, ...baseSlides]
+      : [ruletaManiakaSlide, newArrivalsSlide, ...blogSlides, ...baseSlides];
 
   // Diapositivas extendidas con clones en ambos extremos para bucle infinito 100% continuo
   const extendedSlides = [
@@ -219,6 +229,10 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
   };
 
   const handleSlideClick = (action: PromoSlide['action']) => {
+    if (action === 'ruleta-maniaka') {
+      router.push('/ruleta-maniaka');
+      return;
+    }
     if (action === 'nuevos-ingresos') {
       if (onFilterNewArrivals) {
         onFilterNewArrivals();
@@ -337,7 +351,142 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
                 }}
                 className="min-w-full w-full h-full shrink-0 relative cursor-pointer overflow-hidden flex items-center justify-center bg-slate-900"
               >
-                {slide.customRender ? (
+                {slide.customRender && slide.customType === 'ruleta-maniaka' ? (
+                  <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#FAF7F0] via-[#F5EFE2] to-[#EAE0CC] flex items-center justify-between px-4 sm:px-9 md:px-12 py-3.5 sm:py-7 text-slate-900 border-inner">
+                    {/* Acento cálido editorial de estudio */}
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute -right-12 -top-12 w-56 sm:w-96 h-56 sm:h-96 rounded-full bg-amber-300/20 blur-3xl"
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-1.5 sm:inset-2.5 rounded-xl sm:rounded-2xl border border-amber-700/15"
+                    />
+
+                    {/* Columna Izquierda: Marca y Mensaje Principal */}
+                    <div className="relative z-10 flex-1 min-w-0 pr-2 sm:pr-6 space-y-1.5 sm:space-y-3">
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <img
+                          src="/images/logo.png"
+                          alt="Aromaniak"
+                          className="h-4 sm:h-7 md:h-8 w-auto object-contain"
+                        />
+                        <span className="hidden xs:inline-block px-2 sm:px-2.5 py-0.5 rounded-full bg-indigo-950 text-amber-200 text-[8px] sm:text-[10.5px] font-extrabold uppercase tracking-wider">
+                          1 Giro por cada $1
+                        </span>
+                      </div>
+
+                      <div>
+                        <span className="xs:hidden inline-block px-2 py-0.5 mb-1 rounded-full bg-indigo-950 text-amber-200 text-[8px] font-extrabold uppercase tracking-wider">
+                          1 Giro por cada $1 de compra
+                        </span>
+                        <h2 className="text-lg sm:text-3xl md:text-4xl font-black leading-[1.05] tracking-tight text-slate-900">
+                          Ruleta Maniaka
+                        </h2>
+                        <p className="mt-1 sm:mt-2 text-[10px] sm:text-sm md:text-base text-slate-700 font-medium max-w-md leading-snug">
+                          Por cada dólar de compra en tienda online recibes una tirada para ganar{' '}
+                          <strong className="font-extrabold text-slate-900">botes, esencias y stickers gratis</strong>.
+                        </p>
+                      </div>
+
+                      <div className="pt-0.5 sm:pt-1.5 flex items-center gap-2 sm:gap-3">
+                        <span className="px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl bg-indigo-950 text-white font-black text-[10px] sm:text-xs md:text-sm inline-flex items-center gap-1.5 shadow-md border border-amber-400/50 group-hover:bg-indigo-900 transition-colors">
+                          <span>Girar Ruleta</span>
+                          <span aria-hidden="true">→</span>
+                        </span>
+                        <span className="hidden sm:inline-block text-[11px] font-bold text-amber-900/80 uppercase tracking-wider">
+                          Exclusivo clientes registrados
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Columna Derecha: Ruleta de Boutique Vectorial */}
+                    <div className="relative z-10 shrink-0 flex items-center justify-center">
+                      <svg
+                        viewBox="0 0 260 260"
+                        className="w-28 h-28 xs:w-32 xs:h-32 sm:w-48 sm:h-48 md:w-56 md:h-56 drop-shadow-[0_12px_22px_rgba(30,41,59,0.18)]"
+                        aria-hidden="true"
+                      >
+                        <defs>
+                          <linearGradient id="rmGoldRim" x1="0" y1="0" x2="1" y2="1">
+                            <stop offset="0%" stopColor="#FDE68A" />
+                            <stop offset="45%" stopColor="#D97706" />
+                            <stop offset="100%" stopColor="#92400E" />
+                          </linearGradient>
+                        </defs>
+
+                        {/* Bisel exterior dorado */}
+                        <circle cx="130" cy="130" r="118" fill="url(#rmGoldRim)" />
+                        <circle cx="130" cy="130" r="108" fill="#1E1B4B" />
+
+                        {/* Rueda de 8 segmentos */}
+                        <g className="ruleta-banner-wheel-spin">
+                          {[
+                            { color: '#FAF7F0', label: 'SIGUE', text: '#334155' },
+                            { color: '#312E81', label: 'STICKER', text: '#FFFFFF' },
+                            { color: '#F3EFE6', label: 'CASI', text: '#334155' },
+                            { color: '#065F46', label: 'BOTE', text: '#FEF3C7' },
+                            { color: '#FAF7F0', label: 'SIGUE', text: '#334155' },
+                            { color: '#4338CA', label: 'STICKER', text: '#FFFFFF' },
+                            { color: '#F3EFE6', label: 'GIRO', text: '#334155' },
+                            { color: '#78350F', label: 'ESENCIA', text: '#FEF3C7' },
+                          ].map((seg, idx) => {
+                            const a0 = (idx * 45 - 90) * (Math.PI / 180);
+                            const a1 = ((idx + 1) * 45 - 90) * (Math.PI / 180);
+                            const r = 104;
+                            const x0 = 130 + r * Math.cos(a0);
+                            const y0 = 130 + r * Math.sin(a0);
+                            const x1 = 130 + r * Math.cos(a1);
+                            const y1 = 130 + r * Math.sin(a1);
+                            const midDeg = idx * 45 + 22.5;
+                            return (
+                              <g key={idx}>
+                                <path
+                                  d={`M 130 130 L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`}
+                                  fill={seg.color}
+                                  stroke="#D97706"
+                                  strokeWidth="1.2"
+                                />
+                                <text
+                                  x="130"
+                                  y="56"
+                                  fill={seg.text}
+                                  fontSize="9.5"
+                                  fontWeight="800"
+                                  textAnchor="middle"
+                                  transform={`rotate(${midDeg} 130 130)`}
+                                  style={{ letterSpacing: '0.06em' }}
+                                >
+                                  {seg.label}
+                                </text>
+                              </g>
+                            );
+                          })}
+                          {/* Pines metálicos en el borde */}
+                          {Array.from({ length: 16 }).map((_, pIdx) => {
+                            const ang = (pIdx * 22.5 * Math.PI) / 180;
+                            const px = 130 + 112 * Math.cos(ang);
+                            const py = 130 + 112 * Math.sin(ang);
+                            return <circle key={pIdx} cx={px} cy={py} r="2.3" fill="#FFFBEB" />;
+                          })}
+                        </g>
+
+                        {/* Medallón central */}
+                        <circle cx="130" cy="130" r="22" fill="url(#rmGoldRim)" stroke="#FFFBEB" strokeWidth="2" />
+                        <circle cx="130" cy="130" r="14" fill="#1E1B4B" />
+                        <circle cx="130" cy="130" r="5" fill="#FDE68A" />
+
+                        {/* Indicador superior fijo */}
+                        <polygon
+                          points="130,24 120,6 140,6"
+                          fill="#B45309"
+                          stroke="#FEF3C7"
+                          strokeWidth="2"
+                        />
+                      </svg>
+                    </div>
+                  </div>
+                ) : slide.customRender ? (
                   <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#120722] via-[#3b0764] to-[#c2410c] flex items-center justify-between px-3.5 sm:px-8 md:px-11 py-3 sm:py-6 text-white">
                     {/* Columna Izquierda: Textos de la Bruja Aromaniaka */}
                     <div className="relative z-10 flex-1 min-w-0 pr-2 sm:pr-4 space-y-1.5 sm:space-y-3">

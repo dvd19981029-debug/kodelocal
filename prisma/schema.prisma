@@ -807,3 +807,45 @@ model Quote {
 
   @@index([createdAt])
 }
+
+model RouletteOrderGrant {
+  id           String         @id @default(cuid())
+  orderId      String         @unique
+  orderNumber  String         @unique
+  customerId   String
+  orderAmount  Decimal        @db.Decimal(10, 2)
+  spinsGranted Int
+  spinsUsed    Int            @default(0)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  spins        RouletteSpin[]
+
+  @@index([customerId])
+  @@index([createdAt])
+  @@map("roulette_order_grants")
+}
+
+model RouletteSpin {
+  id            String             @id @default(cuid())
+  grantId       String
+  spinIndex     Int
+  customerId    String
+  customerName  String
+  customerEmail String?
+  customerPhone String?
+  orderNumber   String
+  outcome       String             @default("NONE")
+  prizeLabel    String?
+  claimCode     String?            @unique
+  claimStatus   String             @default("NONE")
+  claimedAt     DateTime?
+  claimedBy     String?
+  createdAt     DateTime           @default(now())
+  grant         RouletteOrderGrant @relation(fields: [grantId], references: [id], onDelete: Cascade)
+
+  @@unique([grantId, spinIndex])
+  @@index([customerId, createdAt])
+  @@index([claimCode])
+  @@index([outcome, createdAt])
+  @@map("roulette_spins")
+}

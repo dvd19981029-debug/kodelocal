@@ -1059,6 +1059,35 @@ select.checkout-field {
   }
 }
 
+/* ================= RULETA MANIAKA MODAL & WHEEL ================= */
+dialog.ruleta-prize-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.ruleta-prize-dialog::backdrop {
+  background-color: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(3px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ruleta-banner-wheel-spin {
+    animation: ruleta-banner-slow-spin 26s linear infinite;
+    transform-origin: 130px 130px;
+  }
+}
+
+@keyframes ruleta-banner-slow-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+
 
 
 

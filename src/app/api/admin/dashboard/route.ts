@@ -2,15 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getVisitMetricsForPeriod } from '@/lib/visits';
 import { verifyStaffRequest } from '@/lib/customerAuthToken';
-import {
-  HALLOWEEN_POTIONS,
-  HALLOWEEN_PROMO_PRICE_1OZ,
-  POS_PROMO_PRICE_1OZ,
-  HALLOWEEN_PROMO_PRICE_HALF_OZ,
-  HALLOWEEN_PROMO_DISCOUNT_1OZ,
-  POS_PROMO_DISCOUNT_1OZ,
-  HALLOWEEN_PROMO_DISCOUNT_HALF_OZ,
-} from '@/lib/halloweenPromo';
+import { RULETA_PROMO_START_DATE } from '@/lib/ruletaManiaka';
 
 export const dynamic = 'force-dynamic';
 
@@ -115,10 +107,12 @@ export async function GET(request: Request) {
           select: {
             id: true,
             orderNumber: true,
+            customerId: true,
             customerName: true,
             customerPhone: true,
             customerEmail: true,
             department: true,
+            subtotal: true,
             total: true,
             paymentMethod: true,
             paymentStatus: true,
@@ -892,141 +886,108 @@ export async function GET(request: Request) {
       compradores: compradoresArmaTuPerfume.slice(0, 10),
     };
 
-    // 11.5 Tracking de Promoción de Halloween (Pociones de la Bruja: $3.30 1 Oz / $1.85 ½ Oz)
-    const productByIdMap = new Map(physicalProducts.map((p) => [p.id, p]));
-    const halloweenOrderNumbers = new Set<string>();
-    let totalPocionesUnidades = 0;
-    let totalOnzasPromo = 0;
-    let totalMediasOnzasPromo = 0;
-    let totalFacturadoHalloween = 0;
-    let totalDescuentoHalloween = 0;
-    const potionRankingMap: Record<
-      string,
-      { potionTitle: string; potionEmoji: string; fragrance: string; count: number; revenue: number }
-    > = {};
-    const compradoresHalloween: Array<{
-      orderNumber: string;
-      customerName: string;
-      customerPhone: string;
-      potionTitle: string;
-      potionEmoji: string;
-      fragrance: string;
-      presentation: string;
-      unitPrice: number;
-      quantity: number;
-      total: number;
-      date: string;
-    }> = [];
-
-    const registerHalloweenItem = (
-      it: {
-        productId?: string | null;
-        productName: string;
-        presentation?: string | null;
-        unit?: string | null;
-        unitPrice?: any;
-        quantity: number;
-        total: any;
-      },
-      meta: { orderNumber: string; customerName: string; customerPhone: string; date: string }
-    ) => {
-      const nameLower = (it.productName || '').toLowerCase();
-      const presRaw = String(it.presentation || it.unit || '1 Onza');
-      const presLower = presRaw.toLowerCase();
-      if (nameLower.includes('arma tu propio perfume') || presLower.includes('arma tu propio perfume')) return;
-
-      const unitPrice = Number(it.unitPrice || 0);
-      const isPromo1OzWeb = Math.abs(unitPrice - HALLOWEEN_PROMO_PRICE_1OZ) < 0.01;
-      const isPromo1OzPos = Math.abs(unitPrice - POS_PROMO_PRICE_1OZ) < 0.01;
-      const isPromo1Oz = isPromo1OzWeb || isPromo1OzPos;
-      const isPromoHalfOz = Math.abs(unitPrice - HALLOWEEN_PROMO_PRICE_HALF_OZ) < 0.01;
-      if (!isPromo1Oz && !isPromoHalfOz) return;
-
-      const qty = it.quantity || 1;
-      const lineTotal = Number(it.total || unitPrice * qty);
-      halloweenOrderNumbers.add(meta.orderNumber);
-      totalPocionesUnidades += qty;
-      totalFacturadoHalloween += lineTotal;
-
-      if (isPromoHalfOz) {
-        totalMediasOnzasPromo += qty;
-        totalDescuentoHalloween += qty * HALLOWEEN_PROMO_DISCOUNT_HALF_OZ;
-      } else {
-        totalOnzasPromo += qty;
-        totalDescuentoHalloween += qty * (isPromo1OzPos ? POS_PROMO_DISCOUNT_1OZ : HALLOWEEN_PROMO_DISCOUNT_1OZ);
-      }
-
-      const potionInfo = it.productId ? HALLOWEEN_POTIONS[it.productId] : undefined;
-      const prod = it.productId ? productByIdMap.get(it.productId) : undefined;
-      const fragranceName =
-        prod?.officialName ||
-        prod?.name ||
-        (it.productName || '').replace(/\s*\([^)]*\)/g, '').trim() ||
-        'Esencia Halloween';
-      const potionTitle = potionInfo?.potionTitle || 'Poción de la Bruja';
-      const potionEmoji = potionInfo?.potionEmoji || '🧪';
-      const rankKey = potionInfo?.id || fragranceName;
-
-      if (!potionRankingMap[rankKey]) {
-        potionRankingMap[rankKey] = {
-          potionTitle,
-          potionEmoji,
-          fragrance: fragranceName,
-          count: 0,
-          revenue: 0,
-        };
-      }
-      potionRankingMap[rankKey].count += qty;
-      potionRankingMap[rankKey].revenue = Number((potionRankingMap[rankKey].revenue + lineTotal).toFixed(2));
-
-      compradoresHalloween.push({
-        orderNumber: meta.orderNumber,
-        customerName: meta.customerName,
-        customerPhone: meta.customerPhone,
-        potionTitle,
-        potionEmoji,
-        fragrance: fragranceName,
-        presentation: isPromoHalfOz ? '½ Onza ($1.85)' : '1 Onza ($3.30)',
-        unitPrice,
-        quantity: qty,
-        total: Number(lineTotal.toFixed(2)),
-        date: meta.date,
-      });
-    };
-
-    validOrders.forEach((o) => {
-      o.items.forEach((it) =>
-        registerHalloweenItem(it, {
-          orderNumber: o.orderNumber,
-          customerName: o.customerName || 'Cliente Online',
-          customerPhone: o.customerPhone || 'N/A',
-          date: o.createdAt.toISOString(),
-        })
+    // 11.5 Estadísticas de Promoción "Ruleta Maniaka" (1 giro por cada $1 en Ecommerce para usuarios registrados)
+    const eligibleRouletteOrders = allHistoricalOrders.filter((o) => {
+      if (!o.customerId) return false;
+      if (o.createdAt < RULETA_PROMO_START_DATE) return false;
+      if (o.orderStatus === 'CANCELADO') return false;
+      return (
+        o.paymentStatus === 'COMPLETED' ||
+        o.orderStatus === 'CONFIRMADO' ||
+        o.orderStatus === 'EN_PREPARACION' ||
+        o.orderStatus === 'EN_RUTA' ||
+        o.orderStatus === 'ENTREGADO'
       );
     });
 
-    validSales.forEach((s) => {
-      s.items.forEach((it) =>
-        registerHalloweenItem(it, {
-          orderNumber: s.saleNumber,
-          customerName: s.cashierName ? `Mostrador (${s.cashierName})` : 'Mostrador Local',
-          customerPhone: 'Mostrador POS',
-          date: s.createdAt.toISOString(),
+    if (eligibleRouletteOrders.length > 0) {
+      const grantsPayload = eligibleRouletteOrders
+        .map((o) => {
+          const amount = Number(o.subtotal) > 0 ? Number(o.subtotal) : Number(o.total || 0);
+          const spins = Math.floor(amount);
+          return {
+            orderId: o.id,
+            orderNumber: o.orderNumber,
+            customerId: o.customerId as string,
+            orderAmount: Number(amount.toFixed(2)),
+            spinsGranted: spins,
+          };
         })
-      );
+        .filter((g) => g.spinsGranted >= 1);
+
+      if (grantsPayload.length > 0) {
+        try {
+          await prisma.rouletteOrderGrant.createMany({
+            data: grantsPayload,
+            skipDuplicates: true,
+          });
+        } catch {
+          // Ignorar colisiones concurrentes
+        }
+      }
+    }
+
+    const [rouletteAgg, rouletteOrdersCount, rouletteSpinsAll] = await Promise.all([
+      prisma.rouletteOrderGrant.aggregate({
+        _sum: {
+          spinsGranted: true,
+          spinsUsed: true,
+        },
+      }),
+      prisma.rouletteOrderGrant.count(),
+      prisma.rouletteSpin.findMany({
+        where: {
+          outcome: { not: 'NONE' },
+        },
+        orderBy: { createdAt: 'desc' },
+        take: 150,
+      }),
+    ]);
+
+    const totalGirosOtorgados = rouletteAgg._sum.spinsGranted || 0;
+    const totalGirosUsados = rouletteAgg._sum.spinsUsed || 0;
+    const totalGirosDisponibles = Math.max(0, totalGirosOtorgados - totalGirosUsados);
+
+    let stickersCount = 0;
+    let botesCount = 0;
+    let esenciasCount = 0;
+    let premiosPendientes = 0;
+    let premiosEntregados = 0;
+
+    rouletteSpinsAll.forEach((sp) => {
+      if (sp.outcome === 'STICKER') stickersCount += 1;
+      else if (sp.outcome === 'BOTTLE') botesCount += 1;
+      else if (sp.outcome === 'ESSENCE') esenciasCount += 1;
+
+      if (sp.claimStatus === 'ENTREGADO') premiosEntregados += 1;
+      else premiosPendientes += 1;
     });
 
-    const promocionHalloween = {
-      totalCompras: halloweenOrderNumbers.size,
-      totalUnidades: totalPocionesUnidades,
-      onzasCount: totalOnzasPromo,
-      mediasOnzasCount: totalMediasOnzasPromo,
-      totalFacturado: Number(totalFacturadoHalloween.toFixed(2)),
-      totalDescuento: Number(totalDescuentoHalloween.toFixed(2)),
-      topPociones: Object.values(potionRankingMap)
-        .sort((a, b) => b.count - a.count || b.revenue - a.revenue)
-        .slice(0, 10),
-      compradores: compradoresHalloween.slice(0, 15),
+    const ruletaManiaka = {
+      totalGirosOtorgados,
+      totalGirosUsados,
+      totalGirosDisponibles,
+      ordenesAcreditadas: rouletteOrdersCount,
+      totalPremios: rouletteSpinsAll.length,
+      stickersCount,
+      botesCount,
+      esenciasCount,
+      premiosPendientes,
+      premiosEntregados,
+      ganadores: rouletteSpinsAll.map((w) => ({
+        id: w.id,
+        claimCode: w.claimCode || '',
+        outcome: w.outcome,
+        prizeLabel: w.prizeLabel || w.outcome,
+        claimStatus: w.claimStatus,
+        claimedAt: w.claimedAt ? w.claimedAt.toISOString() : null,
+        claimedBy: w.claimedBy || null,
+        customerName: w.customerName,
+        customerPhone: w.customerPhone || 'N/A',
+        customerEmail: w.customerEmail || null,
+        orderNumber: w.orderNumber,
+        createdAt: w.createdAt.toISOString(),
+      })),
     };
 
     // 12. Clientes Más Valiosos (Ranking de Compradores — E-commerce + Mostrador POS identificados)
@@ -1529,7 +1490,7 @@ export async function GET(request: Request) {
       visitas: visitMetrics,
       traficoDetalle,
       armaTuPropioPerfume,
-      promocionHalloween,
+      ruletaManiaka,
       clientesTop,
       proyeccionAgotamiento,
       embudoCarritos,
