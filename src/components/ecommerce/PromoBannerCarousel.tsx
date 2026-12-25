@@ -138,10 +138,9 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
 
   const ruletaManiakaSlide: PromoSlide = {
     id: 'promo-ruleta-maniaka',
-    imageAlt: 'Ruleta Maniaka: Por cada dólar de compra recibe un giro para ganar stickers, botes y esencias gratis',
+    imageUrl: '/images/promo/banner_ruleta_maniaka.webp?v=1',
+    imageAlt: 'Ruleta Maniaka: Nueva Promo $1 = 1 Crédito — Juega tus créditos en nuestros slots y gana botes, esencias a elegir, stickers y bonos',
     action: 'ruleta-maniaka',
-    customRender: true,
-    customType: 'ruleta-maniaka',
   };
 
   const slides: PromoSlide[] = halloweenActive
@@ -354,95 +353,7 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
                 }}
                 className="min-w-full w-full h-full shrink-0 relative cursor-pointer overflow-hidden flex items-center justify-center bg-slate-900"
               >
-                {slide.customRender && slide.customType === 'ruleta-maniaka' ? (
-                  <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#3730a3] via-[#6d28d9] to-[#9333ea] flex items-center justify-between px-4 sm:px-9 md:px-12 py-3.5 sm:py-7 text-white">
-                    {/* Destellos suaves violeta/fucsia (100% identidad Aromaniak, nada navideño) */}
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -left-16 -bottom-16 w-56 sm:w-80 h-56 sm:h-80 rounded-full bg-fuchsia-400/25 blur-3xl"
-                    />
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute -right-10 -top-12 w-56 sm:w-80 h-56 sm:h-80 rounded-full bg-amber-300/20 blur-3xl"
-                    />
-
-                    {/* Columna Izquierda: Copy directo, emocionante y legible en móvil */}
-                    <div className="relative z-10 flex-1 min-w-0 pr-3 sm:pr-6 space-y-1.5 sm:space-y-3">
-                      <span className="inline-flex items-center px-2.5 py-0.5 sm:py-1 rounded-full bg-amber-300 text-indigo-950 text-[9px] sm:text-[11px] font-black uppercase tracking-wider shadow-xs">
-                        $1 de compra = 1 crédito
-                      </span>
-
-                      <h2 className="text-xl sm:text-3xl md:text-4xl font-black leading-[1.04] tracking-tight text-white">
-                        Ruleta Maniaka
-                      </h2>
-
-                      <p className="text-[10.5px] sm:text-sm md:text-base text-purple-100 font-medium max-w-md leading-snug">
-                        Tira en nuestros slots y gana{' '}
-                        <strong className="text-white font-extrabold">
-                          botes y esencias a elegir, stickers y bonos de hasta +5 créditos
-                        </strong>
-                        .
-                      </p>
-
-                      <div className="pt-0.5 sm:pt-1.5 flex items-center gap-2.5">
-                        <span className="px-3.5 sm:px-5 py-1.5 sm:py-2.5 rounded-xl bg-white text-indigo-900 font-black text-[10.5px] sm:text-xs md:text-sm inline-flex items-center gap-1.5 shadow-lg group-hover:bg-amber-300 group-hover:text-indigo-950 transition-colors">
-                          <span>Jugar Ahora</span>
-                          <span aria-hidden="true">→</span>
-                        </span>
-                        <span className="hidden sm:inline-block text-[11px] font-bold text-purple-200">
-                          Exclusivo usuarios registrados
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Columna Derecha: Ventana de 3 Slots con productos reales de Aromaniak */}
-                    <div className="relative z-10 shrink-0 flex flex-col items-center">
-                      <div className="rounded-2xl bg-white/15 backdrop-blur-md p-2 sm:p-3 border border-white/30 shadow-2xl">
-                        <div className="flex items-center justify-between px-1 pb-1.5 sm:pb-2">
-                          <span className="text-[8px] sm:text-[10px] font-black uppercase tracking-widest text-amber-300">
-                            AROMANIAK SLOTS
-                          </span>
-                          <span className="text-[8px] sm:text-[9.5px] font-black px-1.5 py-0.5 rounded bg-emerald-400 text-emerald-950">
-                            PREMIOS GRATIS
-                          </span>
-                        </div>
-
-                        <div className="grid grid-cols-3 gap-1.5 sm:gap-2">
-                          <div className="w-11 h-16 xs:w-14 xs:h-20 sm:w-20 sm:h-28 rounded-xl bg-white p-1.5 flex flex-col items-center justify-center shadow-inner border-2 border-amber-300">
-                            <img
-                              src="/images/botes/bote_100ml_cilindrico_tapa_oro.jpg"
-                              alt=""
-                              className="w-8 h-9 sm:w-12 sm:h-14 object-contain"
-                            />
-                            <span className="mt-0.5 text-[7.5px] sm:text-[9.5px] font-black text-indigo-950 uppercase leading-none">
-                              Bote
-                            </span>
-                          </div>
-
-                          <div className="w-11 h-16 xs:w-14 xs:h-20 sm:w-20 sm:h-28 rounded-xl bg-white p-1.5 flex flex-col items-center justify-center shadow-inner border-2 border-amber-300">
-                            <img
-                              src="/images/essence_bottle_blank.webp"
-                              alt=""
-                              className="w-8 h-9 sm:w-12 sm:h-14 object-contain"
-                            />
-                            <span className="mt-0.5 text-[7.5px] sm:text-[9.5px] font-black text-indigo-950 uppercase leading-none">
-                              Esencia
-                            </span>
-                          </div>
-
-                          <div className="w-11 h-16 xs:w-14 xs:h-20 sm:w-20 sm:h-28 rounded-xl bg-gradient-to-b from-amber-200 to-amber-400 p-1.5 flex flex-col items-center justify-center shadow-inner border-2 border-white">
-                            <span className="text-sm sm:text-2xl font-black font-mono text-indigo-950 leading-none">
-                              +5
-                            </span>
-                            <span className="mt-1 text-[7px] sm:text-[9px] font-black text-indigo-950 uppercase leading-none">
-                              Créditos
-                            </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                ) : slide.customRender ? (
+                {slide.customRender ? (
                   <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#120722] via-[#3b0764] to-[#c2410c] flex items-center justify-between px-3.5 sm:px-8 md:px-11 py-3 sm:py-6 text-white">
                     {/* Columna Izquierda: Textos de la Bruja Aromaniaka */}
                     <div className="relative z-10 flex-1 min-w-0 pr-2 sm:pr-4 space-y-1.5 sm:space-y-3">

@@ -327,117 +327,127 @@ export async function POST(request: Request) {
       );
     }
 
-    await syncCustomerOrderGrants(customer);
+    // Ejecución rápida en una sola transacción; solo sincronizar órdenes si no hay saldo local suficiente
+    const runSpinTransaction = async () =>
+      prisma.$transaction(async (tx) => {
+        const lockedGrants = await tx.$queryRaw<
+          Array<{
+            id: string;
+            orderNumber: string;
+            spinsGranted: number;
+            spinsUsed: number;
+            bonusHalfCredits: number;
+          }>
+        >`
+          SELECT "id", "orderNumber", "spinsGranted", "spinsUsed", "bonusHalfCredits"
+          FROM "roulette_order_grants"
+          WHERE "customerId" = ${customer.id}
+          ORDER BY "createdAt" ASC, "id" ASC
+          FOR UPDATE
+        `;
 
-    // Transacción atómica con bloqueo FOR UPDATE sobre todos los créditos del cliente
-    const spinResult = await prisma.$transaction(async (tx) => {
-      const lockedGrants = await tx.$queryRaw<
-        Array<{
-          id: string;
-          orderNumber: string;
-          spinsGranted: number;
-          spinsUsed: number;
-          bonusHalfCredits: number;
-        }>
-      >`
-        SELECT "id", "orderNumber", "spinsGranted", "spinsUsed", "bonusHalfCredits"
-        FROM "roulette_order_grants"
-        WHERE "customerId" = ${customer.id}
-        ORDER BY "createdAt" ASC, "id" ASC
-        FOR UPDATE
-      `;
+        if (!lockedGrants || lockedGrants.length === 0) {
+          throw new Error('NO_CREDITS_AVAILABLE');
+        }
 
-      if (!lockedGrants || lockedGrants.length === 0) {
-        throw new Error('NO_CREDITS_AVAILABLE');
-      }
+        const purchasedHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsGranted) * 2, 0);
+        const bonusHalf = lockedGrants.reduce((s, g) => s + Number(g.bonusHalfCredits || 0), 0);
+        const spentHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed) * 2, 0);
+        const availableHalfBefore = purchasedHalf + bonusHalf - spentHalf;
 
-      const purchasedHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsGranted) * 2, 0);
-      const bonusHalf = lockedGrants.reduce((s, g) => s + Number(g.bonusHalfCredits || 0), 0);
-      const spentHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed) * 2, 0);
-      const availableHalfBefore = purchasedHalf + bonusHalf - spentHalf;
+        if (availableHalfBefore < 2) {
+          throw new Error('NO_CREDITS_AVAILABLE');
+        }
 
-      // Cada tirada consume 1.0 crédito (2 medios créditos)
-      if (availableHalfBefore < 2) {
-        throw new Error('NO_CREDITS_AVAILABLE');
-      }
+        const targetGrant =
+          lockedGrants.find(
+            (g) => Number(g.spinsGranted) * 2 + Number(g.bonusHalfCredits || 0) - Number(g.spinsUsed) * 2 >= 2
+          ) || lockedGrants[lockedGrants.length - 1];
 
-      const targetGrant =
-        lockedGrants.find(
-          (g) => Number(g.spinsGranted) * 2 + Number(g.bonusHalfCredits || 0) - Number(g.spinsUsed) * 2 >= 2
-        ) || lockedGrants[lockedGrants.length - 1];
+        const nextSpinIndex = Number(targetGrant.spinsUsed) + 1;
+        const roll = rollServerSlotOutcome();
+        const nextBonusHalf = Number(targetGrant.bonusHalfCredits || 0) + roll.bonusHalfCreditsDelta;
 
-      const nextSpinIndex = Number(targetGrant.spinsUsed) + 1;
-      const roll = rollServerSlotOutcome();
-      const nextBonusHalf = Number(targetGrant.bonusHalfCredits || 0) + roll.bonusHalfCreditsDelta;
+        const updated = await tx.rouletteOrderGrant.updateMany({
+          where: {
+            id: targetGrant.id,
+            spinsUsed: Number(targetGrant.spinsUsed),
+          },
+          data: {
+            spinsUsed: nextSpinIndex,
+            bonusHalfCredits: nextBonusHalf,
+          },
+        });
 
-      const updated = await tx.rouletteOrderGrant.updateMany({
-        where: {
-          id: targetGrant.id,
-          spinsUsed: Number(targetGrant.spinsUsed),
-        },
-        data: {
-          spinsUsed: nextSpinIndex,
-          bonusHalfCredits: nextBonusHalf,
-        },
-      });
+        if (updated.count !== 1) {
+          throw new Error('SPIN_CONFLICT');
+        }
 
-      if (updated.count !== 1) {
-        throw new Error('SPIN_CONFLICT');
-      }
+        const isPhysicalPrize = isPhysicalPrizeOutcome(roll.outcome);
+        let claimCode: string | null = null;
 
-      const isPhysicalPrize = isPhysicalPrizeOutcome(roll.outcome);
-      let claimCode: string | null = null;
-
-      if (isPhysicalPrize) {
-        for (let attempt = 0; attempt < 6; attempt++) {
-          const candidate = generateClaimCode();
-          const exists = await tx.rouletteSpin.findUnique({
-            where: { claimCode: candidate },
-            select: { id: true },
-          });
-          if (!exists) {
-            claimCode = candidate;
-            break;
+        if (isPhysicalPrize) {
+          for (let attempt = 0; attempt < 6; attempt++) {
+            const candidate = generateClaimCode();
+            const exists = await tx.rouletteSpin.findUnique({
+              where: { claimCode: candidate },
+              select: { id: true },
+            });
+            if (!exists) {
+              claimCode = candidate;
+              break;
+            }
+          }
+          if (!claimCode) {
+            claimCode = `RM-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
           }
         }
-        if (!claimCode) {
-          claimCode = `RM-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-        }
-      }
 
-      const createdSpin = await tx.rouletteSpin.create({
-        data: {
-          grantId: targetGrant.id,
-          spinIndex: nextSpinIndex,
-          customerId: customer.id,
-          customerName: customer.name || 'Cliente Aromaniak',
-          customerEmail: customer.email || null,
-          customerPhone: customer.phone || null,
-          orderNumber: targetGrant.orderNumber,
-          outcome: roll.outcome,
-          prizeLabel: roll.prizeLabel,
-          bonusAwarded: roll.bonusCreditsAwarded,
-          claimCode,
-          claimStatus: isPhysicalPrize ? 'PENDIENTE' : 'NONE',
-        },
+        const createdSpin = await tx.rouletteSpin.create({
+          data: {
+            grantId: targetGrant.id,
+            spinIndex: nextSpinIndex,
+            customerId: customer.id,
+            customerName: customer.name || 'Cliente Aromaniak',
+            customerEmail: customer.email || null,
+            customerPhone: customer.phone || null,
+            orderNumber: targetGrant.orderNumber,
+            outcome: roll.outcome,
+            prizeLabel: roll.prizeLabel,
+            bonusAwarded: roll.bonusCreditsAwarded,
+            claimCode,
+            claimStatus: isPhysicalPrize ? 'PENDIENTE' : 'NONE',
+          },
+        });
+
+        const availableHalfAfter = availableHalfBefore - 2 + roll.bonusHalfCreditsDelta;
+        const totalBonusHalfAfter = bonusHalf + roll.bonusHalfCreditsDelta;
+        const totalSpinsAfter = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed), 0) + 1;
+
+        return {
+          spin: createdSpin,
+          reels: roll.reels,
+          isPhysicalPrize,
+          bonusCreditsAwarded: roll.bonusCreditsAwarded,
+          purchasedCredits: purchasedHalf / 2,
+          bonusCreditsTotal: totalBonusHalfAfter / 2,
+          totalSpinsPlayed: totalSpinsAfter,
+          availableCredits: Math.max(0, availableHalfAfter / 2),
+          playableSpins: Math.max(0, Math.floor(availableHalfAfter / 2)),
+        };
       });
 
-      const availableHalfAfter = availableHalfBefore - 2 + roll.bonusHalfCreditsDelta;
-      const totalBonusHalfAfter = bonusHalf + roll.bonusHalfCreditsDelta;
-      const totalSpinsAfter = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed), 0) + 1;
-
-      return {
-        spin: createdSpin,
-        reels: roll.reels,
-        isPhysicalPrize,
-        bonusCreditsAwarded: roll.bonusCreditsAwarded,
-        purchasedCredits: purchasedHalf / 2,
-        bonusCreditsTotal: totalBonusHalfAfter / 2,
-        totalSpinsPlayed: totalSpinsAfter,
-        availableCredits: Math.max(0, availableHalfAfter / 2),
-        playableSpins: Math.max(0, Math.floor(availableHalfAfter / 2)),
-      };
-    });
+    let spinResult;
+    try {
+      spinResult = await runSpinTransaction();
+    } catch (err: any) {
+      if (err?.message === 'NO_CREDITS_AVAILABLE') {
+        await syncCustomerOrderGrants(customer);
+        spinResult = await runSpinTransaction();
+      } else {
+        throw err;
+      }
+    }
 
     return NextResponse.json({
       success: true,
