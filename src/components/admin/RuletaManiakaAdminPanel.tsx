@@ -224,14 +224,24 @@ export default function RuletaManiakaAdminPanel({ data, onChanged }: RuletaMania
       </div>
 
       {/* KPIs de la Ruleta Maniaka */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3">
         <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <span className="text-[11px] font-bold text-slate-500 block uppercase">Créditos / Tiros Dados</span>
+          <span className="text-[11px] font-bold text-slate-500 block uppercase">Créditos Otorgados</span>
           <span className="text-2xl font-black text-slate-900 font-mono mt-0.5 block tabular-nums">
             {stats.totalGirosOtorgados.toLocaleString('en-US', { maximumFractionDigits: 1 })}
           </span>
           <span className="text-[10.5px] text-slate-500 font-medium">
-            {stats.totalGirosUsados} jugados · +{stats.creditosBono || 0} en bonos · {stats.totalGirosDisponibles} disp.
+            {(stats.creditosCompras ?? stats.totalGirosOtorgados).toLocaleString('en-US', { maximumFractionDigits: 1 })} compras · +{(stats.creditosBono || 0).toLocaleString('en-US', { maximumFractionDigits: 1 })} bonos
+          </span>
+        </div>
+
+        <div className="p-3.5 rounded-2xl bg-violet-50/70 border border-violet-200">
+          <span className="text-[11px] font-bold text-violet-800 block uppercase">Créditos Usados (Tiradas)</span>
+          <span className="text-2xl font-black text-violet-950 font-mono mt-0.5 block tabular-nums">
+            {stats.totalGirosUsados.toLocaleString('en-US')}
+          </span>
+          <span className="text-[10.5px] text-violet-700 font-medium">
+            {stats.totalGirosDisponibles.toLocaleString('en-US', { maximumFractionDigits: 1 })} disponibles sin tirar
           </span>
         </div>
 
