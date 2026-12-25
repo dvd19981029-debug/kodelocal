@@ -331,133 +331,133 @@ export async function POST(request: Request) {
 
     const customerId = tokenPayload.customerId;
     const customerEmail = tokenPayload.email || null;
+    const fallbackName = customerEmail ? customerEmail.split('@')[0] : 'Cliente Aromaniak';
 
-    // Ejecución rápida en una sola transacción; solo consulta Customer si gana premio físico o necesita sincronizar órdenes
-    const runSpinTransaction = async () =>
-      prisma.$transaction(async (tx) => {
-        const lockedGrants = await tx.$queryRaw<
-          Array<{
-            id: string;
-            orderNumber: string;
-            spinsGranted: number;
-            spinsUsed: number;
-            bonusHalfCredits: number;
-          }>
-        >`
-          SELECT "id", "orderNumber", "spinsGranted", "spinsUsed", "bonusHalfCredits"
+    // 1 solo round-trip atómico en PostgreSQL (CTE con FOR UPDATE + UPDATE + INSERT) para latencia mínima
+    const executeAtomicSpin = async () => {
+      const roll = rollServerSlotOutcome();
+      const isPhysicalPrize = isPhysicalPrizeOutcome(roll.outcome);
+      const claimCode = isPhysicalPrize ? generateClaimCode() : null;
+      const claimStatus = isPhysicalPrize ? 'PENDIENTE' : 'NONE';
+      const spinId = `rms_${crypto.randomBytes(10).toString('hex')}`;
+
+      const rows = await prisma.$queryRaw<
+        Array<{
+          spinId: string;
+          orderNumber: string;
+          customerName: string;
+          createdAt: Date;
+          purchasedHalf: number;
+          bonusHalfAfter: number;
+          totalSpinsAfter: number;
+          availableHalfAfter: number;
+        }>
+      >`
+        WITH customer_grants AS (
+          SELECT "id", "orderNumber", "spinsGranted", "spinsUsed", "bonusHalfCredits", "createdAt"
           FROM "roulette_order_grants"
           WHERE "customerId" = ${customerId}
           ORDER BY "createdAt" ASC, "id" ASC
           FOR UPDATE
-        `;
+        ),
+        totals AS (
+          SELECT
+            COALESCE(SUM("spinsGranted" * 2), 0)::int AS purchased_half,
+            COALESCE(SUM("bonusHalfCredits"), 0)::int AS bonus_half,
+            COALESCE(SUM("spinsUsed" * 2), 0)::int AS spent_half,
+            COALESCE(SUM("spinsUsed"), 0)::int AS total_spins
+          FROM customer_grants
+        ),
+        target AS (
+          SELECT g."id", g."orderNumber", g."spinsUsed"
+          FROM customer_grants g, totals t
+          WHERE (t.purchased_half + t.bonus_half - t.spent_half) >= 2
+          ORDER BY
+            CASE WHEN (g."spinsGranted" * 2 + g."bonusHalfCredits" - g."spinsUsed" * 2) >= 2 THEN 0 ELSE 1 END ASC,
+            g."createdAt" ASC,
+            g."id" ASC
+          LIMIT 1
+        ),
+        updated_grant AS (
+          UPDATE "roulette_order_grants" rg
+          SET
+            "spinsUsed" = rg."spinsUsed" + 1,
+            "bonusHalfCredits" = rg."bonusHalfCredits" + ${roll.bonusHalfCreditsDelta}::int,
+            "updatedAt" = NOW()
+          FROM target tg
+          WHERE rg."id" = tg."id"
+          RETURNING rg."id", rg."orderNumber", rg."spinsUsed" AS new_spin_index
+        ),
+        inserted_spin AS (
+          INSERT INTO "roulette_spins" (
+            "id", "grantId", "spinIndex", "customerId", "customerName", "customerEmail",
+            "customerPhone", "orderNumber", "outcome", "prizeLabel", "bonusAwarded",
+            "claimCode", "claimStatus", "createdAt"
+          )
+          SELECT
+            ${spinId}::text,
+            ug."id",
+            ug.new_spin_index,
+            ${customerId}::text,
+            COALESCE((SELECT c."name" FROM "Customer" c WHERE c."id" = ${customerId} LIMIT 1), ${fallbackName}::text),
+            ${customerEmail}::text,
+            (SELECT c."phone" FROM "Customer" c WHERE c."id" = ${customerId} LIMIT 1),
+            ug."orderNumber",
+            ${roll.outcome}::text,
+            ${roll.prizeLabel}::text,
+            ${roll.bonusCreditsAwarded}::numeric,
+            ${claimCode}::text,
+            ${claimStatus}::text,
+            NOW()
+          FROM updated_grant ug
+          RETURNING "id", "orderNumber", "customerName", "createdAt"
+        )
+        SELECT
+          ins."id" AS "spinId",
+          ins."orderNumber",
+          ins."customerName",
+          ins."createdAt",
+          t.purchased_half AS "purchasedHalf",
+          (t.bonus_half + ${roll.bonusHalfCreditsDelta}::int)::int AS "bonusHalfAfter",
+          (t.total_spins + 1)::int AS "totalSpinsAfter",
+          (t.purchased_half + t.bonus_half - t.spent_half - 2 + ${roll.bonusHalfCreditsDelta}::int)::int AS "availableHalfAfter"
+        FROM inserted_spin ins, totals t
+      `;
 
-        if (!lockedGrants || lockedGrants.length === 0) {
-          throw new Error('NO_CREDITS_AVAILABLE');
-        }
+      if (!rows || rows.length === 0) {
+        throw new Error('NO_CREDITS_AVAILABLE');
+      }
 
-        const purchasedHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsGranted) * 2, 0);
-        const bonusHalf = lockedGrants.reduce((s, g) => s + Number(g.bonusHalfCredits || 0), 0);
-        const spentHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed) * 2, 0);
-        const availableHalfBefore = purchasedHalf + bonusHalf - spentHalf;
-
-        if (availableHalfBefore < 2) {
-          throw new Error('NO_CREDITS_AVAILABLE');
-        }
-
-        const targetGrant =
-          lockedGrants.find(
-            (g) => Number(g.spinsGranted) * 2 + Number(g.bonusHalfCredits || 0) - Number(g.spinsUsed) * 2 >= 2
-          ) || lockedGrants[lockedGrants.length - 1];
-
-        const nextSpinIndex = Number(targetGrant.spinsUsed) + 1;
-        const roll = rollServerSlotOutcome();
-        const nextBonusHalf = Number(targetGrant.bonusHalfCredits || 0) + roll.bonusHalfCreditsDelta;
-
-        const updated = await tx.rouletteOrderGrant.updateMany({
-          where: {
-            id: targetGrant.id,
-            spinsUsed: Number(targetGrant.spinsUsed),
-          },
-          data: {
-            spinsUsed: nextSpinIndex,
-            bonusHalfCredits: nextBonusHalf,
-          },
-        });
-
-        if (updated.count !== 1) {
-          throw new Error('SPIN_CONFLICT');
-        }
-
-        const isPhysicalPrize = isPhysicalPrizeOutcome(roll.outcome);
-        let claimCode: string | null = null;
-        let resolvedName = customerEmail ? customerEmail.split('@')[0] : 'Cliente Aromaniak';
-        let resolvedPhone: string | null = null;
-
-        if (isPhysicalPrize) {
-          const custInfo = await tx.customer.findUnique({
-            where: { id: customerId },
-            select: { name: true, phone: true },
-          });
-          if (custInfo?.name) resolvedName = custInfo.name;
-          if (custInfo?.phone) resolvedPhone = custInfo.phone;
-
-          for (let attempt = 0; attempt < 6; attempt++) {
-            const candidate = generateClaimCode();
-            const exists = await tx.rouletteSpin.findUnique({
-              where: { claimCode: candidate },
-              select: { id: true },
-            });
-            if (!exists) {
-              claimCode = candidate;
-              break;
-            }
-          }
-          if (!claimCode) {
-            claimCode = `RM-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
-          }
-        }
-
-        const createdSpin = await tx.rouletteSpin.create({
-          data: {
-            grantId: targetGrant.id,
-            spinIndex: nextSpinIndex,
-            customerId,
-            customerName: resolvedName,
-            customerEmail,
-            customerPhone: resolvedPhone,
-            orderNumber: targetGrant.orderNumber,
-            outcome: roll.outcome,
-            prizeLabel: roll.prizeLabel,
-            bonusAwarded: roll.bonusCreditsAwarded,
-            claimCode,
-            claimStatus: isPhysicalPrize ? 'PENDIENTE' : 'NONE',
-          },
-        });
-
-        const availableHalfAfter = availableHalfBefore - 2 + roll.bonusHalfCreditsDelta;
-        const totalBonusHalfAfter = bonusHalf + roll.bonusHalfCreditsDelta;
-        const totalSpinsAfter = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed), 0) + 1;
-
-        return {
-          spin: createdSpin,
-          reels: roll.reels,
-          isPhysicalPrize,
-          bonusCreditsAwarded: roll.bonusCreditsAwarded,
-          purchasedCredits: purchasedHalf / 2,
-          bonusCreditsTotal: totalBonusHalfAfter / 2,
-          totalSpinsPlayed: totalSpinsAfter,
-          availableCredits: Math.max(0, availableHalfAfter / 2),
-          playableSpins: Math.max(0, Math.floor(availableHalfAfter / 2)),
-        };
-      });
+      const row = rows[0];
+      return {
+        spin: {
+          id: row.spinId,
+          outcome: roll.outcome,
+          prizeLabel: roll.prizeLabel,
+          claimCode,
+          claimStatus,
+          orderNumber: row.orderNumber,
+          customerName: row.customerName,
+          createdAt: new Date(row.createdAt),
+        },
+        reels: roll.reels,
+        isPhysicalPrize,
+        bonusCreditsAwarded: roll.bonusCreditsAwarded,
+        purchasedCredits: Number(row.purchasedHalf) / 2,
+        bonusCreditsTotal: Number(row.bonusHalfAfter) / 2,
+        totalSpinsPlayed: Number(row.totalSpinsAfter),
+        availableCredits: Math.max(0, Number(row.availableHalfAfter) / 2),
+        playableSpins: Math.max(0, Math.floor(Number(row.availableHalfAfter) / 2)),
+      };
+    };
 
     let spinResult;
     try {
-      spinResult = await runSpinTransaction();
+      spinResult = await executeAtomicSpin();
     } catch (err: any) {
       if (err?.message === 'NO_CREDITS_AVAILABLE') {
         await syncCustomerOrderGrants({ id: customerId, email: customerEmail });
-        spinResult = await runSpinTransaction();
+        spinResult = await executeAtomicSpin();
       } else {
         throw err;
       }

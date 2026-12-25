@@ -12,8 +12,7 @@ import {
   ShoppingBag,
   X,
   Coins,
-  Square,
-  Play,
+  RotateCw,
 } from 'lucide-react';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import {
@@ -659,31 +658,18 @@ export default function RuletaManiakaPage() {
     [openPrizeVoucherModal]
   );
 
-  // Botón único ágil: arranca el giro al instante (0ms) y permite frenar en cualquier momento
+  // Botón estilo casino real: primer toque gira rápido; volver a tocar acelera y salta la animación al instante
   const handleMainAction = async () => {
-    // 1. Si está pidiendo al servidor, marcar freno inmediato apenas llegue la respuesta
+    // 1. Si está recibiendo el resultado, marcar salto inmediato de animación
     if (spinPhase === 'requesting') {
       quickStopQueuedRef.current = true;
       return;
     }
 
-    // 2. Si los rodillos ya están en fase de aterrizaje, frenarlos al instante
+    // 2. Si los rodillos están bajando, saltar la animación al instante (0ms de espera)
     if (spinPhase === 'spinning' && pendingOutcomeRef.current) {
       const payload = pendingOutcomeRef.current;
-      if (settleTimerRef.current) {
-        clearTimeout(settleTimerRef.current);
-        settleTimerRef.current = null;
-      }
-      setReels((prev) =>
-        prev.map((r) => ({
-          ...r,
-          durationMs: 95,
-          offsetY: -(r.targetIdx * CELL_H - CENTER_OFFSET),
-        })) as [ReelTrackState, ReelTrackState, ReelTrackState]
-      );
-      settleTimerRef.current = setTimeout(() => {
-        commitOutcome(payload);
-      }, 105);
+      commitOutcome(payload);
       return;
     }
 
@@ -704,16 +690,15 @@ export default function RuletaManiakaPage() {
       return;
     }
 
-    // Arrancar rodillos en 0ms inmediatamente (sensación instantánea)
     quickStopQueuedRef.current = false;
     setSpinPhase('requesting');
     setReelWinOverlay(null);
     setCreditDeltaFlash('-1');
     if (deltaTimerRef.current) clearTimeout(deltaTimerRef.current);
-    deltaTimerRef.current = setTimeout(() => setCreditDeltaFlash(null), 650);
+    deltaTimerRef.current = setTimeout(() => setCreditDeltaFlash(null), 500);
 
     setStatusTone('neutral');
-    setStatusText('Girando... toca Parar para ver el resultado al instante');
+    setStatusText('Toca otra vez para saltar la animación');
 
     setBalance((prev) => ({
       ...prev,
@@ -754,13 +739,15 @@ export default function RuletaManiakaPage() {
       };
       pendingOutcomeRef.current = payload;
 
+      // Si el usuario tocó varias veces, saltar directamente al resultado final
       if (reducedMotion || quickStopQueuedRef.current) {
         commitOutcome(payload);
         return;
       }
 
-      const steps: [number, number, number] = [8, 12, 16];
-      const durations: [number, number, number] = [620, 880, 1140];
+      // Animación corta y ágil de casino (380ms -> 520ms -> 660ms)
+      const steps: [number, number, number] = [6, 9, 12];
+      const durations: [number, number, number] = [380, 520, 660];
       const seedBase = payload.result.spinId.charCodeAt(payload.result.spinId.length - 1) || 3;
 
       const preparedReels = [0, 1, 2].map((col) => {
@@ -796,7 +783,7 @@ export default function RuletaManiakaPage() {
         if (pendingOutcomeRef.current) {
           commitOutcome(pendingOutcomeRef.current);
         }
-      }, durations[2] + 50);
+      }, durations[2] + 35);
     } catch (err) {
       console.error('Error al tirar:', err);
       setStatusTone('error');
@@ -823,7 +810,6 @@ export default function RuletaManiakaPage() {
     : '#';
 
   const isBusy = spinPhase !== 'idle';
-  const canQuickStop = spinPhase === 'spinning' || spinPhase === 'requesting';
   const loopStrip: SlotSymbolId[] = [...SYMBOL_POOL, ...SYMBOL_POOL];
 
   return (
@@ -993,29 +979,20 @@ export default function RuletaManiakaPage() {
                 type="button"
                 onClick={handleMainAction}
                 disabled={!isBusy && balance.availableCredits < 1}
-                className={`slot-no-select min-w-[215px] sm:min-w-[240px] h-11 px-7 rounded-xl font-black text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 shadow-sm ${
-                  canQuickStop
-                    ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
-                    : balance.availableCredits >= 1
+                className={`slot-no-select h-10 px-7 rounded-full font-extrabold text-xs sm:text-sm transition-transform active:scale-95 inline-flex items-center justify-center gap-2 shadow-sm ${
+                  isBusy || balance.availableCredits >= 1
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer'
                     : 'bg-slate-200 text-slate-500 cursor-not-allowed'
                 }`}
               >
-                {canQuickStop ? (
-                  <>
-                    <Square className="w-3.5 h-3.5 fill-current" />
-                    <span className="pointer-events-none select-none">Parar ahora</span>
-                  </>
-                ) : balance.availableCredits >= 1 ? (
-                  <>
-                    <Play className="w-3.5 h-3.5 fill-current" />
-                    <span className="pointer-events-none select-none">Girar · 1 crédito</span>
-                  </>
-                ) : (
-                  <span className="pointer-events-none select-none">
-                    Sin créditos ({formatCredits(balance.availableCredits)})
-                  </span>
-                )}
+                <RotateCw
+                  className={`w-3.5 h-3.5 pointer-events-none ${isBusy && !reducedMotion ? 'animate-spin' : ''}`}
+                />
+                <span className="pointer-events-none select-none">
+                  {balance.availableCredits < 1 && !isBusy
+                    ? `Sin créditos (${formatCredits(balance.availableCredits)})`
+                    : 'Girar'}
+                </span>
               </button>
 
               {Boolean(balance.pendingConfirmationCredits && balance.pendingConfirmationCredits > 0) && (
