@@ -4,9 +4,11 @@ import { prisma } from '@/lib/prisma';
 import { verifyCustomerToken } from '@/lib/customerAuthToken';
 import {
   RULETA_PROMO_START_DATE,
-  RULETA_WHEEL_SEGMENTS,
+  PHYSICAL_PRIZE_OUTCOMES,
+  isPhysicalPrizeOutcome,
   getPrizeDisplayMeta,
   type RouletteOutcomeType,
+  type SlotSymbolId,
 } from '@/lib/ruletaManiaka';
 
 export const dynamic = 'force-dynamic';
@@ -21,31 +23,117 @@ function generateClaimCode(): string {
   return `RM-${body}`;
 }
 
-function rollServerOutcome(): { outcome: RouletteOutcomeType; segmentIndex: number; prizeLabel: string | null } {
-  // Probabilidades exactas sobre 10,000:
-  // - 0.40% (40/10,000): Bote 100ml Gratis
-  // - 0.10% (10/10,000): Esencia 1 Oz Gratis  -> Total Botes + Esencias = 0.50% (preferentemente botes 4:1)
-  // - 8.50% (850/10,000): Sticker Gratis
-  // - 91.00% (9,100/10,000): Sin premio
-  const roll = crypto.randomInt(0, 10000);
+function generateNonWinningReels(): [SlotSymbolId, SlotSymbolId, SlotSymbolId] {
+  const pool: SlotSymbolId[] = ['BOTTLE', 'ESSENCE', 'STICKER', 'KIT_GOLD', 'ALCOHOL', 'DROP', 'PISETA'];
+  const teaseRoll = crypto.randomInt(0, 100);
 
-  let outcome: RouletteOutcomeType = 'NONE';
-  if (roll < 40) {
-    outcome = 'BOTTLE';
-  } else if (roll < 50) {
-    outcome = 'ESSENCE';
-  } else if (roll < 900) {
-    outcome = 'STICKER';
+  // ~28% de tiradas sin premio muestran un "casi" emocionante en los primeros 2 rodillos y Piseta en el 3°
+  if (teaseRoll < 28) {
+    const teaseSymbols: SlotSymbolId[] = ['STICKER', 'ALCOHOL', 'DROP', 'BOTTLE', 'KIT_GOLD'];
+    const s = teaseSymbols[crypto.randomInt(0, teaseSymbols.length)];
+    return [s, s, 'PISETA'];
   }
 
-  const matchingSegments = RULETA_WHEEL_SEGMENTS.filter((s) => s.outcome === outcome);
-  const chosenSegment = matchingSegments[crypto.randomInt(0, matchingSegments.length)];
-  const prizeLabel = outcome === 'NONE' ? null : getPrizeDisplayMeta(outcome).title;
+  // Combinación mixta garantizada sin 3 iguales ni patrón de bono
+  const r1 = pool[crypto.randomInt(0, pool.length)];
+  let r2 = pool[crypto.randomInt(0, pool.length)];
+  if (r2 === r1) {
+    r2 = pool[(pool.indexOf(r1) + 1 + crypto.randomInt(0, pool.length - 1)) % pool.length];
+  }
+  const r3 = pool[crypto.randomInt(0, pool.length)];
+  return [r1, r2, r3];
+}
+
+function rollServerSlotOutcome(): {
+  outcome: RouletteOutcomeType;
+  reels: [SlotSymbolId, SlotSymbolId, SlotSymbolId];
+  bonusHalfCreditsDelta: number;
+  bonusCreditsAwarded: number;
+  prizeLabel: string | null;
+} {
+  // Distribución exacta sobre 10,000 tiros (1.0 crédito por tiro):
+  // Premios físicos a elegir por el cliente en canje manual:
+  // - 0.40% (40/10,000): 3× BOTE -> Bote 100ml a elegir Gratis
+  // - 0.10% (10/10,000): 3× ESENCIA -> Esencia 1 Oz a elegir Gratis (0.50% total botes+esencias, 4:1 botes)
+  // - 7.50% (750/10,000): 3× STICKER -> Sticker a elegir Gratis
+  // Bonos de créditos ("apenas frecuentes", normalmente +0.5 o +1, máximo con esfuerzo +5 créditos):
+  // - 0.20% (20/10,000): 3× KIT_GOLD -> Bono Máximo +5.0 Créditos
+  // - 1.00% (100/10,000): ALCOHOL + ALCOHOL + KIT_GOLD -> Bono +2.0 Créditos
+  // - 5.00% (500/10,000): 3× ALCOHOL -> Bono +1.0 Crédito
+  // - 8.50% (850/10,000): 3× DROP -> Bono +0.5 Créditos
+  // - 77.30% (7,730/10,000): Sin premio
+  const roll = crypto.randomInt(0, 10000);
+
+  if (roll < 40) {
+    return {
+      outcome: 'BOTTLE',
+      reels: ['BOTTLE', 'BOTTLE', 'BOTTLE'],
+      bonusHalfCreditsDelta: 0,
+      bonusCreditsAwarded: 0,
+      prizeLabel: getPrizeDisplayMeta('BOTTLE').title,
+    };
+  }
+  if (roll < 50) {
+    return {
+      outcome: 'ESSENCE',
+      reels: ['ESSENCE', 'ESSENCE', 'ESSENCE'],
+      bonusHalfCreditsDelta: 0,
+      bonusCreditsAwarded: 0,
+      prizeLabel: getPrizeDisplayMeta('ESSENCE').title,
+    };
+  }
+  if (roll < 800) {
+    return {
+      outcome: 'STICKER',
+      reels: ['STICKER', 'STICKER', 'STICKER'],
+      bonusHalfCreditsDelta: 0,
+      bonusCreditsAwarded: 0,
+      prizeLabel: getPrizeDisplayMeta('STICKER').title,
+    };
+  }
+  if (roll < 820) {
+    return {
+      outcome: 'BONUS_5',
+      reels: ['KIT_GOLD', 'KIT_GOLD', 'KIT_GOLD'],
+      bonusHalfCreditsDelta: 10,
+      bonusCreditsAwarded: 5.0,
+      prizeLabel: 'Bono Máximo +5 Créditos',
+    };
+  }
+  if (roll < 920) {
+    return {
+      outcome: 'BONUS_2',
+      reels: ['ALCOHOL', 'ALCOHOL', 'KIT_GOLD'],
+      bonusHalfCreditsDelta: 4,
+      bonusCreditsAwarded: 2.0,
+      prizeLabel: 'Bono +2 Créditos',
+    };
+  }
+  if (roll < 1420) {
+    return {
+      outcome: 'BONUS_1',
+      reels: ['ALCOHOL', 'ALCOHOL', 'ALCOHOL'],
+      bonusHalfCreditsDelta: 2,
+      bonusCreditsAwarded: 1.0,
+      prizeLabel: 'Bono +1 Crédito',
+    };
+  }
+  if (roll < 2270) {
+    return {
+      outcome: 'BONUS_0_5',
+      reels: ['DROP', 'DROP', 'DROP'],
+      bonusHalfCreditsDelta: 1,
+      bonusCreditsAwarded: 0.5,
+      prizeLabel: 'Bono +0.5 Créditos',
+    };
+  }
 
   return {
-    outcome,
-    segmentIndex: chosenSegment.index,
-    prizeLabel,
+    outcome: 'NONE',
+    reels: generateNonWinningReels(),
+    bonusHalfCreditsDelta: 0,
+    bonusCreditsAwarded: 0,
+    prizeLabel: null,
   };
 }
 
@@ -67,10 +155,6 @@ async function getAuthenticatedCustomer(request: Request) {
   return customer;
 }
 
-/**
- * Sincroniza órdenes de ecommerce elegibles del cliente registrado (1 giro por cada $1 de compra)
- * garantizando unicidad 1:1 por orderId en base de datos para que jamás se acrediten giros duplicados.
- */
 async function syncCustomerOrderGrants(customer: { id: string; email: string | null }) {
   const cleanEmail = (customer.email || '').trim();
   if (cleanEmail) {
@@ -83,7 +167,7 @@ async function syncCustomerOrderGrants(customer: { id: string; email: string | n
         data: { customerId: customer.id },
       });
     } catch {
-      // Ignorar si no hay órdenes huérfanas
+      // Ignorar si no hay órdenes sin vincular
     }
   }
 
@@ -101,7 +185,6 @@ async function syncCustomerOrderGrants(customer: { id: string; email: string | n
       paymentMethod: true,
       paymentStatus: true,
       orderStatus: true,
-      createdAt: true,
     },
     orderBy: { createdAt: 'asc' },
   });
@@ -114,12 +197,12 @@ async function syncCustomerOrderGrants(customer: { id: string; email: string | n
     spinsGranted: number;
   }> = [];
 
-  let pendingConfirmationSpins = 0;
+  let pendingConfirmationCredits = 0;
 
   for (const ord of orders) {
     const baseDollars = Number(ord.subtotal) > 0 ? Number(ord.subtotal) : Number(ord.total || 0);
-    const spins = Math.floor(baseDollars);
-    if (spins < 1) continue;
+    const credits = Math.floor(baseDollars);
+    if (credits < 1) continue;
 
     const isVerifiedPurchase =
       ord.paymentStatus === 'COMPLETED' ||
@@ -134,11 +217,10 @@ async function syncCustomerOrderGrants(customer: { id: string; email: string | n
         orderNumber: ord.orderNumber,
         customerId: customer.id,
         orderAmount: Number(baseDollars.toFixed(2)),
-        spinsGranted: spins,
+        spinsGranted: credits,
       });
     } else if (ord.paymentMethod !== 'CARD') {
-      // Pedidos contra entrega o transferencia recién creados pendientes de confirmación
-      pendingConfirmationSpins += spins;
+      pendingConfirmationCredits += credits;
     }
   }
 
@@ -149,7 +231,7 @@ async function syncCustomerOrderGrants(customer: { id: string; email: string | n
     });
   }
 
-  return { pendingConfirmationSpins };
+  return { pendingConfirmationCredits };
 }
 
 export async function GET(request: Request) {
@@ -157,14 +239,14 @@ export async function GET(request: Request) {
     const customer = await getAuthenticatedCustomer(request);
     if (!customer) {
       return NextResponse.json(
-        { success: false, requiresAuth: true, error: 'Debes iniciar sesión para ver tus giros.' },
+        { success: false, requiresAuth: true, error: 'Debes iniciar sesión para ver tus créditos.' },
         { status: 401 }
       );
     }
 
-    const { pendingConfirmationSpins } = await syncCustomerOrderGrants(customer);
+    const { pendingConfirmationCredits } = await syncCustomerOrderGrants(customer);
 
-    const [grants, wonPrizes, recentSpinsCount] = await Promise.all([
+    const [grants, wonPrizes] = await Promise.all([
       prisma.rouletteOrderGrant.findMany({
         where: { customerId: customer.id },
         orderBy: { createdAt: 'desc' },
@@ -172,18 +254,17 @@ export async function GET(request: Request) {
       prisma.rouletteSpin.findMany({
         where: {
           customerId: customer.id,
-          outcome: { not: 'NONE' },
+          outcome: { in: PHYSICAL_PRIZE_OUTCOMES },
         },
         orderBy: { createdAt: 'desc' },
       }),
-      prisma.rouletteSpin.count({
-        where: { customerId: customer.id },
-      }),
     ]);
 
-    const totalGranted = grants.reduce((sum, g) => sum + g.spinsGranted, 0);
-    const totalUsed = grants.reduce((sum, g) => sum + g.spinsUsed, 0);
-    const availableSpins = Math.max(0, totalGranted - totalUsed);
+    const purchasedHalf = grants.reduce((sum, g) => sum + g.spinsGranted * 2, 0);
+    const bonusHalf = grants.reduce((sum, g) => sum + (g.bonusHalfCredits || 0), 0);
+    const totalSpinsPlayed = grants.reduce((sum, g) => sum + g.spinsUsed, 0);
+    const spentHalf = totalSpinsPlayed * 2;
+    const availableHalf = Math.max(0, purchasedHalf + bonusHalf - spentHalf);
 
     return NextResponse.json({
       success: true,
@@ -194,20 +275,27 @@ export async function GET(request: Request) {
         phone: customer.phone,
       },
       balance: {
-        totalGranted,
-        totalUsed: Math.max(totalUsed, recentSpinsCount),
-        availableSpins,
-        pendingConfirmationSpins,
+        purchasedCredits: purchasedHalf / 2,
+        bonusCredits: bonusHalf / 2,
+        totalSpinsPlayed,
+        availableCredits: availableHalf / 2,
+        playableSpins: Math.floor(availableHalf / 2),
+        pendingConfirmationCredits,
       },
-      grants: grants.map((g) => ({
-        id: g.id,
-        orderNumber: g.orderNumber,
-        orderAmount: Number(g.orderAmount),
-        spinsGranted: g.spinsGranted,
-        spinsUsed: g.spinsUsed,
-        remaining: Math.max(0, g.spinsGranted - g.spinsUsed),
-        createdAt: g.createdAt.toISOString(),
-      })),
+      grants: grants.map((g) => {
+        const gEarnedHalf = g.spinsGranted * 2 + (g.bonusHalfCredits || 0);
+        const gRemHalf = Math.max(0, gEarnedHalf - g.spinsUsed * 2);
+        return {
+          id: g.id,
+          orderNumber: g.orderNumber,
+          orderAmount: Number(g.orderAmount),
+          creditsGranted: g.spinsGranted,
+          bonusCredits: (g.bonusHalfCredits || 0) / 2,
+          spinsUsed: g.spinsUsed,
+          remainingCredits: gRemHalf / 2,
+          createdAt: g.createdAt.toISOString(),
+        };
+      }),
       prizes: wonPrizes.map((p) => ({
         id: p.id,
         outcome: p.outcome as RouletteOutcomeType,
@@ -223,7 +311,7 @@ export async function GET(request: Request) {
   } catch (error: any) {
     console.error('Error en GET /api/ruleta:', error);
     return NextResponse.json(
-      { success: false, error: 'No se pudo consultar el saldo de giros.' },
+      { success: false, error: 'No se pudo consultar el saldo de créditos.' },
       { status: 500 }
     );
   }
@@ -234,41 +322,62 @@ export async function POST(request: Request) {
     const customer = await getAuthenticatedCustomer(request);
     if (!customer) {
       return NextResponse.json(
-        { success: false, requiresAuth: true, error: 'Inicia sesión para girar la Ruleta Maniaka.' },
+        { success: false, requiresAuth: true, error: 'Inicia sesión para jugar con tus créditos.' },
         { status: 401 }
       );
     }
 
     await syncCustomerOrderGrants(customer);
 
-    // Transacción atómica con bloqueo de fila FOR UPDATE para impedir reutilizar o duplicar tiros
+    // Transacción atómica con bloqueo FOR UPDATE sobre todos los créditos del cliente
     const spinResult = await prisma.$transaction(async (tx) => {
       const lockedGrants = await tx.$queryRaw<
-        Array<{ id: string; orderNumber: string; spinsGranted: number; spinsUsed: number }>
+        Array<{
+          id: string;
+          orderNumber: string;
+          spinsGranted: number;
+          spinsUsed: number;
+          bonusHalfCredits: number;
+        }>
       >`
-        SELECT "id", "orderNumber", "spinsGranted", "spinsUsed"
+        SELECT "id", "orderNumber", "spinsGranted", "spinsUsed", "bonusHalfCredits"
         FROM "roulette_order_grants"
         WHERE "customerId" = ${customer.id}
-          AND "spinsUsed" < "spinsGranted"
         ORDER BY "createdAt" ASC, "id" ASC
-        LIMIT 1
         FOR UPDATE
       `;
 
       if (!lockedGrants || lockedGrants.length === 0) {
-        throw new Error('NO_SPINS_AVAILABLE');
+        throw new Error('NO_CREDITS_AVAILABLE');
       }
 
-      const grant = lockedGrants[0];
-      const nextSpinIndex = grant.spinsUsed + 1;
+      const purchasedHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsGranted) * 2, 0);
+      const bonusHalf = lockedGrants.reduce((s, g) => s + Number(g.bonusHalfCredits || 0), 0);
+      const spentHalf = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed) * 2, 0);
+      const availableHalfBefore = purchasedHalf + bonusHalf - spentHalf;
+
+      // Cada tirada consume 1.0 crédito (2 medios créditos)
+      if (availableHalfBefore < 2) {
+        throw new Error('NO_CREDITS_AVAILABLE');
+      }
+
+      const targetGrant =
+        lockedGrants.find(
+          (g) => Number(g.spinsGranted) * 2 + Number(g.bonusHalfCredits || 0) - Number(g.spinsUsed) * 2 >= 2
+        ) || lockedGrants[lockedGrants.length - 1];
+
+      const nextSpinIndex = Number(targetGrant.spinsUsed) + 1;
+      const roll = rollServerSlotOutcome();
+      const nextBonusHalf = Number(targetGrant.bonusHalfCredits || 0) + roll.bonusHalfCreditsDelta;
 
       const updated = await tx.rouletteOrderGrant.updateMany({
         where: {
-          id: grant.id,
-          spinsUsed: grant.spinsUsed,
+          id: targetGrant.id,
+          spinsUsed: Number(targetGrant.spinsUsed),
         },
         data: {
           spinsUsed: nextSpinIndex,
+          bonusHalfCredits: nextBonusHalf,
         },
       });
 
@@ -276,10 +385,10 @@ export async function POST(request: Request) {
         throw new Error('SPIN_CONFLICT');
       }
 
-      const { outcome, segmentIndex, prizeLabel } = rollServerOutcome();
-
+      const isPhysicalPrize = isPhysicalPrizeOutcome(roll.outcome);
       let claimCode: string | null = null;
-      if (outcome !== 'NONE') {
+
+      if (isPhysicalPrize) {
         for (let attempt = 0; attempt < 6; attempt++) {
           const candidate = generateClaimCode();
           const exists = await tx.rouletteSpin.findUnique({
@@ -298,49 +407,46 @@ export async function POST(request: Request) {
 
       const createdSpin = await tx.rouletteSpin.create({
         data: {
-          grantId: grant.id,
+          grantId: targetGrant.id,
           spinIndex: nextSpinIndex,
           customerId: customer.id,
           customerName: customer.name || 'Cliente Aromaniak',
           customerEmail: customer.email || null,
           customerPhone: customer.phone || null,
-          orderNumber: grant.orderNumber,
-          outcome,
-          prizeLabel,
+          orderNumber: targetGrant.orderNumber,
+          outcome: roll.outcome,
+          prizeLabel: roll.prizeLabel,
+          bonusAwarded: roll.bonusCreditsAwarded,
           claimCode,
-          claimStatus: outcome === 'NONE' ? 'NONE' : 'PENDIENTE',
+          claimStatus: isPhysicalPrize ? 'PENDIENTE' : 'NONE',
         },
       });
 
-      const remainingAgg = await tx.rouletteOrderGrant.aggregate({
-        where: { customerId: customer.id },
-        _sum: {
-          spinsGranted: true,
-          spinsUsed: true,
-        },
-      });
-
-      const totalGranted = remainingAgg._sum.spinsGranted || 0;
-      const totalUsed = remainingAgg._sum.spinsUsed || 0;
+      const availableHalfAfter = availableHalfBefore - 2 + roll.bonusHalfCreditsDelta;
+      const totalBonusHalfAfter = bonusHalf + roll.bonusHalfCreditsDelta;
+      const totalSpinsAfter = lockedGrants.reduce((s, g) => s + Number(g.spinsUsed), 0) + 1;
 
       return {
         spin: createdSpin,
-        segmentIndex,
-        totalGranted,
-        totalUsed,
-        availableSpins: Math.max(0, totalGranted - totalUsed),
+        reels: roll.reels,
+        isPhysicalPrize,
+        bonusCreditsAwarded: roll.bonusCreditsAwarded,
+        purchasedCredits: purchasedHalf / 2,
+        bonusCreditsTotal: totalBonusHalfAfter / 2,
+        totalSpinsPlayed: totalSpinsAfter,
+        availableCredits: Math.max(0, availableHalfAfter / 2),
+        playableSpins: Math.max(0, Math.floor(availableHalfAfter / 2)),
       };
     });
-
-    const isWinner = spinResult.spin.outcome !== 'NONE';
 
     return NextResponse.json({
       success: true,
       result: {
         spinId: spinResult.spin.id,
         outcome: spinResult.spin.outcome as RouletteOutcomeType,
-        isWinner,
-        segmentIndex: spinResult.segmentIndex,
+        reels: spinResult.reels,
+        isPhysicalPrize: spinResult.isPhysicalPrize,
+        bonusCreditsAwarded: spinResult.bonusCreditsAwarded,
         prizeLabel: spinResult.spin.prizeLabel,
         claimCode: spinResult.spin.claimCode,
         claimStatus: spinResult.spin.claimStatus,
@@ -349,18 +455,20 @@ export async function POST(request: Request) {
         createdAt: spinResult.spin.createdAt.toISOString(),
       },
       balance: {
-        totalGranted: spinResult.totalGranted,
-        totalUsed: spinResult.totalUsed,
-        availableSpins: spinResult.availableSpins,
+        purchasedCredits: spinResult.purchasedCredits,
+        bonusCredits: spinResult.bonusCreditsTotal,
+        totalSpinsPlayed: spinResult.totalSpinsPlayed,
+        availableCredits: spinResult.availableCredits,
+        playableSpins: spinResult.playableSpins,
       },
     });
   } catch (error: any) {
-    if (error?.message === 'NO_SPINS_AVAILABLE') {
+    if (error?.message === 'NO_CREDITS_AVAILABLE') {
       return NextResponse.json(
         {
           success: false,
-          code: 'NO_SPINS_AVAILABLE',
-          error: 'No tienes giros disponibles. Por cada $1 de compra en nuestra tienda online recibes 1 giro.',
+          code: 'NO_CREDITS_AVAILABLE',
+          error: 'Necesitas al menos 1.0 crédito para tirar. Por cada $1 de compra en tienda online recibes 1 crédito.',
         },
         { status: 400 }
       );
@@ -370,7 +478,7 @@ export async function POST(request: Request) {
         {
           success: false,
           code: 'SPIN_CONFLICT',
-          error: 'Ese giro ya fue procesado. Intenta nuevamente.',
+          error: 'Esa tirada ya fue procesada. Intenta nuevamente.',
         },
         { status: 409 }
       );
@@ -378,7 +486,7 @@ export async function POST(request: Request) {
 
     console.error('Error en POST /api/ruleta:', error);
     return NextResponse.json(
-      { success: false, error: 'Ocurrió un error al procesar el giro.' },
+      { success: false, error: 'Ocurrió un error al procesar la tirada.' },
       { status: 500 }
     );
   }

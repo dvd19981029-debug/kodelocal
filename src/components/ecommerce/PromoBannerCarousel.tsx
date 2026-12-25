@@ -352,8 +352,7 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
                 className="min-w-full w-full h-full shrink-0 relative cursor-pointer overflow-hidden flex items-center justify-center bg-slate-900"
               >
                 {slide.customRender && slide.customType === 'ruleta-maniaka' ? (
-                  <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#FAF7F0] via-[#F5EFE2] to-[#EAE0CC] flex items-center justify-between px-4 sm:px-9 md:px-12 py-3.5 sm:py-7 text-slate-900 border-inner">
-                    {/* Acento cálido editorial de estudio */}
+                  <div className="w-full h-full relative overflow-hidden bg-gradient-to-br from-[#FAF7F0] via-[#F5EFE2] to-[#EAE0CC] flex items-center justify-between px-4 sm:px-9 md:px-12 py-3.5 sm:py-7 text-slate-900">
                     <div
                       aria-hidden="true"
                       className="pointer-events-none absolute -right-12 -top-12 w-56 sm:w-96 h-56 sm:h-96 rounded-full bg-amber-300/20 blur-3xl"
@@ -372,26 +371,29 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
                           className="h-4 sm:h-7 md:h-8 w-auto object-contain"
                         />
                         <span className="hidden xs:inline-block px-2 sm:px-2.5 py-0.5 rounded-full bg-indigo-950 text-amber-200 text-[8px] sm:text-[10.5px] font-extrabold uppercase tracking-wider">
-                          1 Giro por cada $1
+                          $1 = 1 Crédito
                         </span>
                       </div>
 
                       <div>
                         <span className="xs:hidden inline-block px-2 py-0.5 mb-1 rounded-full bg-indigo-950 text-amber-200 text-[8px] font-extrabold uppercase tracking-wider">
-                          1 Giro por cada $1 de compra
+                          $1 de compra = 1 Crédito
                         </span>
                         <h2 className="text-lg sm:text-3xl md:text-4xl font-black leading-[1.05] tracking-tight text-slate-900">
                           Ruleta Maniaka
                         </h2>
                         <p className="mt-1 sm:mt-2 text-[10px] sm:text-sm md:text-base text-slate-700 font-medium max-w-md leading-snug">
-                          Por cada dólar de compra en tienda online recibes una tirada para ganar{' '}
-                          <strong className="font-extrabold text-slate-900">botes, esencias y stickers gratis</strong>.
+                          Por cada dólar de compra recibe 1 crédito en nuestros slots para ganar{' '}
+                          <strong className="font-extrabold text-slate-900">
+                            botes y esencias a elegir, stickers y bonos de créditos
+                          </strong>
+                          .
                         </p>
                       </div>
 
                       <div className="pt-0.5 sm:pt-1.5 flex items-center gap-2 sm:gap-3">
                         <span className="px-3 sm:px-5 py-1.5 sm:py-2.5 rounded-xl bg-indigo-950 text-white font-black text-[10px] sm:text-xs md:text-sm inline-flex items-center gap-1.5 shadow-md border border-amber-400/50 group-hover:bg-indigo-900 transition-colors">
-                          <span>Girar Ruleta</span>
+                          <span>Jugar Mis Créditos</span>
                           <span aria-hidden="true">→</span>
                         </span>
                         <span className="hidden sm:inline-block text-[11px] font-bold text-amber-900/80 uppercase tracking-wider">
@@ -400,89 +402,100 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
                       </div>
                     </div>
 
-                    {/* Columna Derecha: Ruleta de Boutique Vectorial */}
+                    {/* Columna Derecha: Máquina Slots Casino Aromaniak (3 Rodillos de Productos) */}
                     <div className="relative z-10 shrink-0 flex items-center justify-center">
                       <svg
-                        viewBox="0 0 260 260"
-                        className="w-28 h-28 xs:w-32 xs:h-32 sm:w-48 sm:h-48 md:w-56 md:h-56 drop-shadow-[0_12px_22px_rgba(30,41,59,0.18)]"
+                        viewBox="0 0 280 230"
+                        className="w-32 h-28 xs:w-36 xs:h-32 sm:w-56 sm:h-48 md:w-64 md:h-52 drop-shadow-[0_14px_24px_rgba(30,41,59,0.18)]"
                         aria-hidden="true"
                       >
                         <defs>
-                          <linearGradient id="rmGoldRim" x1="0" y1="0" x2="1" y2="1">
+                          <linearGradient id="slotGoldFrame" x1="0" y1="0" x2="1" y2="1">
                             <stop offset="0%" stopColor="#FDE68A" />
                             <stop offset="45%" stopColor="#D97706" />
-                            <stop offset="100%" stopColor="#92400E" />
+                            <stop offset="100%" stopColor="#78350F" />
                           </linearGradient>
                         </defs>
 
-                        {/* Bisel exterior dorado */}
-                        <circle cx="130" cy="130" r="118" fill="url(#rmGoldRim)" />
-                        <circle cx="130" cy="130" r="108" fill="#1E1B4B" />
+                        {/* Palanca lateral de casino */}
+                        <rect x="248" y="96" width="12" height="36" rx="4" fill="url(#slotGoldFrame)" />
+                        <line x1="258" y1="112" x2="266" y2="54" stroke="#92400E" strokeWidth="6" strokeLinecap="round" />
+                        <circle cx="266" cy="48" r="11" fill="#1E1B4B" stroke="#FDE68A" strokeWidth="3" />
 
-                        {/* Rueda de 8 segmentos */}
-                        <g className="ruleta-banner-wheel-spin">
-                          {[
-                            { color: '#FAF7F0', label: 'SIGUE', text: '#334155' },
-                            { color: '#312E81', label: 'STICKER', text: '#FFFFFF' },
-                            { color: '#F3EFE6', label: 'CASI', text: '#334155' },
-                            { color: '#065F46', label: 'BOTE', text: '#FEF3C7' },
-                            { color: '#FAF7F0', label: 'SIGUE', text: '#334155' },
-                            { color: '#4338CA', label: 'STICKER', text: '#FFFFFF' },
-                            { color: '#F3EFE6', label: 'GIRO', text: '#334155' },
-                            { color: '#78350F', label: 'ESENCIA', text: '#FEF3C7' },
-                          ].map((seg, idx) => {
-                            const a0 = (idx * 45 - 90) * (Math.PI / 180);
-                            const a1 = ((idx + 1) * 45 - 90) * (Math.PI / 180);
-                            const r = 104;
-                            const x0 = 130 + r * Math.cos(a0);
-                            const y0 = 130 + r * Math.sin(a0);
-                            const x1 = 130 + r * Math.cos(a1);
-                            const y1 = 130 + r * Math.sin(a1);
-                            const midDeg = idx * 45 + 22.5;
-                            return (
-                              <g key={idx}>
-                                <path
-                                  d={`M 130 130 L ${x0.toFixed(2)} ${y0.toFixed(2)} A ${r} ${r} 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`}
-                                  fill={seg.color}
-                                  stroke="#D97706"
-                                  strokeWidth="1.2"
-                                />
-                                <text
-                                  x="130"
-                                  y="56"
-                                  fill={seg.text}
-                                  fontSize="9.5"
-                                  fontWeight="800"
-                                  textAnchor="middle"
-                                  transform={`rotate(${midDeg} 130 130)`}
-                                  style={{ letterSpacing: '0.06em' }}
-                                >
-                                  {seg.label}
-                                </text>
-                              </g>
-                            );
-                          })}
-                          {/* Pines metálicos en el borde */}
-                          {Array.from({ length: 16 }).map((_, pIdx) => {
-                            const ang = (pIdx * 22.5 * Math.PI) / 180;
-                            const px = 130 + 112 * Math.cos(ang);
-                            const py = 130 + 112 * Math.sin(ang);
-                            return <circle key={pIdx} cx={px} cy={py} r="2.3" fill="#FFFBEB" />;
-                          })}
+                        {/* Gabinete principal */}
+                        <rect x="14" y="20" width="236" height="190" rx="24" fill="url(#slotGoldFrame)" />
+                        <rect x="22" y="28" width="220" height="174" rx="18" fill="#1E1B4B" />
+
+                        {/* Marquesina superior */}
+                        <rect x="44" y="38" width="176" height="26" rx="8" fill="#312E81" stroke="#FBBF24" strokeWidth="1.5" />
+                        <text
+                          x="132"
+                          y="55"
+                          fill="#FDE68A"
+                          fontSize="10.5"
+                          fontWeight="900"
+                          textAnchor="middle"
+                          style={{ letterSpacing: '0.12em' }}
+                        >
+                          AROMANIAK SLOTS
+                        </text>
+
+                        {/* 3 Ventanas de rodillos */}
+                        {[0, 1, 2].map((col) => {
+                          const rx = 34 + col * 67;
+                          return (
+                            <g key={col}>
+                              <rect
+                                x={rx}
+                                y="74"
+                                width="58"
+                                height="92"
+                                rx="10"
+                                fill="#FCFBF7"
+                                stroke="#D97706"
+                                strokeWidth="2"
+                              />
+                            </g>
+                          );
+                        })}
+
+                        {/* Línea central de pago */}
+                        <line x1="28" y1="120" x2="236" y2="120" stroke="#F59E0B" strokeWidth="1.5" strokeDasharray="4 3" opacity="0.55" />
+
+                        {/* Rodillo 1: Bote 100ml */}
+                        <g transform="translate(63, 114)">
+                          <rect x="-12" y="-12" width="24" height="28" rx="4" fill="#E0F2FE" stroke="#065F46" strokeWidth="2" />
+                          <rect x="-5" y="-21" width="10" height="8" rx="1.5" fill="#065F46" />
+                          <text x="0" y="29" fill="#065F46" fontSize="8" fontWeight="900" textAnchor="middle">
+                            BOTE
+                          </text>
                         </g>
 
-                        {/* Medallón central */}
-                        <circle cx="130" cy="130" r="22" fill="url(#rmGoldRim)" stroke="#FFFBEB" strokeWidth="2" />
-                        <circle cx="130" cy="130" r="14" fill="#1E1B4B" />
-                        <circle cx="130" cy="130" r="5" fill="#FDE68A" />
+                        {/* Rodillo 2: Esencia 1 Oz */}
+                        <g transform="translate(130, 114)">
+                          <rect x="-10" y="-10" width="20" height="26" rx="4" fill="#FEF3C7" stroke="#92400E" strokeWidth="2" />
+                          <rect x="-5" y="-18" width="10" height="7" rx="1.5" fill="#92400E" />
+                          <text x="0" y="29" fill="#92400E" fontSize="8" fontWeight="900" textAnchor="middle">
+                            ESENCIA
+                          </text>
+                        </g>
 
-                        {/* Indicador superior fijo */}
-                        <polygon
-                          points="130,24 120,6 140,6"
-                          fill="#B45309"
-                          stroke="#FEF3C7"
-                          strokeWidth="2"
-                        />
+                        {/* Rodillo 3: Bono +5 Créditos */}
+                        <g transform="translate(197, 114)">
+                          <circle cx="0" cy="2" r="15" fill="#312E81" stroke="#FBBF24" strokeWidth="2" />
+                          <text x="0" y="6" fill="#FDE68A" fontSize="11" fontWeight="900" textAnchor="middle">
+                            +5
+                          </text>
+                          <text x="0" y="29" fill="#312E81" fontSize="8" fontWeight="900" textAnchor="middle">
+                            BONO
+                          </text>
+                        </g>
+
+                        {/* Barra inferior */}
+                        <rect x="44" y="175" width="176" height="18" rx="6" fill="#065F46" />
+                        <text x="132" y="187" fill="#ECFDF5" fontSize="8.5" fontWeight="800" textAnchor="middle">
+                          PREMIOS A ELEGIR + BONOS DE CRÉDITO
+                        </text>
                       </svg>
                     </div>
                   </div>

@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { getVisitMetricsForPeriod } from '@/lib/visits';
 import { verifyStaffRequest } from '@/lib/customerAuthToken';
-import { RULETA_PROMO_START_DATE } from '@/lib/ruletaManiaka';
+import { RULETA_PROMO_START_DATE, PHYSICAL_PRIZE_OUTCOMES } from '@/lib/ruletaManiaka';
 
 export const dynamic = 'force-dynamic';
 
@@ -932,21 +932,24 @@ export async function GET(request: Request) {
         _sum: {
           spinsGranted: true,
           spinsUsed: true,
+          bonusHalfCredits: true,
         },
       }),
       prisma.rouletteOrderGrant.count(),
       prisma.rouletteSpin.findMany({
         where: {
-          outcome: { not: 'NONE' },
+          outcome: { in: PHYSICAL_PRIZE_OUTCOMES },
         },
         orderBy: { createdAt: 'desc' },
         take: 150,
       }),
     ]);
 
-    const totalGirosOtorgados = rouletteAgg._sum.spinsGranted || 0;
+    const creditosCompras = rouletteAgg._sum.spinsGranted || 0;
+    const creditosBono = (rouletteAgg._sum.bonusHalfCredits || 0) / 2;
+    const totalGirosOtorgados = Number((creditosCompras + creditosBono).toFixed(1));
     const totalGirosUsados = rouletteAgg._sum.spinsUsed || 0;
-    const totalGirosDisponibles = Math.max(0, totalGirosOtorgados - totalGirosUsados);
+    const totalGirosDisponibles = Math.max(0, Number((totalGirosOtorgados - totalGirosUsados).toFixed(1)));
 
     let stickersCount = 0;
     let botesCount = 0;
@@ -965,6 +968,8 @@ export async function GET(request: Request) {
 
     const ruletaManiaka = {
       totalGirosOtorgados,
+      creditosCompras,
+      creditosBono,
       totalGirosUsados,
       totalGirosDisponibles,
       ordenesAcreditadas: rouletteOrdersCount,

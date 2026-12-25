@@ -1,95 +1,91 @@
 // src/lib/ruletaManiaka.ts
-// Configuración compartida de segmentos y tipos de premios para Ruleta Maniaka
+// Configuración compartida de Slots de Casino Aromaniak (productos, bonos de créditos y premios a elegir)
 
-export type RouletteOutcomeType = 'NONE' | 'STICKER' | 'BOTTLE' | 'ESSENCE';
+export type RouletteOutcomeType =
+  | 'NONE'
+  | 'BONUS_0_5'
+  | 'BONUS_1'
+  | 'BONUS_2'
+  | 'BONUS_5'
+  | 'STICKER'
+  | 'BOTTLE'
+  | 'ESSENCE';
 
-export interface RouletteWheelSegment {
-  index: number;
-  outcome: RouletteOutcomeType;
-  shortTitle: string;
-  subLabel: string;
-  bgHex: string;
-  textHex: string;
+export type SlotSymbolId =
+  | 'BOTTLE'
+  | 'ESSENCE'
+  | 'STICKER'
+  | 'KIT_GOLD'
+  | 'ALCOHOL'
+  | 'DROP'
+  | 'PISETA';
+
+export interface SlotSymbolMeta {
+  id: SlotSymbolId;
+  name: string;
+  subtitle: string;
   accentHex: string;
+  bgHex: string;
 }
 
-// 8 casillas visuales balanceadas (el resultado real se sortea exclusivamente en el servidor)
-export const RULETA_WHEEL_SEGMENTS: RouletteWheelSegment[] = [
+export const AROMANIAK_SLOT_SYMBOLS: SlotSymbolMeta[] = [
   {
-    index: 0,
-    outcome: 'NONE',
-    shortTitle: 'Sigue',
-    subLabel: 'intentando',
-    bgHex: '#FAF7F0',
-    textHex: '#334155',
-    accentHex: '#CBD5E1',
+    id: 'BOTTLE',
+    name: 'Bote 100 ml',
+    subtitle: 'A elegir gratis',
+    accentHex: '#065F46',
+    bgHex: '#ECFDF5',
   },
   {
-    index: 1,
-    outcome: 'STICKER',
-    shortTitle: 'Sticker',
-    subLabel: 'Gratis',
-    bgHex: '#312E81',
-    textHex: '#FFFFFF',
-    accentHex: '#A5B4FC',
+    id: 'ESSENCE',
+    name: 'Esencia 1 Oz',
+    subtitle: 'A elegir gratis',
+    accentHex: '#92400E',
+    bgHex: '#FFFBEB',
   },
   {
-    index: 2,
-    outcome: 'NONE',
-    shortTitle: 'Casi',
-    subLabel: 'lo logras',
-    bgHex: '#F3EFE6',
-    textHex: '#334155',
-    accentHex: '#CBD5E1',
+    id: 'STICKER',
+    name: 'Sticker',
+    subtitle: 'A elegir gratis',
+    accentHex: '#3730A3',
+    bgHex: '#EEF2FF',
   },
   {
-    index: 3,
-    outcome: 'BOTTLE',
-    shortTitle: 'Bote 100ml',
-    subLabel: 'Gratis',
-    bgHex: '#065F46',
-    textHex: '#FEF3C7',
-    accentHex: '#FCD34D',
+    id: 'KIT_GOLD',
+    name: 'Kit Dorado',
+    subtitle: 'Bono +5 Créditos',
+    accentHex: '#B45309',
+    bgHex: '#FEF3C7',
   },
   {
-    index: 4,
-    outcome: 'NONE',
-    shortTitle: 'Sigue',
-    subLabel: 'intentando',
-    bgHex: '#FAF7F0',
-    textHex: '#334155',
-    accentHex: '#CBD5E1',
+    id: 'ALCOHOL',
+    name: 'Alcohol 1L',
+    subtitle: 'Bono +1 / +2 Créd.',
+    accentHex: '#0369A1',
+    bgHex: '#F0F9FF',
   },
   {
-    index: 5,
-    outcome: 'STICKER',
-    shortTitle: 'Sticker',
-    subLabel: 'Gratis',
-    bgHex: '#4338CA',
-    textHex: '#FFFFFF',
-    accentHex: '#C7D2FE',
+    id: 'DROP',
+    name: 'Gota Pura',
+    subtitle: 'Bono +0.5 Créd.',
+    accentHex: '#6D28D9',
+    bgHex: '#F5F3FF',
   },
   {
-    index: 6,
-    outcome: 'NONE',
-    shortTitle: 'Sin premio',
-    subLabel: 'esta vez',
-    bgHex: '#F3EFE6',
-    textHex: '#334155',
-    accentHex: '#CBD5E1',
-  },
-  {
-    index: 7,
-    outcome: 'ESSENCE',
-    shortTitle: 'Esencia 1 Oz',
-    subLabel: 'Gratis',
-    bgHex: '#78350F',
-    textHex: '#FEF3C7',
-    accentHex: '#FBBF24',
+    id: 'PISETA',
+    name: 'Piseta Lab',
+    subtitle: 'Insumo taller',
+    accentHex: '#475569',
+    bgHex: '#F8FAFC',
   },
 ];
 
-// Inicio de acreditación de compras online para Ruleta Maniaka (sin retroactivos antiguos)
+export const PHYSICAL_PRIZE_OUTCOMES: RouletteOutcomeType[] = ['STICKER', 'BOTTLE', 'ESSENCE'];
+
+export function isPhysicalPrizeOutcome(outcome: string): boolean {
+  return outcome === 'STICKER' || outcome === 'BOTTLE' || outcome === 'ESSENCE';
+}
+
 export const RULETA_PROMO_START_DATE = new Date('2026-12-25T00:00:00-06:00');
 
 export const AROMANIAK_STORE_WHATSAPP = '50360437496';
@@ -97,31 +93,36 @@ export const AROMANIAK_STORE_WHATSAPP = '50360437496';
 export function getPrizeDisplayMeta(outcome: RouletteOutcomeType): {
   title: string;
   voucherHeadline: string;
+  voucherSubnote: string;
   badgeLabel: string;
 } {
   switch (outcome) {
     case 'BOTTLE':
       return {
-        title: 'Bote de Perfume 100ml Gratis',
-        voucherHeadline: 'BOTE DE PERFUME 100 ML GRATIS',
-        badgeLabel: 'Bote 100ml',
+        title: 'Bote 100ml a elegir Gratis',
+        voucherHeadline: 'BOTE DE 100 ML A ELEGIR GRATIS',
+        voucherSubnote: 'Elige el modelo de tu bote al momento de hacer efectivo tu canje',
+        badgeLabel: 'Bote 100ml (A elegir)',
       };
     case 'ESSENCE':
       return {
-        title: 'Esencia de 1 Onza Gratis',
-        voucherHeadline: 'ESENCIA DE 1 ONZA GRATIS',
-        badgeLabel: 'Esencia 1 Oz',
+        title: 'Esencia 1 Oz a elegir Gratis',
+        voucherHeadline: 'ESENCIA DE 1 ONZA A ELEGIR GRATIS',
+        voucherSubnote: 'Elige el aroma de tu esencia al momento de hacer efectivo tu canje',
+        badgeLabel: 'Esencia 1 Oz (A elegir)',
       };
     case 'STICKER':
       return {
-        title: 'Sticker Aromaniak Gratis',
-        voucherHeadline: 'STICKER AROMANIAK GRATIS',
-        badgeLabel: 'Sticker',
+        title: 'Sticker Aromaniak a elegir Gratis',
+        voucherHeadline: 'STICKER AROMANIAK A ELEGIR GRATIS',
+        voucherSubnote: 'Elige tu sticker disponible al momento de hacer efectivo tu canje',
+        badgeLabel: 'Sticker (A elegir)',
       };
     default:
       return {
-        title: 'Sin premio',
+        title: 'Sin premio físico',
         voucherHeadline: 'SIN PREMIO',
+        voucherSubnote: '',
         badgeLabel: 'Sin premio',
       };
   }

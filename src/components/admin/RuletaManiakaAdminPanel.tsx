@@ -28,6 +28,8 @@ export interface RuletaManiakaWinnerDto {
 
 export interface RuletaManiakaDashboardStats {
   totalGirosOtorgados: number;
+  creditosCompras?: number;
+  creditosBono?: number;
   totalGirosUsados: number;
   totalGirosDisponibles: number;
   ordenesAcreditadas: number;
@@ -205,14 +207,14 @@ export default function RuletaManiakaAdminPanel({ data, onChanged }: RuletaMania
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="font-extrabold text-base text-slate-900 flex items-center gap-2">
               <Gift className="w-4 h-4 text-indigo-600" />
-              <span>Promoción: Ruleta Maniaka (Ecommerce)</span>
+              <span>Promoción: Ruleta Maniaka · Slots (Ecommerce)</span>
             </h3>
             <span className="text-[10px] font-black uppercase bg-indigo-50 text-indigo-800 border border-indigo-200 px-2 py-0.5 rounded">
-              1 Giro por cada $1
+              $1 = 1 Crédito
             </span>
           </div>
           <p className="text-xs text-slate-500 font-medium mt-0.5">
-            Control de giros otorgados, ganadores, premios pendientes y verificación de códigos de canje
+            Control de créditos otorgados, bonos, ganadores y códigos para canje manual (bote y esencia a elegir por el cliente)
           </p>
         </div>
 
@@ -224,12 +226,12 @@ export default function RuletaManiakaAdminPanel({ data, onChanged }: RuletaMania
       {/* KPIs de la Ruleta Maniaka */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80">
-          <span className="text-[11px] font-bold text-slate-500 block uppercase">Giros Dados</span>
+          <span className="text-[11px] font-bold text-slate-500 block uppercase">Créditos / Tiros Dados</span>
           <span className="text-2xl font-black text-slate-900 font-mono mt-0.5 block tabular-nums">
-            {stats.totalGirosOtorgados.toLocaleString('es-SV')}
+            {stats.totalGirosOtorgados.toLocaleString('en-US', { maximumFractionDigits: 1 })}
           </span>
           <span className="text-[10.5px] text-slate-500 font-medium">
-            {stats.totalGirosUsados} usados · {stats.totalGirosDisponibles} disponibles
+            {stats.totalGirosUsados} jugados · +{stats.creditosBono || 0} en bonos · {stats.totalGirosDisponibles} disp.
           </span>
         </div>
 
@@ -244,7 +246,7 @@ export default function RuletaManiakaAdminPanel({ data, onChanged }: RuletaMania
         </div>
 
         <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200">
-          <span className="text-[11px] font-bold text-emerald-800 block uppercase">Botes & Esencias</span>
+          <span className="text-[11px] font-bold text-emerald-800 block uppercase">Botes & Esencias (A elegir)</span>
           <span className="text-2xl font-black text-emerald-900 font-mono mt-0.5 block tabular-nums">
             {stats.botesCount} / {stats.esenciasCount}
           </span>

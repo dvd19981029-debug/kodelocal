@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { verifyStaffRequest } from '@/lib/customerAuthToken';
+import { PHYSICAL_PRIZE_OUTCOMES, isPhysicalPrizeOutcome } from '@/lib/ruletaManiaka';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,7 @@ export async function GET(request: Request) {
     const query = (searchParams.get('q') || '').trim();
 
     const whereWinners: Record<string, any> = {
-      outcome: { not: 'NONE' },
+      outcome: { in: PHYSICAL_PRIZE_OUTCOMES },
     };
 
     if (query) {
@@ -79,7 +80,7 @@ export async function PATCH(request: Request) {
       where: { id: spinId },
     });
 
-    if (!existing || existing.outcome === 'NONE') {
+    if (!existing || !isPhysicalPrizeOutcome(existing.outcome)) {
       return NextResponse.json({ success: false, error: 'Premio no encontrado' }, { status: 404 });
     }
 
