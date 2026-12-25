@@ -138,7 +138,7 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
 
   const ruletaManiakaSlide: PromoSlide = {
     id: 'promo-ruleta-maniaka',
-    imageUrl: '/images/promo/banner_ruleta_maniaka.webp?v=1',
+    imageUrl: '/images/promo/banner_ruleta_maniaka.webp?v=2',
     imageAlt: 'Ruleta Maniaka: Nueva Promo $1 = 1 Crédito — Juega tus créditos en nuestros slots y gana botes, esencias a elegir, stickers y bonos',
     action: 'ruleta-maniaka',
   };
