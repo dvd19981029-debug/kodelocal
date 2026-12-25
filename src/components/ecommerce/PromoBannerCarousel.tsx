@@ -160,11 +160,14 @@ export default function PromoBannerCarousel({ onExploreCatalog, onFilterCategory
   // Índice real del punto indicador activo
   const activeDotIndex = (currentIndex - 1 + slides.length) % slides.length;
 
-  // Auto-slide: el slide de la Bruja dura 10 segundos siempre (10000ms), los demás 5.5 segundos (5500ms)
+  // Auto-slide: Ruleta Maniaka dura 10 segundos para visibilidad principal, los demás 5.5 segundos
   useEffect(() => {
     if (isPaused) return;
     const activeSlide = slides[activeDotIndex];
-    const durationMs = activeSlide?.action === 'bruja-halloween' ? 10000 : 5500;
+    const durationMs =
+      activeSlide?.action === 'ruleta-maniaka' || activeSlide?.action === 'bruja-halloween'
+        ? 10000
+        : 5500;
     const timer = setTimeout(() => {
       handleNext();
     }, durationMs);
