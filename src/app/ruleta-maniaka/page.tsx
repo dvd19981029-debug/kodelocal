@@ -11,13 +11,12 @@ import {
   Clock,
   ShoppingBag,
   X,
-  Store,
-  ShieldCheck,
   Coins,
+  Square,
+  Play,
 } from 'lucide-react';
 import { useCustomerAuth } from '@/context/CustomerAuthContext';
 import {
-  AROMANIAK_SLOT_SYMBOLS,
   AROMANIAK_STORE_WHATSAPP,
   getPrizeDisplayMeta,
   type RouletteOutcomeType,
@@ -56,112 +55,152 @@ interface RouletteGrantItem {
   createdAt: string;
 }
 
+interface PendingOutcomePayload {
+  result: {
+    spinId: string;
+    outcome: RouletteOutcomeType;
+    reels: [SlotSymbolId, SlotSymbolId, SlotSymbolId];
+    isPhysicalPrize: boolean;
+    bonusCreditsAwarded: number;
+    prizeLabel: string | null;
+    claimCode: string | null;
+    claimStatus: string;
+    orderNumber: string;
+    customerName: string;
+    createdAt: string;
+  };
+  balance: SlotsBalance;
+}
+
+const SYMBOL_POOL: SlotSymbolId[] = ['BOTTLE', 'ESSENCE', 'STICKER', 'KIT_GOLD', 'ALCOHOL', 'DROP', 'PISETA'];
+
+const SYMBOL_VISUALS: Record<
+  SlotSymbolId,
+  {
+    label: string;
+    tag: string;
+    imageSrc?: string;
+    tagBg: string;
+    tagText: string;
+  }
+> = {
+  BOTTLE: {
+    label: 'Bote 100ml',
+    tag: 'A ELEGIR',
+    imageSrc: '/images/botes/bote_100ml_cilindrico_tapa_oro.jpg',
+    tagBg: 'bg-emerald-100',
+    tagText: 'text-emerald-800',
+  },
+  ESSENCE: {
+    label: 'Esencia 1 Oz',
+    tag: 'A ELEGIR',
+    imageSrc: '/images/essence_bottle_blank.webp',
+    tagBg: 'bg-purple-100',
+    tagText: 'text-purple-800',
+  },
+  STICKER: {
+    label: 'Sticker',
+    tag: 'GRATIS',
+    imageSrc: '/images/stickers/sticker_1.webp',
+    tagBg: 'bg-indigo-100',
+    tagText: 'text-indigo-800',
+  },
+  KIT_GOLD: {
+    label: 'Bono +5',
+    tag: '+5 CRÉD.',
+    tagBg: 'bg-amber-100',
+    tagText: 'text-amber-900',
+  },
+  ALCOHOL: {
+    label: 'Alcohol 1L',
+    tag: '+1 CRÉD.',
+    imageSrc: '/images/insumos/alcohol_perfumero_fijador_1l.jpg',
+    tagBg: 'bg-sky-100',
+    tagText: 'text-sky-800',
+  },
+  DROP: {
+    label: 'Decant',
+    tag: '+0.5 CRÉD.',
+    imageSrc: '/images/insumos/decant_10ml_tapa_plateada.jpg',
+    tagBg: 'bg-violet-100',
+    tagText: 'text-violet-800',
+  },
+  PISETA: {
+    label: 'Piseta',
+    tag: 'INSUMO',
+    imageSrc: '/images/insumos/piseta_dosificadora_250ml.jpg',
+    tagBg: 'bg-slate-100',
+    tagText: 'text-slate-600',
+  },
+};
+
+// Altura fija de cada casilla del rodillo para deslizamiento real sin saltos de tamaño
+const CELL_H = 124;
+const VIEWPORT_H = 164; // Muestra 1 casilla completa centrada + 20px arriba y abajo asomando
+const CENTER_OFFSET = (VIEWPORT_H - CELL_H) / 2;
+
 function formatCredits(val: number): string {
   return Number.isInteger(val) ? val.toFixed(0) : val.toFixed(1);
 }
 
-/** Ilustración vectorial temática de productos Aromaniak para cada casilla del slot */
-function SlotProductGraphic({ symbolId }: { symbolId: SlotSymbolId }) {
-  switch (symbolId) {
-    case 'BOTTLE':
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <rect x="31" y="9" width="18" height="12" rx="2.5" fill="#065F46" />
-          <rect x="35" y="21" width="10" height="5" fill="#94A3B8" />
-          <rect x="20" y="26" width="40" height="44" rx="8" fill="#ECFDF5" stroke="#065F46" strokeWidth="2.6" />
-          <rect x="24" y="34" width="32" height="32" rx="5" fill="#FDE68A" fillOpacity="0.48" />
-          <rect x="26" y="42" width="28" height="14" rx="2" fill="#FFFFFF" stroke="#065F46" strokeWidth="1.2" />
-          <text x="40" y="52" fill="#065F46" fontSize="7.5" fontWeight="900" textAnchor="middle">
-            100ML
-          </text>
-        </svg>
-      );
-    case 'ESSENCE':
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <rect x="30" y="12" width="20" height="11" rx="2" fill="#F8FAFC" stroke="#78350F" strokeWidth="2" />
-          <rect x="24" y="24" width="32" height="45" rx="6" fill="#FEF3C7" stroke="#92400E" strokeWidth="2.5" />
-          <rect x="27" y="36" width="26" height="20" rx="2" fill="#FFFFFF" stroke="#D97706" strokeWidth="1.2" />
-          <text x="40" y="49" fill="#78350F" fontSize="8" fontWeight="900" textAnchor="middle">
-            1 OZ
-          </text>
-        </svg>
-      );
-    case 'STICKER':
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <rect
-            x="16"
-            y="18"
-            width="48"
-            height="44"
-            rx="9"
-            fill="#312E81"
-            stroke="#A5B4FC"
-            strokeWidth="2.5"
-          />
-          <rect x="22" y="24" width="36" height="32" rx="5" fill="none" stroke="#FDE68A" strokeWidth="1.4" strokeDasharray="3 2" />
-          <text x="40" y="43" fill="#FFFFFF" fontSize="8.5" fontWeight="900" textAnchor="middle">
-            STICKER
-          </text>
-        </svg>
-      );
-    case 'KIT_GOLD':
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <circle cx="40" cy="40" r="27" fill="#78350F" stroke="#FBBF24" strokeWidth="3.5" />
-          <circle cx="40" cy="40" r="21" fill="#B45309" stroke="#FDE68A" strokeWidth="1.2" />
-          <text x="40" y="39" fill="#FEF3C7" fontSize="16" fontWeight="900" textAnchor="middle">
-            +5
-          </text>
-          <text x="40" y="51" fill="#FDE68A" fontSize="6.5" fontWeight="800" textAnchor="middle">
-            CRÉDITOS
-          </text>
-        </svg>
-      );
-    case 'ALCOHOL':
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <rect x="32" y="10" width="16" height="9" rx="2" fill="#0369A1" />
-          <path
-            d="M28 19 L52 19 L57 31 L57 67 A4 4 0 0 1 53 71 L27 71 A4 4 0 0 1 23 67 L23 31 Z"
-            fill="#E0F2FE"
-            stroke="#0369A1"
-            strokeWidth="2.4"
-          />
-          <rect x="27" y="40" width="26" height="17" rx="2.5" fill="#FFFFFF" stroke="#0284C7" strokeWidth="1.2" />
-          <text x="40" y="52" fill="#0369A1" fontSize="8.5" fontWeight="900" textAnchor="middle">
-            +1 CR
-          </text>
-        </svg>
-      );
-    case 'DROP':
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <path
-            d="M40 13 C40 13 61 36 61 50 A21 21 0 1 1 19 50 C19 36 40 13 40 13 Z"
-            fill="#6D28D9"
-            stroke="#C4B5FD"
-            strokeWidth="2.4"
-          />
-          <text x="40" y="53" fill="#FFFFFF" fontSize="10" fontWeight="900" textAnchor="middle">
-            +0.5
-          </text>
-        </svg>
-      );
-    case 'PISETA':
-    default:
-      return (
-        <svg viewBox="0 0 80 80" className="w-12 h-12 sm:w-14 sm:h-14" aria-hidden="true">
-          <path d="M40 22 L40 11 L57 16" fill="none" stroke="#475569" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-          <rect x="33" y="21" width="14" height="7" rx="2" fill="#64748B" />
-          <rect x="25" y="28" width="30" height="41" rx="7" fill="#F1F5F9" stroke="#64748B" strokeWidth="2.3" />
-          <line x1="30" y1="42" x2="38" y2="42" stroke="#94A3B8" strokeWidth="2" />
-          <line x1="30" y1="50" x2="41" y2="50" stroke="#94A3B8" strokeWidth="2" />
-          <line x1="30" y1="58" x2="38" y2="58" stroke="#94A3B8" strokeWidth="2" />
-        </svg>
-      );
+function buildReelStrip(
+  startSymbol: SlotSymbolId,
+  finalSymbol: SlotSymbolId,
+  travelSteps: number,
+  seedOffset: number
+): SlotSymbolId[] {
+  // Ordenado para deslizar HACIA ABAJO (de arriba hacia abajo como tragamonedas real):
+  // Índice 0: símbolo arriba del final, Índice 1: símbolo FINAL (destino)
+  const aboveFinal = SYMBOL_POOL[(SYMBOL_POOL.indexOf(finalSymbol) + 6) % SYMBOL_POOL.length];
+  const strip: SlotSymbolId[] = [aboveFinal, finalSymbol];
+
+  // Símbolos intermedios que bajan deslizándose frente a la ventana
+  for (let i = 0; i < travelSteps - 1; i++) {
+    const pick = SYMBOL_POOL[(i * 3 + seedOffset) % SYMBOL_POOL.length];
+    strip.push(pick);
   }
+
+  // Símbolo inicial en (strip.length - 2) + 1 símbolo debajo asomándose al inicio
+  strip.push(startSymbol);
+  const belowStart = SYMBOL_POOL[(SYMBOL_POOL.indexOf(startSymbol) + 1) % SYMBOL_POOL.length];
+  strip.push(belowStart);
+  return strip;
+}
+
+function SlotTile({ symbolId }: { symbolId: SlotSymbolId }) {
+  const meta = SYMBOL_VISUALS[symbolId];
+  return (
+    <div
+      style={{ height: `${CELL_H}px` }}
+      className="w-full shrink-0 flex flex-col items-center justify-center px-1.5 select-none"
+    >
+      <div className="h-14 w-14 sm:h-16 sm:w-16 flex items-center justify-center shrink-0">
+        {meta.imageSrc ? (
+          <img
+            src={meta.imageSrc}
+            alt={meta.label}
+            draggable={false}
+            className="max-h-full max-w-full object-contain"
+          />
+        ) : (
+          <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-gradient-to-br from-amber-300 via-amber-400 to-amber-500 border-2 border-indigo-900 flex flex-col items-center justify-center shadow-sm">
+            <span className="text-base sm:text-lg font-black font-mono text-indigo-950 leading-none">+5</span>
+            <span className="text-[7px] font-black text-indigo-950 uppercase leading-none mt-0.5">CRÉD</span>
+          </div>
+        )}
+      </div>
+
+      <span className="mt-1.5 text-[11px] sm:text-xs font-black text-slate-800 leading-none truncate max-w-full">
+        {meta.label}
+      </span>
+
+      <span
+        className={`mt-1 px-1.5 py-0.5 rounded text-[9px] font-extrabold leading-none whitespace-nowrap ${meta.tagBg} ${meta.tagText}`}
+      >
+        {meta.tag}
+      </span>
+    </div>
+  );
 }
 
 async function generatePrizeVoucherPng(prize: {
@@ -181,16 +220,16 @@ async function generatePrizeVoucherPng(prize: {
   if (!ctx) return '';
 
   const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, '#FCFBF7');
-  bg.addColorStop(1, '#F1EAD9');
+  bg.addColorStop(0, '#FFFFFF');
+  bg.addColorStop(1, '#F5F3FF');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, W, H);
 
-  ctx.strokeStyle = '#1E293B';
+  ctx.strokeStyle = '#4F46E5';
   ctx.lineWidth = 6;
   ctx.strokeRect(42, 42, W - 84, H - 84);
 
-  ctx.strokeStyle = '#D97706';
+  ctx.strokeStyle = '#C4B5FD';
   ctx.lineWidth = 2.5;
   ctx.strokeRect(58, 58, W - 116, H - 116);
 
@@ -206,25 +245,25 @@ async function generatePrizeVoucherPng(prize: {
     const targetW = (logoImg.width / Math.max(1, logoImg.height)) * targetH;
     ctx.drawImage(logoImg, (W - targetW) / 2, 106, targetW, targetH);
   } catch {
-    ctx.fillStyle = '#1E293B';
+    ctx.fillStyle = '#1E1B4B';
     ctx.font = '900 56px system-ui, -apple-system, sans-serif';
     ctx.textAlign = 'center';
     ctx.fillText('Aromaniak', W / 2, 166);
   }
 
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#92400E';
+  ctx.fillStyle = '#4F46E5';
   ctx.font = '800 24px system-ui, -apple-system, sans-serif';
   ctx.fillText('RULETA MANIAKA  ·  CERTIFICADO DE PREMIO', W / 2, 244);
 
-  ctx.strokeStyle = 'rgba(217, 119, 6, 0.35)';
+  ctx.strokeStyle = 'rgba(79, 70, 229, 0.25)';
   ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(160, 276);
   ctx.lineTo(W - 160, 276);
   ctx.stroke();
 
-  ctx.fillStyle = '#475569';
+  ctx.fillStyle = '#64748B';
   ctx.font = '700 26px system-ui, -apple-system, sans-serif';
   ctx.fillText('GANADOR:', W / 2, 334);
 
@@ -236,10 +275,10 @@ async function generatePrizeVoucherPng(prize: {
   const meta = getPrizeDisplayMeta(prize.outcome);
   const badgeColor =
     prize.outcome === 'BOTTLE'
-      ? '#065F46'
+      ? '#059669'
       : prize.outcome === 'ESSENCE'
-      ? '#78350F'
-      : '#312E81';
+      ? '#6D28D9'
+      : '#4F46E5';
 
   ctx.fillStyle = badgeColor;
   ctx.beginPath();
@@ -248,7 +287,7 @@ async function generatePrizeVoucherPng(prize: {
 
   ctx.fillStyle = '#FDE68A';
   ctx.font = '800 22px system-ui, -apple-system, sans-serif';
-  ctx.fillText('PREMIO OTORGADO EN SLOTS AROMANIAK', W / 2, 476);
+  ctx.fillText('PREMIO GANADO EN RULETA MANIAKA', W / 2, 476);
 
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '900 40px system-ui, -apple-system, sans-serif';
@@ -261,7 +300,7 @@ async function generatePrizeVoucherPng(prize: {
   }
 
   ctx.fillStyle = '#FFFFFF';
-  ctx.strokeStyle = '#1E293B';
+  ctx.strokeStyle = '#1E1B4B';
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.roundRect(130, 654, W - 260, 224, 24);
@@ -321,7 +360,25 @@ async function generatePrizeVoucherPng(prize: {
   return canvas.toDataURL('image/png');
 }
 
-const ALL_SYMBOL_IDS: SlotSymbolId[] = ['BOTTLE', 'ESSENCE', 'STICKER', 'KIT_GOLD', 'ALCOHOL', 'DROP', 'PISETA'];
+interface ReelTrackState {
+  strip: SlotSymbolId[];
+  targetIdx: number;
+  offsetY: number;
+  durationMs: number;
+  currentSymbol: SlotSymbolId;
+}
+
+function makeInitialReel(sym: SlotSymbolId): ReelTrackState {
+  const prev = SYMBOL_POOL[(SYMBOL_POOL.indexOf(sym) + 6) % SYMBOL_POOL.length];
+  const next = SYMBOL_POOL[(SYMBOL_POOL.indexOf(sym) + 1) % SYMBOL_POOL.length];
+  return {
+    strip: [prev, sym, next],
+    targetIdx: 1,
+    offsetY: -(1 * CELL_H - CENTER_OFFSET),
+    durationMs: 0,
+    currentSymbol: sym,
+  };
+}
 
 export default function RuletaManiakaPage() {
   const { customer, isLoggedIn, isLoading: authLoading, openAuthModal } = useCustomerAuth();
@@ -338,27 +395,31 @@ export default function RuletaManiakaPage() {
   const [grants, setGrants] = useState<RouletteGrantItem[]>([]);
   const [isLoadingData, setIsLoadingData] = useState(false);
 
-  // Estado de los 3 rodillos del slot
-  const [reelSymbols, setReelSymbols] = useState<[SlotSymbolId, SlotSymbolId, SlotSymbolId]>([
-    'BOTTLE',
-    'ESSENCE',
-    'KIT_GOLD',
+  const [reels, setReels] = useState<[ReelTrackState, ReelTrackState, ReelTrackState]>(() => [
+    makeInitialReel('BOTTLE'),
+    makeInitialReel('ESSENCE'),
+    makeInitialReel('KIT_GOLD'),
   ]);
-  const [reelSpinning, setReelSpinning] = useState<[boolean, boolean, boolean]>([false, false, false]);
-  const [isSpinning, setIsSpinning] = useState(false);
-  const [suspenseGlow, setSuspenseGlow] = useState(false);
-  const [lastBonusBanner, setLastBonusBanner] = useState<string | null>(null);
-  const [feedbackMessage, setFeedbackMessage] = useState<string | null>(null);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [spinPhase, setSpinPhase] = useState<'idle' | 'requesting' | 'spinning'>('idle');
+  const [statusTone, setStatusTone] = useState<'neutral' | 'bonus' | 'win' | 'error'>('neutral');
+  const [statusText, setStatusText] = useState<string>('Alinea 3 productos para ganar premios gratis o bonos de créditos');
+  const [creditDeltaFlash, setCreditDeltaFlash] = useState<string | null>(null);
+  const [reelWinOverlay, setReelWinOverlay] = useState<string | null>(null);
 
   const [activeVoucherPrize, setActiveVoucherPrize] = useState<RoulettePrizeItem | null>(null);
   const [voucherImageUrl, setVoucherImageUrl] = useState<string>('');
   const [isGeneratingVoucher, setIsGeneratingVoucher] = useState(false);
 
   const dialogRef = useRef<HTMLDialogElement | null>(null);
-  const spinTimersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
-  const tickerIntervalsRef = useRef<Array<ReturnType<typeof setInterval>>>([]);
+  const settleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const deltaTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingOutcomeRef = useRef<PendingOutcomePayload | null>(null);
+  const reelsRef = useRef(reels);
   const [reducedMotion, setReducedMotion] = useState(false);
+
+  useEffect(() => {
+    reelsRef.current = reels;
+  }, [reels]);
 
   useEffect(() => {
     if (typeof window === 'undefined' || !window.matchMedia) return;
@@ -371,8 +432,8 @@ export default function RuletaManiakaPage() {
 
   useEffect(() => {
     return () => {
-      spinTimersRef.current.forEach(clearTimeout);
-      tickerIntervalsRef.current.forEach(clearInterval);
+      if (settleTimerRef.current) clearTimeout(settleTimerRef.current);
+      if (deltaTimerRef.current) clearTimeout(deltaTimerRef.current);
     };
   }, []);
 
@@ -430,7 +491,6 @@ export default function RuletaManiakaPage() {
   const fetchSlotsState = useCallback(async () => {
     if (!isLoggedIn || !customer?.id) return;
     setIsLoadingData(true);
-    setErrorMessage(null);
     try {
       const token = await ensureSessionToken();
       if (!token) {
@@ -448,7 +508,7 @@ export default function RuletaManiakaPage() {
         setGrants(data.grants || []);
       }
     } catch (err) {
-      console.error('Error cargando créditos de slots:', err);
+      console.error('Error cargando créditos:', err);
     } finally {
       setIsLoadingData(false);
     }
@@ -486,28 +546,125 @@ export default function RuletaManiakaPage() {
     }
   }, []);
 
-  const handlePullSlot = async () => {
-    if (isSpinning) return;
+  const commitOutcome = useCallback(
+    (payload: PendingOutcomePayload) => {
+      if (settleTimerRef.current) {
+        clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+      pendingOutcomeRef.current = null;
+
+      const { result, balance: updatedBalance } = payload;
+      setSpinPhase('idle');
+      setBalance((prev) => ({ ...prev, ...updatedBalance }));
+
+      // Normalizar cada rodillo a una tira corta limpia centrada en el símbolo ganador (sin salto visual)
+      setReels([
+        makeInitialReel(result.reels[0]),
+        makeInitialReel(result.reels[1]),
+        makeInitialReel(result.reels[2]),
+      ]);
+
+      if (result.isPhysicalPrize && result.claimCode) {
+        const wonItem: RoulettePrizeItem = {
+          id: result.spinId,
+          outcome: result.outcome,
+          prizeLabel: result.prizeLabel || getPrizeDisplayMeta(result.outcome).title,
+          claimCode: result.claimCode,
+          claimStatus: result.claimStatus || 'PENDIENTE',
+          claimedAt: null,
+          orderNumber: result.orderNumber,
+          customerName: result.customerName,
+          createdAt: result.createdAt,
+        };
+        setPrizes((prev) => [wonItem, ...prev]);
+        setStatusTone('win');
+        setStatusText(`¡Ganaste ${wonItem.prizeLabel}! Código: ${wonItem.claimCode}`);
+        setReelWinOverlay(`¡GANASTE ${wonItem.prizeLabel.toUpperCase()}!`);
+        openPrizeVoucherModal(wonItem);
+      } else if (result.bonusCreditsAwarded > 0) {
+        const bonusStr = formatCredits(result.bonusCreditsAwarded);
+        const unitWord = result.bonusCreditsAwarded === 1 ? 'crédito' : 'créditos';
+        setStatusTone('bonus');
+        setStatusText(
+          `¡Ganaste +${bonusStr} ${unitWord} extra! Tu saldo subió a ${formatCredits(updatedBalance.availableCredits)} créditos.`
+        );
+        setReelWinOverlay(`+${bonusStr} ${unitWord.toUpperCase()} SUMADOS`);
+        setCreditDeltaFlash(`+${bonusStr}`);
+        if (deltaTimerRef.current) clearTimeout(deltaTimerRef.current);
+        deltaTimerRef.current = setTimeout(() => setCreditDeltaFlash(null), 3200);
+      } else {
+        setStatusTone('neutral');
+        setReelWinOverlay(null);
+        const isNearMiss = result.reels[0] === result.reels[1];
+        if (updatedBalance.availableCredits >= 1) {
+          setStatusText(
+            isNearMiss
+              ? `¡Casi! Te faltó el último rodillo. Te quedan ${formatCredits(updatedBalance.availableCredits)} créditos.`
+              : `Sin premio en este tiro. Te quedan ${formatCredits(updatedBalance.availableCredits)} créditos.`
+          );
+        } else if (updatedBalance.availableCredits === 0.5) {
+          setStatusText('Te queda 0.5 crédito guardado en tu cuenta para tu próxima compra.');
+        } else {
+          setStatusText('Usaste todos tus créditos disponibles.');
+        }
+      }
+
+      fetchSlotsState();
+    },
+    [fetchSlotsState, openPrizeVoucherModal]
+  );
+
+  // Botón único inteligente: si está girando, APRESURA y detiene los rodillos al instante
+  const handleMainAction = async () => {
+    // 1. Apresurar resultado si los rodillos ya están girando
+    if (spinPhase === 'spinning' && pendingOutcomeRef.current) {
+      const payload = pendingOutcomeRef.current;
+      if (settleTimerRef.current) {
+        clearTimeout(settleTimerRef.current);
+        settleTimerRef.current = null;
+      }
+      // Acelerar la transición CSS a 140ms para que los 3 rodillos frenen de golpe suavemente
+      setReels((prev) =>
+        prev.map((r) => ({
+          ...r,
+          durationMs: 140,
+          offsetY: -(r.targetIdx * CELL_H - CENTER_OFFSET),
+        })) as [ReelTrackState, ReelTrackState, ReelTrackState]
+      );
+      settleTimerRef.current = setTimeout(() => {
+        commitOutcome(payload);
+      }, 150);
+      return;
+    }
+
+    if (spinPhase !== 'idle') return;
+
     if (!isLoggedIn || !customer) {
       openAuthModal('login');
       return;
     }
+
     if (balance.availableCredits < 1) {
-      setErrorMessage(
+      setStatusTone('error');
+      setStatusText(
         balance.availableCredits === 0.5
-          ? 'Tienes 0.5 créditos acumulados. Realiza una compra en tienda online para completar tu siguiente tiro.'
-          : 'No tienes créditos disponibles. Por cada $1 de compra en tienda online recibes 1 crédito.'
+          ? 'Tienes 0.5 créditos guardados. Necesitas 1.0 crédito para tirar.'
+          : 'No tienes créditos disponibles. Por cada $1 de compra online recibes 1 crédito.'
       );
       return;
     }
 
-    setIsSpinning(true);
-    setSuspenseGlow(false);
-    setLastBonusBanner(null);
-    setFeedbackMessage(null);
-    setErrorMessage(null);
+    setSpinPhase('requesting');
+    setReelWinOverlay(null);
+    setCreditDeltaFlash('-1');
+    if (deltaTimerRef.current) clearTimeout(deltaTimerRef.current);
+    deltaTimerRef.current = setTimeout(() => setCreditDeltaFlash(null), 900);
 
-    // Descuento visual inmediato de -1.0 crédito al bajar la palanca
+    setStatusTone('neutral');
+    setStatusText('Girando... toca el botón otra vez si quieres parar rápido');
+
+    // Descuento inmediato del crédito gastado
     setBalance((prev) => ({
       ...prev,
       availableCredits: Math.max(0, Number((prev.availableCredits - 1).toFixed(1))),
@@ -517,26 +674,11 @@ export default function RuletaManiakaPage() {
     try {
       const token = await ensureSessionToken();
       if (!token) {
-        setErrorMessage('Tu sesión expiró. Vuelve a iniciar sesión para jugar.');
-        setIsSpinning(false);
+        setStatusTone('error');
+        setStatusText('Tu sesión expiró. Vuelve a iniciar sesión.');
+        setSpinPhase('idle');
         fetchSlotsState();
         return;
-      }
-
-      // Arrancar giro visual de los 3 rodillos
-      if (!reducedMotion) {
-        setReelSpinning([true, true, true]);
-        tickerIntervalsRef.current.forEach(clearInterval);
-        tickerIntervalsRef.current = [0, 1, 2].map((colIdx) =>
-          setInterval(() => {
-            setReelSymbols((prev) => {
-              const next: [SlotSymbolId, SlotSymbolId, SlotSymbolId] = [...prev];
-              const curIdx = ALL_SYMBOL_IDS.indexOf(prev[colIdx]);
-              next[colIdx] = ALL_SYMBOL_IDS[(curIdx + 1) % ALL_SYMBOL_IDS.length];
-              return next;
-            });
-          }, 85 + colIdx * 12)
-        );
       }
 
       const res = await fetch('/api/ruleta', {
@@ -549,103 +691,69 @@ export default function RuletaManiakaPage() {
       const data = await res.json();
 
       if (!res.ok || !data?.success) {
-        tickerIntervalsRef.current.forEach(clearInterval);
-        setReelSpinning([false, false, false]);
-        setErrorMessage(data?.error || 'No se pudo procesar la tirada.');
-        setIsSpinning(false);
+        setStatusTone('error');
+        setStatusText(data?.error || 'No se pudo procesar el tiro.');
+        setSpinPhase('idle');
         fetchSlotsState();
         return;
       }
 
-      const { result, balance: updatedBalance } = data;
-      const targetReels: [SlotSymbolId, SlotSymbolId, SlotSymbolId] = result.reels;
-
-      const finalizeSpinOutcome = () => {
-        setSuspenseGlow(false);
-        setIsSpinning(false);
-        setBalance((prev) => ({
-          ...prev,
-          ...updatedBalance,
-        }));
-
-        if (result.isPhysicalPrize && result.claimCode) {
-          const wonItem: RoulettePrizeItem = {
-            id: result.spinId,
-            outcome: result.outcome,
-            prizeLabel: result.prizeLabel || getPrizeDisplayMeta(result.outcome).title,
-            claimCode: result.claimCode,
-            claimStatus: result.claimStatus || 'PENDIENTE',
-            claimedAt: null,
-            orderNumber: result.orderNumber,
-            customerName: result.customerName,
-            createdAt: result.createdAt,
-          };
-          setPrizes((prev) => [wonItem, ...prev]);
-          setLastBonusBanner(`PREMIO GANADO: ${wonItem.prizeLabel.toUpperCase()}`);
-          setFeedbackMessage(`Ganaste ${wonItem.prizeLabel}. Toma captura a tu código ${wonItem.claimCode}.`);
-          openPrizeVoucherModal(wonItem);
-        } else if (result.bonusCreditsAwarded > 0) {
-          const bonusStr = formatCredits(result.bonusCreditsAwarded);
-          setLastBonusBanner(`+${bonusStr} ${result.bonusCreditsAwarded === 1 ? 'CRÉDITO DE BONO' : 'CRÉDITOS DE BONO'}`);
-          setFeedbackMessage(
-            `Bono acreditado: +${bonusStr} ${
-              result.bonusCreditsAwarded === 1 ? 'crédito sumado' : 'créditos sumados'
-            } a tu saldo. Ahora tienes ${formatCredits(updatedBalance.availableCredits)} créditos.`
-          );
-        } else {
-          const isNearMiss = targetReels[0] === targetReels[1];
-          setFeedbackMessage(
-            isNearMiss
-              ? `Estuviste cerca con 2 símbolos iguales. Te quedan ${formatCredits(updatedBalance.availableCredits)} créditos.`
-              : updatedBalance.availableCredits >= 1
-              ? `Sin combinación ganadora. Te quedan ${formatCredits(updatedBalance.availableCredits)} créditos.`
-              : updatedBalance.availableCredits === 0.5
-              ? 'Te queda 0.5 crédito guardado en tu cuenta para tu próxima recarga o compra.'
-              : 'Agotaste tus créditos disponibles.'
-          );
-        }
-
-        fetchSlotsState();
+      const payload: PendingOutcomePayload = {
+        result: data.result,
+        balance: data.balance,
       };
+      pendingOutcomeRef.current = payload;
 
       if (reducedMotion) {
-        setReelSymbols(targetReels);
-        setReelSpinning([false, false, false]);
-        finalizeSpinOutcome();
+        commitOutcome(payload);
         return;
       }
 
-      // Parada escalonada de casino: Rodillo 1 (950ms) -> Rodillo 2 (1650ms) -> Rodillo 3 (2450ms)
-      spinTimersRef.current.forEach(clearTimeout);
-      const t1 = setTimeout(() => {
-        clearInterval(tickerIntervalsRef.current[0]);
-        setReelSymbols((prev) => [targetReels[0], prev[1], prev[2]]);
-        setReelSpinning((prev) => [false, prev[1], prev[2]]);
-      }, 950);
+      // Paso 1: Construir las 3 tiras largas comenzando en el símbolo actual y colocarlas en offset inicial sin transición
+      const steps: [number, number, number] = [14, 20, 26];
+      const durations: [number, number, number] = [1250, 1750, 2250];
+      const seedBase = payload.result.spinId.charCodeAt(payload.result.spinId.length - 1) || 3;
 
-      const t2 = setTimeout(() => {
-        clearInterval(tickerIntervalsRef.current[1]);
-        setReelSymbols((prev) => [targetReels[0], targetReels[1], prev[2]]);
-        setReelSpinning((prev) => [false, false, prev[2]]);
-        if (targetReels[0] === targetReels[1]) {
-          setSuspenseGlow(true);
+      const preparedReels = [0, 1, 2].map((col) => {
+        const startSym = reelsRef.current[col].currentSymbol;
+        const endSym = payload.result.reels[col];
+        const strip = buildReelStrip(startSym, endSym, steps[col], seedBase + col * 5);
+        const startIdx = strip.length - 2;
+        return {
+          strip,
+          targetIdx: 1,
+          offsetY: -(startIdx * CELL_H - CENTER_OFFSET),
+          durationMs: 0,
+          currentSymbol: endSym,
+        };
+      }) as [ReelTrackState, ReelTrackState, ReelTrackState];
+
+      setReels(preparedReels);
+      setSpinPhase('spinning');
+
+      // Paso 2: En el siguiente frame de animación, deslizar las 3 tiras suavemente hacia abajo
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          setReels((prev) =>
+            prev.map((r, col) => ({
+              ...r,
+              durationMs: durations[col],
+              offsetY: -(r.targetIdx * CELL_H - CENTER_OFFSET),
+            })) as [ReelTrackState, ReelTrackState, ReelTrackState]
+          );
+        });
+      });
+
+      settleTimerRef.current = setTimeout(() => {
+        if (pendingOutcomeRef.current) {
+          commitOutcome(pendingOutcomeRef.current);
         }
-      }, 1650);
-
-      const t3 = setTimeout(() => {
-        clearInterval(tickerIntervalsRef.current[2]);
-        setReelSymbols(targetReels);
-        setReelSpinning([false, false, false]);
-        finalizeSpinOutcome();
-      }, 2450);
-
-      spinTimersRef.current = [t1, t2, t3];
+      }, durations[2] + 80);
     } catch (err) {
-      console.error('Error al tirar en slots:', err);
-      tickerIntervalsRef.current.forEach(clearInterval);
-      setReelSpinning([false, false, false]);
-      setErrorMessage('Error de conexión al procesar tu tirada.');
-      setIsSpinning(false);
+      console.error('Error al tirar:', err);
+      setStatusTone('error');
+      setStatusText('Error de conexión al procesar tu tirada.');
+      setSpinPhase('idle');
       fetchSlotsState();
     }
   };
@@ -666,345 +774,261 @@ export default function RuletaManiakaPage() {
       )}`
     : '#';
 
-  const getSymbolMeta = (id: SlotSymbolId) =>
-    AROMANIAK_SLOT_SYMBOLS.find((s) => s.id === id) || AROMANIAK_SLOT_SYMBOLS[0];
-
-  // Progreso visual de nivel de racha por cada 10 tiros jugados
-  const streakStep = balance.totalSpinsPlayed % 10;
-  const streakLevel = Math.floor(balance.totalSpinsPlayed / 10) + 1;
-  const streakPct = Math.min(100, Math.round((streakStep / 10) * 100));
+  const isBusy = spinPhase !== 'idle';
+  const canQuickStop = spinPhase === 'spinning';
 
   return (
-    <div className="max-w-5xl mx-auto space-y-6 sm:space-y-8 pb-10">
-      {/* ================= MÁQUINA DE SLOTS CASINO AROMANIAK ================= */}
-      <div className="clay-card p-4 sm:p-8 lg:p-9 bg-gradient-to-br from-[#FCFBF7] via-white to-[#F4EDE0] border border-amber-900/15">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-7 items-center">
-          {/* Columna Izquierda (7/12): Gabinete de Slots de 3 Rodillos */}
-          <div className="lg:col-span-7">
-            <div
-              className={`rounded-3xl p-3 sm:p-5 bg-gradient-to-b from-[#D97706] via-[#B45309] to-[#78350F] shadow-xl transition-shadow duration-300 ${
-                suspenseGlow ? 'ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.55)]' : ''
-              }`}
-            >
-              <div className="rounded-2xl bg-[#161538] p-3.5 sm:p-5 space-y-4 border border-amber-300/30">
-                {/* Marquesina Superior con Medidor Digital de Créditos */}
-                <div className="flex flex-wrap items-center justify-between gap-2 px-3.5 py-2.5 rounded-xl bg-[#25225C] border border-amber-400/40">
-                  <div>
-                    <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-amber-200/85 block">
-                      Aromaniak Casino Slots
-                    </span>
-                    <span className="text-xs sm:text-sm font-black text-white">
-                      {lastBonusBanner || 'Alinea 3 productos para ganar premios o bonos'}
-                    </span>
-                  </div>
+    <div className="max-w-3xl mx-auto space-y-6 pb-12">
+      {/* ================= ENCABEZADO LIMPIO Y SALDO DE CRÉDITOS ================= */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
+            Ruleta Maniaka
+          </h1>
+          <p className="text-xs sm:text-sm text-slate-500 font-medium mt-0.5">
+            Cada $1 de compra en tienda online equivale a 1 crédito. Gana botes y esencias a elegir, stickers y bonos de créditos.
+          </p>
+        </div>
 
-                  <div className="px-3 py-1.5 rounded-lg bg-[#0E0D26] border border-amber-400/50 text-right">
-                    <span className="text-[9px] font-bold uppercase tracking-wider text-amber-300/80 block">
-                      Créditos
-                    </span>
-                    <span className="text-lg sm:text-xl font-black font-mono text-amber-300 tabular-nums leading-none">
-                      {isLoadingData ? '…' : formatCredits(balance.availableCredits)}
-                    </span>
-                  </div>
-                </div>
-
-                {/* Ventana de 3 Rodillos */}
-                <div className="relative rounded-2xl bg-[#0D0C22] p-3 sm:p-4 border-2 border-amber-500/50">
-                  {/* Indicadores laterales de línea central de pago */}
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute left-1 top-1/2 -translate-y-1/2 w-2 h-5 rounded-r bg-amber-400 z-10"
-                  />
-                  <div
-                    aria-hidden="true"
-                    className="pointer-events-none absolute right-1 top-1/2 -translate-y-1/2 w-2 h-5 rounded-l bg-amber-400 z-10"
-                  />
-
-                  <div className="grid grid-cols-3 gap-2.5 sm:gap-3.5">
-                    {reelSymbols.map((symId, idx) => {
-                      const meta = getSymbolMeta(symId);
-                      const spinning = reelSpinning[idx];
-                      const prevSym =
-                        ALL_SYMBOL_IDS[(ALL_SYMBOL_IDS.indexOf(symId) + ALL_SYMBOL_IDS.length - 1) % ALL_SYMBOL_IDS.length];
-                      const nextSym = ALL_SYMBOL_IDS[(ALL_SYMBOL_IDS.indexOf(symId) + 1) % ALL_SYMBOL_IDS.length];
-
-                      return (
-                        <div
-                          key={idx}
-                          className={`relative rounded-xl overflow-hidden bg-[#FCFBF7] border-2 transition-all ${
-                            spinning
-                              ? 'border-amber-300'
-                              : lastBonusBanner
-                              ? 'border-emerald-400 shadow-[inset_0_0_16px_rgba(16,185,129,0.16)]'
-                              : 'border-amber-600/60'
-                          }`}
-                        >
-                          {/* Sombra cilindrica superior e inferior del rodillo */}
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-slate-900/20 to-transparent z-10"
-                          />
-                          <div
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-slate-900/20 to-transparent z-10"
-                          />
-
-                          {/* Símbolo asomando arriba */}
-                          <div className="h-7 sm:h-8 flex items-center justify-center opacity-25 scale-75 border-b border-slate-200/60">
-                            <span className="text-[9px] font-extrabold text-slate-500 uppercase">
-                              {getSymbolMeta(prevSym).name}
-                            </span>
-                          </div>
-
-                          {/* Casilla central (Línea activa de pago) */}
-                          <div
-                            style={{ backgroundColor: spinning ? '#FFFFFF' : meta.bgHex }}
-                            className={`py-3.5 sm:py-5 px-2 flex flex-col items-center justify-center text-center min-h-[118px] sm:min-h-[136px] transition-transform duration-150 ${
-                              spinning ? 'opacity-80 scale-95' : 'scale-100'
-                            }`}
-                          >
-                            <SlotProductGraphic symbolId={symId} />
-                            <span
-                              style={{ color: meta.accentHex }}
-                              className="mt-1.5 text-[11px] sm:text-xs font-black leading-tight block"
-                            >
-                              {meta.name}
-                            </span>
-                            <span className="text-[9.5px] text-slate-500 font-semibold leading-tight mt-0.5 block">
-                              {meta.subtitle}
-                            </span>
-                          </div>
-
-                          {/* Símbolo asomando abajo */}
-                          <div className="h-7 sm:h-8 flex items-center justify-center opacity-25 scale-75 border-t border-slate-200/60">
-                            <span className="text-[9px] font-extrabold text-slate-500 uppercase">
-                              {getSymbolMeta(nextSym).name}
-                            </span>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* Barra de Progreso / Nivel de Jugador & Botón de Tirada */}
-                <div className="space-y-3">
-                  {isLoggedIn && (
-                    <div className="px-3 py-2 rounded-xl bg-white/[0.06] border border-white/10 space-y-1.5">
-                      <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-300">
-                        <span>Nivel de Racha {streakLevel}</span>
-                        <span className="font-mono text-amber-300">
-                          {balance.totalSpinsPlayed} tiros · +{formatCredits(balance.bonusCredits)} créd. en bonos
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 rounded-full bg-slate-800 overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300"
-                          style={{ width: `${Math.max(6, streakPct)}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-
-                  {!isLoggedIn ? (
-                    <button
-                      type="button"
-                      onClick={() => openAuthModal('login')}
-                      className="w-full py-3.5 px-6 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-sm sm:text-base transition-colors cursor-pointer"
-                    >
-                      Iniciar Sesión para Jugar Mis Créditos
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={handlePullSlot}
-                      disabled={isSpinning || balance.availableCredits < 1}
-                      className={`w-full py-3.5 px-6 rounded-xl font-black text-sm sm:text-base transition-all flex items-center justify-center gap-2 ${
-                        isSpinning
-                          ? 'bg-amber-600/60 text-amber-100 cursor-wait'
-                          : balance.availableCredits >= 1
-                          ? 'bg-gradient-to-r from-amber-300 via-amber-400 to-amber-500 hover:from-amber-200 hover:to-amber-400 text-slate-950 shadow-md cursor-pointer active:scale-[0.99]'
-                          : 'bg-slate-800 text-slate-400 cursor-not-allowed border border-slate-700'
-                      }`}
-                    >
-                      <Coins className="w-4 h-4" />
-                      {isSpinning ? (
-                        <span>Girando rodillos...</span>
-                      ) : balance.availableCredits >= 1 ? (
-                        <span>
-                          TIRAR SLOTS · 1 CRÉDITO ({formatCredits(balance.availableCredits)} disp.)
-                        </span>
-                      ) : balance.availableCredits === 0.5 ? (
-                        <span>0.5 Créditos guardados (Necesitas 1.0 para tirar)</span>
-                      ) : (
-                        <span>Sin créditos disponibles</span>
-                      )}
-                    </button>
-                  )}
+        {isLoggedIn && (
+          <div className="flex items-center gap-2 shrink-0 self-start sm:self-auto">
+            <div className="relative px-4 py-2 rounded-2xl bg-white border border-indigo-200 shadow-xs flex items-center gap-2">
+              <Coins className="w-4 h-4 text-indigo-600 shrink-0" />
+              <div>
+                <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block leading-none">
+                  Tus Créditos
+                </span>
+                <div className="flex items-center gap-1.5 mt-0.5">
+                  <span className="text-lg font-black font-mono text-indigo-950 tabular-nums leading-none">
+                    {isLoadingData ? '…' : formatCredits(balance.availableCredits)}
+                  </span>
+                  <span
+                    className={`text-[11px] font-black font-mono px-1.5 py-0.5 rounded transition-opacity duration-200 ${
+                      creditDeltaFlash
+                        ? creditDeltaFlash.startsWith('+')
+                          ? 'bg-emerald-100 text-emerald-700 opacity-100'
+                          : 'bg-slate-100 text-slate-500 opacity-100'
+                        : 'opacity-0 pointer-events-none'
+                    }`}
+                  >
+                    {creditDeltaFlash || '+0'}
+                  </span>
                 </div>
               </div>
+            </div>
+
+            <div className="px-3.5 py-2 rounded-2xl bg-white border border-slate-200 shadow-xs text-center">
+              <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block leading-none">
+                Bonos
+              </span>
+              <span className="text-lg font-black font-mono text-emerald-600 tabular-nums leading-none mt-0.5 block">
+                +{formatCredits(balance.bonusCredits)}
+              </span>
             </div>
           </div>
+        )}
+      </div>
 
-          {/* Columna Derecha (5/12): Saldo, Acceso, Tabla de Combinaciones y Reglas */}
-          <div className="lg:col-span-5 space-y-4">
-            <div>
-              <span className="inline-block px-3 py-1 rounded-full bg-indigo-950 text-amber-200 text-[10.5px] font-extrabold uppercase tracking-wider">
-                $1.00 de compra online = 1 Crédito
+      {/* ================= SLOTS DE 3 RODILLOS DESLIZABLES (ABIERTO, CLARO Y SIN SALTOS) ================= */}
+      <div className="space-y-4">
+        {/* Escenario de los 3 rodillos */}
+        <div className="relative rounded-3xl bg-white border-2 border-indigo-200/90 shadow-md p-3 sm:p-5">
+          {/* Línea central de pago fija */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-3 sm:inset-x-5 top-1/2 -translate-y-1/2 h-[124px] rounded-2xl border-2 border-indigo-500/35 bg-indigo-50/20 z-10"
+          />
+
+          {/* Overlay claro cuando cae un bono de créditos o premio */}
+          {reelWinOverlay && (
+            <div className="pointer-events-none absolute inset-x-4 top-2.5 z-20 flex justify-center">
+              <span
+                className={`px-3.5 py-1 rounded-full text-[11px] sm:text-xs font-black tracking-wide shadow-md ${
+                  statusTone === 'win'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-indigo-600 text-white'
+                }`}
+              >
+                {reelWinOverlay}
               </span>
-              <h1 className="mt-2 text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">
-                Ruleta Maniaka · Slots
-              </h1>
-              <p className="mt-1.5 text-xs sm:text-sm text-slate-600 leading-relaxed font-medium">
-                Cada dólar de compra en nuestra tienda online te acredita <strong className="text-slate-900">1 crédito</strong>.
-                Gana <strong className="text-slate-900">botes y esencias a elegir</strong>, stickers gratis y bonos de créditos extra para seguir jugando.
-              </p>
             </div>
+          )}
 
-            {authLoading ? (
-              <div className="p-4 rounded-2xl bg-white border border-slate-200 text-xs text-slate-500 font-medium">
-                Verificando tu cuenta...
-              </div>
-            ) : !isLoggedIn ? (
-              <div className="p-4 rounded-2xl bg-white border border-slate-200/90 space-y-3">
-                <p className="text-xs sm:text-sm font-bold text-slate-800">
-                  Accede a tu cuenta para usar tus créditos
-                </p>
-                <div className="flex flex-wrap items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('login')}
-                    className="px-4 py-2.5 rounded-xl bg-indigo-950 hover:bg-indigo-900 text-white text-xs font-black inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <LogIn className="w-3.5 h-3.5" />
-                    <span>Iniciar Sesión</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => openAuthModal('register')}
-                    className="px-4 py-2.5 rounded-xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <UserPlus className="w-3.5 h-3.5 text-indigo-700" />
-                    <span>Crear Cuenta</span>
-                  </button>
+          {/* 3 Columnas de Rodillos con Deslizamiento Vertical Suave */}
+          <div className="grid grid-cols-3 gap-2 sm:gap-3.5">
+            {reels.map((reel, colIdx) => (
+              <div
+                key={colIdx}
+                style={{ height: `${VIEWPORT_H}px` }}
+                className="relative rounded-2xl bg-slate-50/70 border border-slate-200 overflow-hidden"
+              >
+                {/* Difuminado superior e inferior para efecto cilíndrico real */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-0 h-7 bg-gradient-to-b from-white via-white/80 to-transparent z-10"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white via-white/80 to-transparent z-10"
+                />
+
+                {/* Tira vertical de productos Aromaniak que baja deslizándose */}
+                <div
+                  style={{
+                    transform: `translate3d(0, ${reel.offsetY}px, 0)`,
+                    transition:
+                      reel.durationMs > 0
+                        ? `transform ${reel.durationMs}ms cubic-bezier(0.14, 0.88, 0.22, 1.02)`
+                        : 'none',
+                    willChange: 'transform',
+                  }}
+                  className="flex flex-col w-full"
+                >
+                  {reel.strip.map((sym, itemIdx) => (
+                    <SlotTile key={`${colIdx}-${itemIdx}`} symbolId={sym} />
+                  ))}
                 </div>
               </div>
-            ) : (
-              <div className="space-y-3">
-                <div className="grid grid-cols-3 gap-2">
-                  <div className="p-3 rounded-2xl bg-white border border-slate-200/90 text-center">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-slate-400 block">
-                      Créditos
-                    </span>
-                    <span className="mt-0.5 text-xl sm:text-2xl font-black font-mono text-indigo-950 block tabular-nums">
-                      {formatCredits(balance.availableCredits)}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-amber-50/70 border border-amber-200 text-center">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-amber-800 block">
-                      Bonos
-                    </span>
-                    <span className="mt-0.5 text-xl sm:text-2xl font-black font-mono text-amber-900 block tabular-nums">
-                      +{formatCredits(balance.bonusCredits)}
-                    </span>
-                  </div>
-                  <div className="p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-center">
-                    <span className="text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 block">
-                      Premios
-                    </span>
-                    <span className="mt-0.5 text-xl sm:text-2xl font-black font-mono text-emerald-800 block tabular-nums">
-                      {prizes.length}
-                    </span>
-                  </div>
-                </div>
+            ))}
+          </div>
+        </div>
 
-                {Boolean(balance.pendingConfirmationCredits && balance.pendingConfirmationCredits > 0) && (
-                  <div className="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900 font-medium flex items-center gap-2">
-                    <Clock className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-                    <span>
-                      Tienes <strong>{balance.pendingConfirmationCredits} créditos</strong> por activarse al confirmarse tu pedido reciente.
-                    </span>
-                  </div>
-                )}
+        {/* Barra de estado de ALTURA FIJA (jamás se expande ni encoge al girar) */}
+        <div
+          className={`h-12 px-4 rounded-2xl border flex items-center justify-center text-center text-xs sm:text-sm font-bold transition-colors ${
+            statusTone === 'win'
+              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+              : statusTone === 'bonus'
+              ? 'bg-indigo-50 border-indigo-300 text-indigo-800'
+              : statusTone === 'error'
+              ? 'bg-rose-50 border-rose-200 text-rose-700'
+              : 'bg-white border-slate-200 text-slate-600'
+          }`}
+        >
+          <span className="truncate">{statusText}</span>
+        </div>
 
-                {balance.availableCredits < 1 && !isSpinning && (
-                  <Link
-                    href="/"
-                    className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-700 flex items-center justify-center gap-1.5 transition-colors"
-                  >
-                    <ShoppingBag className="w-3.5 h-3.5 text-indigo-600" />
-                    <span>Comprar en tienda online ($1 = 1 crédito)</span>
-                  </Link>
-                )}
+        {/* Botón Principal de Altura Fija (Girar / Parar Ahora para apresurar) */}
+        {authLoading ? (
+          <div className="h-14 rounded-2xl bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-500">
+            Verificando tu sesión...
+          </div>
+        ) : !isLoggedIn ? (
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              type="button"
+              onClick={() => openAuthModal('login')}
+              className="h-14 rounded-2xl bg-indigo-600 hover:bg-indigo-700 text-white font-black text-sm inline-flex items-center justify-center gap-2 shadow-sm cursor-pointer transition-colors"
+            >
+              <LogIn className="w-4 h-4" />
+              <span>Iniciar Sesión</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openAuthModal('register')}
+              className="h-14 rounded-2xl bg-white hover:bg-slate-50 text-slate-800 border border-slate-300 font-extrabold text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition-colors"
+            >
+              <UserPlus className="w-4 h-4 text-indigo-600" />
+              <span>Crear Cuenta</span>
+            </button>
+          </div>
+        ) : (
+          <div className="space-y-2.5">
+            <button
+              type="button"
+              onClick={handleMainAction}
+              disabled={spinPhase === 'requesting' || (!isBusy && balance.availableCredits < 1)}
+              className={`w-full h-14 px-6 rounded-2xl font-black text-sm sm:text-base transition-colors flex items-center justify-center gap-2 shadow-sm ${
+                canQuickStop
+                  ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
+                  : spinPhase === 'requesting'
+                  ? 'bg-indigo-400 text-white cursor-wait'
+                  : balance.availableCredits >= 1
+                  ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer'
+                  : 'bg-slate-200 text-slate-500 cursor-not-allowed'
+              }`}
+            >
+              {canQuickStop ? (
+                <>
+                  <Square className="w-4 h-4 fill-current" />
+                  <span>PARAR AHORA</span>
+                </>
+              ) : spinPhase === 'requesting' ? (
+                <span>Iniciando tiro...</span>
+              ) : balance.availableCredits >= 1 ? (
+                <>
+                  <Play className="w-4 h-4 fill-current" />
+                  <span>GIRAR · 1 CRÉDITO</span>
+                </>
+              ) : (
+                <span>Sin créditos suficientes ({formatCredits(balance.availableCredits)})</span>
+              )}
+            </button>
 
-                {feedbackMessage && (
-                  <div className="p-3 rounded-xl bg-white border border-slate-200 text-xs font-bold text-slate-800">
-                    {feedbackMessage}
-                  </div>
-                )}
-
-                {errorMessage && (
-                  <div className="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700">
-                    {errorMessage}
-                  </div>
-                )}
+            {Boolean(balance.pendingConfirmationCredits && balance.pendingConfirmationCredits > 0) && (
+              <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 font-medium flex items-center gap-2">
+                <Clock className="w-4 h-4 text-amber-600 shrink-0" />
+                <span>
+                  Tienes <strong>{balance.pendingConfirmationCredits} créditos</strong> por activarse al confirmarse tu pedido reciente.
+                </span>
               </div>
             )}
 
-            {/* Tabla de Combinaciones de Productos y Bonos */}
-            <div className="rounded-2xl bg-white border border-slate-200/90 p-3.5 space-y-2">
-              <span className="text-[10.5px] font-black uppercase tracking-wider text-slate-500 block">
-                Combinaciones Ganadoras y Bonos
-              </span>
-              <div className="space-y-1.5 text-xs">
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="font-bold text-slate-800">3× Bote 100 ml</span>
-                  <span className="font-black text-emerald-700">Bote 100ml a elegir Gratis</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="font-bold text-slate-800">3× Esencia 1 Oz</span>
-                  <span className="font-black text-amber-800">Esencia 1 Oz a elegir Gratis</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="font-bold text-slate-800">3× Sticker</span>
-                  <span className="font-black text-indigo-700">Sticker a elegir Gratis</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="font-semibold text-slate-700">3× Kit Dorado</span>
-                  <span className="font-mono font-black text-amber-700">Bono Máx. +5.0 Créditos</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="font-semibold text-slate-700">2× Alcohol 1L + Kit Dorado</span>
-                  <span className="font-mono font-bold text-sky-700">+2.0 Créditos</span>
-                </div>
-                <div className="flex items-center justify-between py-1 border-b border-slate-100">
-                  <span className="font-semibold text-slate-700">3× Alcohol 1L</span>
-                  <span className="font-mono font-bold text-sky-700">+1.0 Crédito</span>
-                </div>
-                <div className="flex items-center justify-between pt-0.5">
-                  <span className="font-semibold text-slate-700">3× Gota Pura</span>
-                  <span className="font-mono font-bold text-violet-700">+0.5 Créditos</span>
-                </div>
-              </div>
-            </div>
+            {balance.availableCredits < 1 && !isBusy && (
+              <Link
+                href="/"
+                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-extrabold text-slate-700 flex items-center justify-center gap-1.5 transition-colors"
+              >
+                <ShoppingBag className="w-3.5 h-3.5 text-indigo-600" />
+                <span>Comprar en tienda online para sumar créditos ($1 = 1 crédito)</span>
+              </Link>
+            )}
+          </div>
+        )}
+      </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] text-slate-500">
-              <div className="flex items-start gap-1.5">
-                <ShieldCheck className="w-3.5 h-3.5 text-indigo-700 shrink-0 mt-0.5" />
-                <span>Los créditos usados se descuentan de inmediato y no pueden reutilizarse.</span>
-              </div>
-              <div className="flex items-start gap-1.5">
-                <Store className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
-                <span>Eliges tu bote o esencia al canjear tu captura en tienda o WhatsApp.</span>
-              </div>
-            </div>
+      {/* ================= TABLA COMPACTA DE PREMIOS Y BONOS ================= */}
+      <div className="rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-5 space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wider">
+            Qué Puedes Ganar
+          </h2>
+          <span className="text-[11px] font-semibold text-slate-400">
+            Canje manual en tienda física o WhatsApp
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50/70 border border-emerald-200/80">
+            <span className="font-bold text-slate-800">3× Bote 100 ml</span>
+            <span className="font-black text-emerald-700">Bote a elegir Gratis</span>
+          </div>
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-purple-50/70 border border-purple-200/80">
+            <span className="font-bold text-slate-800">3× Esencia 1 Oz</span>
+            <span className="font-black text-purple-700">Esencia a elegir Gratis</span>
+          </div>
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-indigo-50/70 border border-indigo-200/80">
+            <span className="font-bold text-slate-800">3× Sticker</span>
+            <span className="font-black text-indigo-700">Sticker a elegir Gratis</span>
+          </div>
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-amber-50/80 border border-amber-200/80">
+            <span className="font-bold text-slate-800">3× Bono +5</span>
+            <span className="font-mono font-black text-amber-800">+5.0 Créditos</span>
+          </div>
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span className="font-semibold text-slate-700">2× Alcohol + Bono +5</span>
+            <span className="font-mono font-bold text-indigo-700">+2.0 Créditos</span>
+          </div>
+          <div className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-200/80">
+            <span className="font-semibold text-slate-700">3× Alcohol / 3× Decant</span>
+            <span className="font-mono font-bold text-indigo-700">+1.0 / +0.5 Créditos</span>
           </div>
         </div>
       </div>
 
-      {/* ================= MIS PREMIOS GANADOS (CÓDIGOS PARA CANJE MANUAL) ================= */}
+      {/* ================= MIS PREMIOS GANADOS ================= */}
       {isLoggedIn && prizes.length > 0 && (
-        <div className="clay-card p-5 sm:p-6 bg-white space-y-4">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-5 space-y-3.5">
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
@@ -1012,45 +1036,45 @@ export default function RuletaManiakaPage() {
                 <span>Mis Premios Ganados</span>
               </h2>
               <p className="text-xs text-slate-500">
-                Abre la imagen de tu código, tómale captura e indícanos el bote, esencia o sticker que eliges al reclamarlo
+                Abre tu imagen con código, tómale captura e indícanos el producto que eliges al canjearlo
               </p>
             </div>
             <span className="text-xs font-black font-mono px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
-              {prizes.length} {prizes.length === 1 ? 'premio' : 'premios'}
+              {prizes.length}
             </span>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             {prizes.map((p) => {
               const isClaimed = p.claimStatus === 'ENTREGADO';
               return (
                 <div
                   key={p.id}
-                  className="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
+                  className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-3"
                 >
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
+                    <div className="flex items-center gap-1.5 flex-wrap">
                       <span className="font-mono text-xs font-black px-2 py-0.5 rounded bg-indigo-950 text-amber-200">
                         {p.claimCode}
                       </span>
                       <span
-                        className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded ${
+                        className={`text-[10px] font-extrabold uppercase px-1.5 py-0.5 rounded ${
                           isClaimed
                             ? 'bg-emerald-100 text-emerald-800'
                             : 'bg-amber-100 text-amber-900'
                         }`}
                       >
-                        {isClaimed ? 'Canjeado' : 'Pendiente de canje'}
+                        {isClaimed ? 'Canjeado' : 'Pendiente'}
                       </span>
                     </div>
-                    <p className="mt-1.5 text-sm font-black text-slate-900 truncate">{p.prizeLabel}</p>
-                    <p className="text-[11px] text-slate-500 font-mono">Orden {p.orderNumber}</p>
+                    <p className="mt-1 text-xs sm:text-sm font-black text-slate-900 truncate">{p.prizeLabel}</p>
+                    <p className="text-[10.5px] text-slate-500 font-mono">{p.orderNumber}</p>
                   </div>
 
                   <button
                     type="button"
                     onClick={() => openPrizeVoucherModal(p)}
-                    className="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold text-slate-800 shrink-0 cursor-pointer transition-colors"
+                    className="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-xs font-extrabold text-slate-800 shrink-0 cursor-pointer"
                   >
                     Ver Imagen
                   </button>
@@ -1063,33 +1087,31 @@ export default function RuletaManiakaPage() {
 
       {/* ================= HISTORIAL DE ÓRDENES Y CRÉDITOS ================= */}
       {isLoggedIn && grants.length > 0 && (
-        <div className="clay-card p-5 sm:p-6 bg-white space-y-3">
+        <div className="rounded-2xl bg-white border border-slate-200/90 p-4 sm:p-5 space-y-3">
           <h2 className="text-xs sm:text-sm font-black text-slate-800 uppercase tracking-wider">
-            Mis Compras y Créditos Acreditados
+            Mis Compras y Créditos
           </h2>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-400 font-bold uppercase text-[10px]">
-                  <th className="py-2 px-3">Orden</th>
-                  <th className="py-2 px-3">Compra</th>
-                  <th className="py-2 px-3 text-center">Créditos Base</th>
-                  <th className="py-2 px-3 text-center">Bonos Ganados</th>
-                  <th className="py-2 px-3 text-center">Tiros Jugados</th>
-                  <th className="py-2 px-3 text-right">Saldo Restante</th>
+                  <th className="py-2 px-2.5">Orden</th>
+                  <th className="py-2 px-2.5 text-center">Base</th>
+                  <th className="py-2 px-2.5 text-center">Bonos</th>
+                  <th className="py-2 px-2.5 text-center">Tiros</th>
+                  <th className="py-2 px-2.5 text-right">Saldo</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {grants.map((g) => (
                   <tr key={g.id}>
-                    <td className="py-2.5 px-3 font-mono font-bold text-slate-800">{g.orderNumber}</td>
-                    <td className="py-2.5 px-3 font-mono text-slate-600">${g.orderAmount.toFixed(2)}</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-bold text-slate-800">{g.creditsGranted}</td>
-                    <td className="py-2.5 px-3 text-center font-mono font-bold text-amber-700">
+                    <td className="py-2.5 px-2.5 font-mono font-bold text-slate-800">{g.orderNumber}</td>
+                    <td className="py-2.5 px-2.5 text-center font-mono font-bold text-slate-800">{g.creditsGranted}</td>
+                    <td className="py-2.5 px-2.5 text-center font-mono font-bold text-emerald-700">
                       +{formatCredits(g.bonusCredits)}
                     </td>
-                    <td className="py-2.5 px-3 text-center font-mono text-slate-500">{g.spinsUsed}</td>
-                    <td className="py-2.5 px-3 text-right font-mono font-black text-indigo-700">
+                    <td className="py-2.5 px-2.5 text-center font-mono text-slate-500">{g.spinsUsed}</td>
+                    <td className="py-2.5 px-2.5 text-right font-mono font-black text-indigo-700">
                       {formatCredits(g.remainingCredits)}
                     </td>
                   </tr>
@@ -1139,7 +1161,7 @@ export default function RuletaManiakaPage() {
           )}
         </div>
 
-        <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-medium leading-relaxed">
+        <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-xs text-indigo-950 font-medium leading-relaxed">
           <strong>Canje manual:</strong> Toma captura a la imagen y preséntala en nuestra{' '}
           <strong>tienda física (C.C. El Rosal)</strong> o escríbela por <strong>WhatsApp</strong> con el código{' '}
           <strong className="font-mono">{activeVoucherPrize?.claimCode}</strong> indicando qué modelo o aroma eliges.
