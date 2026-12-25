@@ -406,30 +406,9 @@ export default function ElSalvadorLiveSalesHero({
       const activeDepts = new Set<number>();
       orders.forEach((o) => activeDepts.add(o.deptCode));
 
-      // 1. Retícula sutil clara
-      ctx.save();
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
-      ctx.lineWidth = 1;
-      [0.25, 0.5, 0.75].forEach((ratio) => {
-        const gy = Math.round(mapY + mapH * ratio) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(12, gy);
-        ctx.lineTo(cssW - 12, gy);
-        ctx.stroke();
-      });
-      [0.2, 0.4, 0.6, 0.8].forEach((ratio) => {
-        const gx = Math.round(mapX + mapW * ratio) + 0.5;
-        ctx.beginPath();
-        ctx.moveTo(gx, 12);
-        ctx.lineTo(gx, cssH - 12);
-        ctx.stroke();
-      });
-      ctx.restore();
-
-      // 2. Matriz de píxeles de El Salvador (morado claro de alta visibilidad sobre fondo claro)
+      // 1. Matriz uniforme en morado claro suave (fondo limpio sin ruido visual que opaque los puntos)
       const cellPitch = mapW / 96;
-      const baseDotR = Math.max(1.35, Math.min(2.7, cellPitch * 0.33));
-      const rimDotR = baseDotR * 1.18;
+      const dotR = Math.max(1.2, Math.min(1.9, cellPitch * 0.24));
 
       for (let i = 0; i < pixels.length; i++) {
         const px = pixels[i];
@@ -437,171 +416,173 @@ export default function ElSalvadorLiveSalesHero({
         const y = mapY + px.ny * mapH;
 
         const deptHasSales = activeDepts.has(px.dept);
-        const shimmer = reducedMotionRef.current
-          ? 0.5
-          : 0.5 + 0.5 * Math.sin(px.nx * 5.2 - px.ny * 2.4 - t * 1.2);
 
-        let proximityEnergy = 0;
-        for (let h = 0; h < hotspots.length; h++) {
-          const hs = hotspots[h];
-          const dx = px.nx - hs.nx;
-          const dy = (px.ny - hs.ny) * 0.56;
-          const d2 = dx * dx + dy * dy;
-          if (d2 < 0.0042) {
-            const e = 1 - d2 / 0.0042;
-            if (e > proximityEnergy) proximityEnergy = e;
-          }
-        }
-
-        let r = baseDotR;
         if (px.edge === 2) {
-          r = rimDotR + proximityEnergy * 0.35;
-          const alpha = Math.min(0.98, 0.78 + shimmer * 0.14 + proximityEnergy * 0.14);
-          ctx.fillStyle =
-            proximityEnergy > 0.25
-              ? `rgba(124, 58, 237, ${alpha.toFixed(3)})`
-              : `rgba(139, 92, 246, ${alpha.toFixed(3)})`;
+          // Contorno nacional y costas en morado claro definido
+          ctx.fillStyle = 'rgba(139, 92, 246, 0.58)';
+          ctx.beginPath();
+          ctx.arc(x, y, dotR * 1.12, 0, Math.PI * 2);
+          ctx.fill();
         } else if (px.edge === 1) {
-          const alpha = Math.min(0.9, (deptHasSales ? 0.62 : 0.52) + shimmer * 0.1 + proximityEnergy * 0.25);
-          ctx.fillStyle = `rgba(147, 51, 234, ${alpha.toFixed(3)})`;
+          // Divisiones departamentales muy sutiles
+          ctx.fillStyle = 'rgba(167, 139, 250, 0.42)';
+          ctx.beginPath();
+          ctx.arc(x, y, dotR * 0.92, 0, Math.PI * 2);
+          ctx.fill();
         } else {
-          r = baseDotR * (0.96 + proximityEnergy * 0.22);
-          const baseAlpha = deptHasSales ? 0.56 : 0.42;
-          const alpha = Math.min(0.92, baseAlpha + shimmer * 0.1 + proximityEnergy * 0.35);
-          ctx.fillStyle =
-            proximityEnergy > 0.15 || deptHasSales
-              ? `rgba(139, 92, 246, ${alpha.toFixed(3)})`
-              : `rgba(167, 139, 250, ${alpha.toFixed(3)})`;
+          // Relleno interior morado pastel limpio y homogéneo
+          ctx.fillStyle = deptHasSales
+            ? 'rgba(167, 139, 250, 0.36)'
+            : 'rgba(196, 181, 253, 0.32)';
+          ctx.beginPath();
+          ctx.arc(x, y, dotR * 0.9, 0, Math.PI * 2);
+          ctx.fill();
         }
-
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI * 2);
-        ctx.fill();
       }
 
-      // 3. Siglas departamentales
+      // 2. Referencias limpias de las 4 ciudades principales con halo blanco para máxima lectura
+      const keyAnchors = [
+        { label: 'Santa Ana', lat: 14.08, lng: -89.56 },
+        { label: 'San Salvador', lat: 13.78, lng: -89.22 },
+        { label: 'San Miguel', lat: 13.57, lng: -88.18 },
+        { label: 'La Unión', lat: 13.42, lng: -87.84 },
+      ];
       ctx.save();
-      ctx.font = '700 9px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+      ctx.font = '700 10.5px system-ui, -apple-system, sans-serif';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      for (let i = 0; i < deptHubEntries.length; i++) {
-        const dh = deptHubEntries[i];
-        const dx = mapX + dh.nx * mapW;
-        const dy = mapY + dh.ny * mapH;
-        const isActiveDept = activeDepts.has(dh.dept);
-        ctx.fillStyle = isActiveDept ? 'rgba(5, 150, 105, 0.85)' : 'rgba(100, 116, 139, 0.48)';
-        ctx.fillText(dh.shortLabel, dx, dy - 10);
+      ctx.lineJoin = 'round';
+      for (const anchor of keyAnchors) {
+        const pt = projectLatLngToMap(anchor.lat, anchor.lng);
+        const ax = mapX + pt.nx * mapW;
+        const ay = mapY + pt.ny * mapH;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.lineWidth = 3.5;
+        ctx.strokeText(anchor.label, ax, ay);
+        ctx.fillStyle = 'rgba(71, 85, 105, 0.78)';
+        ctx.fillText(anchor.label, ax, ay);
       }
       ctx.restore();
 
-      // 4. Sucursal Central (C.C. El Rosal, San Salvador)
+      // 3. Sucursal Central (C.C. El Rosal, San Salvador)
       const hqX = mapX + hqNorm.nx * mapW;
       const hqY = mapY + hqNorm.ny * mapH;
 
-      // 5. Arcos desde Central hacia envíos en el país
-      for (let i = 0; i < orders.length; i++) {
-        const ord = orders[i];
-        if (ord.isStoreWalkIn) continue;
-        const ox = mapX + ord.nx * mapW;
-        const oy = mapY + ord.ny * mapH;
-        const dist = Math.hypot(ox - hqX, oy - hqY);
-        if (dist < 10) continue;
-
-        const isSelected = activeId === ord.id;
-        const midX = (hqX + ox) * 0.5;
-        const midY = (hqY + oy) * 0.5 - Math.min(50, dist * 0.25);
-
-        ctx.save();
-        ctx.strokeStyle =
-          ord.channel === 'ONLINE'
-            ? isSelected
-              ? 'rgba(79, 70, 229, 0.85)'
-              : 'rgba(79, 70, 229, 0.32)'
-            : isSelected
-            ? 'rgba(5, 150, 105, 0.85)'
-            : 'rgba(5, 150, 105, 0.32)';
-        ctx.lineWidth = isSelected ? 2 : 1.15;
-        ctx.beginPath();
-        ctx.moveTo(hqX, hqY);
-        ctx.quadraticCurveTo(midX, midY, ox, oy);
-        ctx.stroke();
-
-        if (!reducedMotionRef.current && (isSelected || i < 10)) {
-          const u = (t * 0.42 + i * 0.19) % 1;
-          const inv = 1 - u;
-          const pxArc = inv * inv * hqX + 2 * inv * u * midX + u * u * ox;
-          const pyArc = inv * inv * hqY + 2 * inv * u * midY + u * u * oy;
-          ctx.fillStyle = ord.channel === 'ONLINE' ? '#4f46e5' : '#059669';
+      // 4. Mostrar arco limpio SOLO para la orden seleccionada/activa (cero telaraña de líneas)
+      const selectedOrder = orders.find((o) => o.id === activeId) || orders[0] || null;
+      if (selectedOrder && !selectedOrder.isStoreWalkIn) {
+        const sx = mapX + selectedOrder.nx * mapW;
+        const sy = mapY + selectedOrder.ny * mapH;
+        const dist = Math.hypot(sx - hqX, sy - hqY);
+        if (dist >= 12) {
+          const midX = (hqX + sx) * 0.5;
+          const midY = (hqY + sy) * 0.5 - Math.min(46, dist * 0.24);
+          ctx.save();
+          ctx.strokeStyle = selectedOrder.channel === 'ONLINE' ? 'rgba(37, 99, 235, 0.65)' : 'rgba(5, 150, 105, 0.65)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([5, 4]);
           ctx.beginPath();
-          ctx.arc(pxArc, pyArc, isSelected ? 2.5 : 1.7, 0, Math.PI * 2);
-          ctx.fill();
+          ctx.moveTo(hqX, hqY);
+          ctx.quadraticCurveTo(midX, midY, sx, sy);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          if (!reducedMotionRef.current) {
+            const u = (t * 0.45) % 1;
+            const inv = 1 - u;
+            const pxArc = inv * inv * hqX + 2 * inv * u * midX + u * u * sx;
+            const pyArc = inv * inv * hqY + 2 * inv * u * midY + u * u * sy;
+            ctx.fillStyle = selectedOrder.channel === 'ONLINE' ? '#2563eb' : '#059669';
+            ctx.beginPath();
+            ctx.arc(pxArc, pyArc, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
         }
-        ctx.restore();
       }
 
-      // Marcador de Sucursal Central
-      ctx.save();
-      ctx.translate(hqX, hqY);
-      ctx.rotate(Math.PI / 4);
-      ctx.fillStyle = '#d97706';
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.5;
-      ctx.fillRect(-3.8, -3.8, 7.6, 7.6);
-      ctx.strokeRect(-3.8, -3.8, 7.6, 7.6);
-      ctx.restore();
+      // 5. Puntos agrupados por municipio (alto contraste con borde blanco nítido y contador)
+      const sortedHotspots = [...hotspots].sort((a, b) => a.ordersCount - b.ordersCount);
+      for (const hs of sortedHotspots) {
+        const hx = mapX + hs.nx * mapW;
+        const hy = mapY + hs.ny * mapH;
+        const isOnlineDominant = hs.onlineCount >= hs.posCount;
+        const isSelectedSpot = Boolean(
+          selectedOrder &&
+            ((hs.isStoreWalkIn && selectedOrder.isStoreWalkIn) ||
+              (!hs.isStoreWalkIn &&
+                !selectedOrder.isStoreWalkIn &&
+                hs.deptCode === selectedOrder.deptCode &&
+                hs.municipality.toUpperCase() === selectedOrder.municipality.toUpperCase()))
+        );
 
-      // 6. Puntos de cada compra del día
-      for (let i = orders.length - 1; i >= 0; i--) {
-        const ord = orders[i];
-        const ox = mapX + ord.nx * mapW;
-        const oy = mapY + ord.ny * mapH;
-        const isSelected = activeId === ord.id;
-        const isLatest = i === 0;
-        const isOnline = ord.channel === 'ONLINE';
+        const fillHex = hs.isStoreWalkIn
+          ? '#d97706'
+          : isOnlineDominant
+          ? '#2563eb'
+          : '#059669';
+        const rgb = hs.isStoreWalkIn
+          ? '217, 119, 6'
+          : isOnlineDominant
+          ? '37, 99, 235'
+          : '5, 150, 105';
 
-        const coreRgb = isOnline ? '79, 70, 229' : '16, 185, 129';
-        const brightHex = isOnline ? '#4f46e5' : '#059669';
+        const pinRadius =
+          hs.ordersCount >= 15
+            ? 12.5
+            : hs.ordersCount >= 5
+            ? 10.5
+            : hs.ordersCount >= 2
+            ? 8.5
+            : 6;
 
-        const haloR = isSelected ? 20 : isLatest ? 16 : 11;
-        const halo = ctx.createRadialGradient(ox, oy, 1, ox, oy, haloR);
-        halo.addColorStop(0, `rgba(${coreRgb}, ${isSelected ? '0.42' : '0.28'})`);
-        halo.addColorStop(1, `rgba(${coreRgb}, 0)`);
-        ctx.fillStyle = halo;
-        ctx.beginPath();
-        ctx.arc(ox, oy, haloR, 0, Math.PI * 2);
-        ctx.fill();
-
-        if (!reducedMotionRef.current && (isSelected || isLatest)) {
-          const phase = (t * 0.65 + (isSelected ? 0 : 0.35)) % 1;
-          const ringR = 5 + phase * (isSelected ? 22 : 16);
-          const ringAlpha = (1 - phase) * (isSelected ? 0.75 : 0.48);
-          ctx.strokeStyle = `rgba(${coreRgb}, ${ringAlpha.toFixed(3)})`;
-          ctx.lineWidth = isSelected ? 1.8 : 1.25;
+        // Onda pulso suave solo en el punto seleccionado
+        if (!reducedMotionRef.current && isSelectedSpot) {
+          const phase = (t * 0.65) % 1;
+          const ringR = pinRadius + 2 + phase * 18;
+          const ringAlpha = (1 - phase) * 0.65;
+          ctx.strokeStyle = `rgba(${rgb}, ${ringAlpha.toFixed(3)})`;
+          ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.arc(ox, oy, ringR, 0, Math.PI * 2);
+          ctx.arc(hx, hy, ringR, 0, Math.PI * 2);
           ctx.stroke();
         }
 
-        if (isSelected) {
-          ctx.strokeStyle = `rgba(${coreRgb}, 0.85)`;
-          ctx.lineWidth = 1.4;
-          ctx.beginPath();
-          ctx.arc(ox, oy, 9, 0, Math.PI * 2);
-          ctx.stroke();
-        }
+        // Sombra limpia para despegar el pin del fondo morado claro
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.25)';
+        ctx.shadowBlur = 7;
+        ctx.shadowOffsetY = 2;
 
-        ctx.fillStyle = brightHex;
-        ctx.beginPath();
-        ctx.arc(ox, oy, isSelected ? 4.8 : 3.8, 0, Math.PI * 2);
-        ctx.fill();
-
+        // Aro blanco grueso de contraste
         ctx.fillStyle = '#ffffff';
         ctx.beginPath();
-        ctx.arc(ox, oy, isSelected ? 2.0 : 1.5, 0, Math.PI * 2);
+        ctx.arc(hx, hy, pinRadius + 2.4, 0, Math.PI * 2);
         ctx.fill();
+        ctx.restore();
+
+        // Círculo sólido de alto contraste
+        ctx.fillStyle = fillHex;
+        ctx.beginPath();
+        ctx.arc(hx, hy, pinRadius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Número de compras dentro si hay 2+ compras en ese punto
+        if (hs.ordersCount >= 2) {
+          ctx.fillStyle = '#ffffff';
+          ctx.font = `800 ${hs.ordersCount >= 100 ? 8.5 : 9.5}px ui-monospace, SFMono-Regular, Menlo, monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(hs.ordersCount), hx, hy + 0.5);
+        } else {
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(hx, hy, 2.2, 0, Math.PI * 2);
+          ctx.fill();
+        }
       }
 
-      // 7. Ondas al entrar una compra nueva en vivo
+      // 6. Ondas al entrar una compra nueva en vivo
       if (!reducedMotionRef.current && burstsRef.current.length > 0) {
         const activeBursts: ShockwaveBurst[] = [];
         for (const b of burstsRef.current) {
@@ -610,16 +591,16 @@ export default function ElSalvadorLiveSalesHero({
           activeBursts.push(b);
           const bx = mapX + b.nx * mapW;
           const by = mapY + b.ny * mapH;
-          const rgb = b.channel === 'ONLINE' ? '79, 70, 229' : '16, 185, 129';
+          const rgb = b.channel === 'ONLINE' ? '37, 99, 235' : '5, 150, 105';
 
           for (let waveIdx = 0; waveIdx < 2; waveIdx++) {
             const localT = elapsed - waveIdx * 0.35;
             if (localT < 0 || localT > 2.6) continue;
             const p = localT / 2.6;
-            const radius = 6 + p * 50;
-            const alpha = Math.pow(1 - p, 1.6) * 0.75;
+            const radius = 8 + p * 44;
+            const alpha = Math.pow(1 - p, 1.6) * 0.8;
             ctx.strokeStyle = `rgba(${rgb}, ${alpha.toFixed(3)})`;
-            ctx.lineWidth = 2.0 - p * 1.1;
+            ctx.lineWidth = 2.2 - p * 1.1;
             ctx.beginPath();
             ctx.arc(bx, by, radius, 0, Math.PI * 2);
             ctx.stroke();
@@ -741,34 +722,49 @@ export default function ElSalvadorLiveSalesHero({
     const mapX = (rect.width - mapW) * 0.5;
     const mapY = (rect.height - mapH) * 0.5;
 
-    let closestOrd: LiveSaleOrderDto | null = null;
-    let minDist = 24;
+    let closestHotspot: LiveSaleHotspotDto | null = null;
+    let minDist = 26;
 
-    for (const ord of data.orders) {
-      const ox = mapX + ord.nx * mapW;
-      const oy = mapY + ord.ny * mapH;
-      const d = Math.hypot(px - ox, py - oy);
+    for (const hs of data.hotspots) {
+      const hx = mapX + hs.nx * mapW;
+      const hy = mapY + hs.ny * mapH;
+      const d = Math.hypot(px - hx, py - hy);
       if (d < minDist) {
         minDist = d;
-        closestOrd = ord;
+        closestHotspot = hs;
       }
     }
 
-    if (!closestOrd) {
+    if (!closestHotspot) {
       setHoveredSpot(null);
       return;
     }
 
-    setHighlightedOrderId(closestOrd.id);
+    const matchingOrder = data.orders.find((o) =>
+      closestHotspot!.isStoreWalkIn
+        ? o.isStoreWalkIn
+        : !o.isStoreWalkIn &&
+          o.deptCode === closestHotspot!.deptCode &&
+          o.municipality.toUpperCase() === closestHotspot!.municipality.toUpperCase()
+    );
+    if (matchingOrder) setHighlightedOrderId(matchingOrder.id);
+
+    const marginPct =
+      closestHotspot.totalSales > 0
+        ? Number(((closestHotspot.totalProfit / closestHotspot.totalSales) * 100).toFixed(1))
+        : 0;
+
     setHoveredSpot({
-      screenX: Math.min(rect.width - 130, Math.max(130, mapX + closestOrd.nx * mapW)),
-      screenY: Math.max(54, mapY + closestOrd.ny * mapH - 14),
-      title: closestOrd.locationLabel,
-      subtitle: `${closestOrd.orderNumber} · ${closestOrd.customerName}`,
-      totalSales: closestOrd.total,
-      totalProfit: closestOrd.profit,
-      marginPct: closestOrd.marginPct,
-      channel: closestOrd.channel,
+      screenX: Math.min(rect.width - 130, Math.max(130, mapX + closestHotspot.nx * mapW)),
+      screenY: Math.max(58, mapY + closestHotspot.ny * mapH - 16),
+      title: closestHotspot.locationLabel,
+      subtitle: `${closestHotspot.ordersCount} ${
+        closestHotspot.ordersCount === 1 ? 'compra' : 'compras'
+      } (${closestHotspot.onlineCount} web · ${closestHotspot.posCount} local)`,
+      totalSales: closestHotspot.totalSales,
+      totalProfit: closestHotspot.totalProfit,
+      marginPct,
+      channel: closestHotspot.onlineCount >= closestHotspot.posCount ? 'ONLINE' : 'POS',
     });
   }, []);
 
@@ -840,17 +836,17 @@ export default function ElSalvadorLiveSalesHero({
       {/* Mapa de El Salvador + Lista de órdenes del período */}
       <div className="mt-4 grid grid-cols-1 xl:grid-cols-12 gap-4 sm:gap-5 items-stretch">
         {/* Mapa (7/12) */}
-        <div className="xl:col-span-7 flex flex-col justify-between rounded-2xl bg-slate-50/90 border border-slate-200/80 overflow-hidden relative min-h-[290px] sm:min-h-[390px]">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3.5 pb-1 z-10">
-            <span className="text-xs font-extrabold text-slate-700">
-              Mapa de Compras · El Salvador
-            </span>
-
-            {highlightedOrder ? (
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white border border-slate-200 text-[11px] max-w-full truncate shadow-2xs">
+        <div className="xl:col-span-7 flex flex-col justify-between rounded-2xl bg-white border border-slate-200/80 overflow-hidden relative min-h-[290px] sm:min-h-[390px]">
+          <div className="flex flex-wrap items-center justify-end gap-2 px-4 pt-3 pb-0 z-10 min-h-[34px]">
+            {highlightedOrder && (
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-50 border border-slate-200 text-[11px] max-w-full truncate">
                 <span
-                  className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                    highlightedOrder.channel === 'ONLINE' ? 'bg-indigo-600' : 'bg-emerald-600'
+                  className={`h-2 w-2 rounded-full shrink-0 ${
+                    highlightedOrder.isStoreWalkIn
+                      ? 'bg-amber-600'
+                      : highlightedOrder.channel === 'ONLINE'
+                      ? 'bg-blue-600'
+                      : 'bg-emerald-600'
                   }`}
                 />
                 <span className="text-slate-700 font-semibold truncate">
@@ -861,10 +857,6 @@ export default function ElSalvadorLiveSalesHero({
                   ${highlightedOrder.total.toFixed(2)}
                 </span>
               </div>
-            ) : (
-              <span className="text-[11px] text-slate-400 font-medium">
-                14 departamentos
-              </span>
             )}
           </div>
 
@@ -909,17 +901,17 @@ export default function ElSalvadorLiveSalesHero({
             )}
           </div>
 
-          <div className="px-4 py-2.5 border-t border-slate-200/70 bg-white/80 flex flex-wrap items-center gap-4 text-[10.5px] text-slate-600 font-medium">
+          <div className="px-4 py-2.5 border-t border-slate-100 bg-slate-50/70 flex flex-wrap items-center gap-4 text-[10.5px] text-slate-600 font-semibold">
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-indigo-600" />
+              <span className="h-2.5 w-2.5 rounded-full bg-blue-600 ring-2 ring-white shadow-2xs" />
               <span>Online</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rounded-full bg-emerald-600" />
-              <span>Local / POS</span>
+              <span className="h-2.5 w-2.5 rounded-full bg-emerald-600 ring-2 ring-white shadow-2xs" />
+              <span>Local / Envío POS</span>
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="h-2 w-2 rotate-45 bg-amber-600 inline-block" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-600 ring-2 ring-white shadow-2xs" />
               <span>Sucursal El Rosal</span>
             </span>
           </div>
