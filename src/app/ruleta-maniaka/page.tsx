@@ -396,6 +396,16 @@ export default function RuletaManiakaPage() {
   const [hasLoadedOnce, setHasLoadedOnce] = useState(false);
   const [isLoadingData, setIsLoadingData] = useState(false);
   const cachedTokenRef = useRef<string | null>(null);
+  const customerRef = useRef(customer);
+  const loadedCustomerIdRef = useRef<string | null>(null);
+  const quickStopQueuedRef = useRef(false);
+
+  useEffect(() => {
+    customerRef.current = customer;
+    if (customer?.sessionToken) {
+      cachedTokenRef.current = customer.sessionToken;
+    }
+  }, [customer]);
 
   const [reels, setReels] = useState<[ReelTrackState, ReelTrackState, ReelTrackState]>(() => [
     makeInitialReel('BOTTLE'),
@@ -470,10 +480,11 @@ export default function RuletaManiakaPage() {
   }, []);
 
   const ensureSessionToken = useCallback(async (): Promise<string | null> => {
-    if (!customer?.id) return null;
-    if (customer.sessionToken) {
-      cachedTokenRef.current = customer.sessionToken;
-      return customer.sessionToken;
+    const cur = customerRef.current;
+    if (!cur?.id) return null;
+    if (cur.sessionToken) {
+      cachedTokenRef.current = cur.sessionToken;
+      return cur.sessionToken;
     }
     if (cachedTokenRef.current) return cachedTokenRef.current;
     try {
@@ -482,9 +493,9 @@ export default function RuletaManiakaPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           action: 'get_token',
-          customerId: customer.id,
-          email: customer.email || '',
-          phone: customer.phone || '',
+          customerId: cur.id,
+          email: cur.email || '',
+          phone: cur.phone || '',
         }),
       });
       const data = await res.json();
@@ -493,10 +504,11 @@ export default function RuletaManiakaPage() {
     } catch {
       return null;
     }
-  }, [customer]);
+  }, []);
 
   const fetchSlotsState = useCallback(async (opts: { silent?: boolean } = {}) => {
-    if (!isLoggedIn || !customer?.id) return;
+    const cur = customerRef.current;
+    if (!cur?.id) return;
     if (!opts.silent) setIsLoadingData(true);
     try {
       const token = await ensureSessionToken();
@@ -514,18 +526,35 @@ export default function RuletaManiakaPage() {
         setPrizes(data.prizes || []);
         setGrants(data.grants || []);
         setHasLoadedOnce(true);
+        try {
+          sessionStorage.setItem(`ruleta_bal_${cur.id}`, JSON.stringify(data.balance));
+        } catch {}
       }
     } catch (err) {
       console.error('Error cargando créditos:', err);
     } finally {
       if (!opts.silent) setIsLoadingData(false);
     }
-  }, [isLoggedIn, customer?.id, ensureSessionToken]);
+  }, [ensureSessionToken]);
 
+  // Cargar saldo UNA sola vez por cliente (nunca re-disparar al refrescar foco o token, evitando parpadeos)
   useEffect(() => {
-    if (isLoggedIn && customer?.id) {
-      fetchSlotsState();
-    } else {
+    const cid = customer?.id || null;
+    if (isLoggedIn && cid) {
+      if (loadedCustomerIdRef.current === cid) return;
+      loadedCustomerIdRef.current = cid;
+      try {
+        const cached = sessionStorage.getItem(`ruleta_bal_${cid}`);
+        if (cached) {
+          setBalance(JSON.parse(cached));
+          setHasLoadedOnce(true);
+        }
+      } catch {}
+      fetchSlotsState({ silent: false });
+    } else if (!authLoading && !isLoggedIn) {
+      loadedCustomerIdRef.current = null;
+      cachedTokenRef.current = null;
+      setHasLoadedOnce(false);
       setBalance({
         purchasedCredits: 0,
         bonusCredits: 0,
@@ -537,7 +566,7 @@ export default function RuletaManiakaPage() {
       setPrizes([]);
       setGrants([]);
     }
-  }, [isLoggedIn, customer?.id, fetchSlotsState]);
+  }, [isLoggedIn, authLoading, customer?.id, fetchSlotsState]);
 
   const openPrizeVoucherModal = useCallback(async (prize: RoulettePrizeItem) => {
     setActiveVoucherPrize(prize);
@@ -563,8 +592,17 @@ export default function RuletaManiakaPage() {
       pendingOutcomeRef.current = null;
 
       const { result, balance: updatedBalance } = payload;
+      quickStopQueuedRef.current = false;
       setSpinPhase('idle');
-      setBalance((prev) => ({ ...prev, ...updatedBalance }));
+      setBalance((prev) => {
+        const merged = { ...prev, ...updatedBalance };
+        try {
+          if (customerRef.current?.id) {
+            sessionStorage.setItem(`ruleta_bal_${customerRef.current.id}`, JSON.stringify(merged));
+          }
+        } catch {}
+        return merged;
+      });
 
       // Normalizar cada rodillo a una tira corta limpia centrada en el símbolo ganador (sin salto visual)
       setReels([
@@ -621,8 +659,15 @@ export default function RuletaManiakaPage() {
     [openPrizeVoucherModal]
   );
 
-  // Botón único ágil: si está girando, frena al instante; al iniciar, arranca de inmediato
+  // Botón único ágil: arranca el giro al instante (0ms) y permite frenar en cualquier momento
   const handleMainAction = async () => {
+    // 1. Si está pidiendo al servidor, marcar freno inmediato apenas llegue la respuesta
+    if (spinPhase === 'requesting') {
+      quickStopQueuedRef.current = true;
+      return;
+    }
+
+    // 2. Si los rodillos ya están en fase de aterrizaje, frenarlos al instante
     if (spinPhase === 'spinning' && pendingOutcomeRef.current) {
       const payload = pendingOutcomeRef.current;
       if (settleTimerRef.current) {
@@ -632,13 +677,13 @@ export default function RuletaManiakaPage() {
       setReels((prev) =>
         prev.map((r) => ({
           ...r,
-          durationMs: 110,
+          durationMs: 95,
           offsetY: -(r.targetIdx * CELL_H - CENTER_OFFSET),
         })) as [ReelTrackState, ReelTrackState, ReelTrackState]
       );
       settleTimerRef.current = setTimeout(() => {
         commitOutcome(payload);
-      }, 120);
+      }, 105);
       return;
     }
 
@@ -659,14 +704,16 @@ export default function RuletaManiakaPage() {
       return;
     }
 
+    // Arrancar rodillos en 0ms inmediatamente (sensación instantánea)
+    quickStopQueuedRef.current = false;
     setSpinPhase('requesting');
     setReelWinOverlay(null);
     setCreditDeltaFlash('-1');
     if (deltaTimerRef.current) clearTimeout(deltaTimerRef.current);
-    deltaTimerRef.current = setTimeout(() => setCreditDeltaFlash(null), 700);
+    deltaTimerRef.current = setTimeout(() => setCreditDeltaFlash(null), 650);
 
     setStatusTone('neutral');
-    setStatusText('Girando... toca Parar si quieres ver el resultado rápido');
+    setStatusText('Girando... toca Parar para ver el resultado al instante');
 
     setBalance((prev) => ({
       ...prev,
@@ -707,13 +754,13 @@ export default function RuletaManiakaPage() {
       };
       pendingOutcomeRef.current = payload;
 
-      if (reducedMotion) {
+      if (reducedMotion || quickStopQueuedRef.current) {
         commitOutcome(payload);
         return;
       }
 
-      const steps: [number, number, number] = [12, 16, 20];
-      const durations: [number, number, number] = [950, 1300, 1650];
+      const steps: [number, number, number] = [8, 12, 16];
+      const durations: [number, number, number] = [620, 880, 1140];
       const seedBase = payload.result.spinId.charCodeAt(payload.result.spinId.length - 1) || 3;
 
       const preparedReels = [0, 1, 2].map((col) => {
@@ -749,7 +796,7 @@ export default function RuletaManiakaPage() {
         if (pendingOutcomeRef.current) {
           commitOutcome(pendingOutcomeRef.current);
         }
-      }, durations[2] + 60);
+      }, durations[2] + 50);
     } catch (err) {
       console.error('Error al tirar:', err);
       setStatusTone('error');
@@ -776,12 +823,13 @@ export default function RuletaManiakaPage() {
     : '#';
 
   const isBusy = spinPhase !== 'idle';
-  const canQuickStop = spinPhase === 'spinning';
+  const canQuickStop = spinPhase === 'spinning' || spinPhase === 'requesting';
+  const loopStrip: SlotSymbolId[] = [...SYMBOL_POOL, ...SYMBOL_POOL];
 
   return (
     <div className="max-w-4xl mx-auto space-y-6 pb-12">
       {/* ================= BURBUJA AMPLIA Y AIREADA DE LA RULETA MANIAKA ================= */}
-      <section className="rounded-[28px] bg-white border border-slate-200/90 shadow-[0_14px_40px_-14px_rgba(79,70,229,0.14)] p-5 sm:p-8 lg:p-10 space-y-6">
+      <section className="slot-no-select rounded-[28px] bg-white border border-slate-200/90 shadow-[0_14px_40px_-14px_rgba(79,70,229,0.14)] p-5 sm:p-8 lg:p-10 space-y-6">
         {/* Cabecera superior bien delimitada */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
           <div>
@@ -872,21 +920,29 @@ export default function RuletaManiakaPage() {
                   className="pointer-events-none absolute inset-x-0 bottom-0 h-7 bg-gradient-to-t from-white via-white/80 to-transparent z-10"
                 />
 
-                <div
-                  style={{
-                    transform: `translate3d(0, ${reel.offsetY}px, 0)`,
-                    transition:
-                      reel.durationMs > 0
-                        ? `transform ${reel.durationMs}ms cubic-bezier(0.14, 0.88, 0.22, 1.02)`
-                        : 'none',
-                    willChange: 'transform',
-                  }}
-                  className="flex flex-col w-full"
-                >
-                  {reel.strip.map((sym, itemIdx) => (
-                    <SlotTile key={`${colIdx}-${itemIdx}`} symbolId={sym} />
-                  ))}
-                </div>
+                {spinPhase === 'requesting' && !reducedMotion ? (
+                  <div className="flex flex-col w-full slot-reel-fast-loop">
+                    {loopStrip.map((sym, itemIdx) => (
+                      <SlotTile key={`loop-${colIdx}-${itemIdx}`} symbolId={sym} />
+                    ))}
+                  </div>
+                ) : (
+                  <div
+                    style={{
+                      transform: `translate3d(0, ${reel.offsetY}px, 0)`,
+                      transition:
+                        reel.durationMs > 0
+                          ? `transform ${reel.durationMs}ms cubic-bezier(0.14, 0.88, 0.22, 1.02)`
+                          : 'none',
+                      willChange: 'transform',
+                    }}
+                    className="flex flex-col w-full"
+                  >
+                    {reel.strip.map((sym, itemIdx) => (
+                      <SlotTile key={`${colIdx}-${itemIdx}`} symbolId={sym} />
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
@@ -936,12 +992,10 @@ export default function RuletaManiakaPage() {
               <button
                 type="button"
                 onClick={handleMainAction}
-                disabled={spinPhase === 'requesting' || (!isBusy && balance.availableCredits < 1)}
-                className={`min-w-[215px] sm:min-w-[240px] h-11 px-7 rounded-xl font-black text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 shadow-sm ${
+                disabled={!isBusy && balance.availableCredits < 1}
+                className={`slot-no-select min-w-[215px] sm:min-w-[240px] h-11 px-7 rounded-xl font-black text-xs sm:text-sm transition-colors inline-flex items-center justify-center gap-2 shadow-sm ${
                   canQuickStop
                     ? 'bg-amber-400 hover:bg-amber-300 text-slate-950 cursor-pointer'
-                    : spinPhase === 'requesting'
-                    ? 'bg-indigo-500 text-white cursor-wait'
                     : balance.availableCredits >= 1
                     ? 'bg-indigo-600 hover:bg-indigo-700 text-white cursor-pointer'
                     : 'bg-slate-200 text-slate-500 cursor-not-allowed'
@@ -950,17 +1004,17 @@ export default function RuletaManiakaPage() {
                 {canQuickStop ? (
                   <>
                     <Square className="w-3.5 h-3.5 fill-current" />
-                    <span>Parar ahora</span>
+                    <span className="pointer-events-none select-none">Parar ahora</span>
                   </>
-                ) : spinPhase === 'requesting' ? (
-                  <span>Girando...</span>
                 ) : balance.availableCredits >= 1 ? (
                   <>
                     <Play className="w-3.5 h-3.5 fill-current" />
-                    <span>Girar · 1 crédito</span>
+                    <span className="pointer-events-none select-none">Girar · 1 crédito</span>
                   </>
                 ) : (
-                  <span>Sin créditos ({formatCredits(balance.availableCredits)})</span>
+                  <span className="pointer-events-none select-none">
+                    Sin créditos ({formatCredits(balance.availableCredits)})
+                  </span>
                 )}
               </button>
 

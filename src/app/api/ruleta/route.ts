@@ -319,15 +319,20 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const customer = await getAuthenticatedCustomer(request);
-    if (!customer) {
+    const authHeader = request.headers.get('authorization') || '';
+    const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.substring(7).trim() : null;
+    const tokenPayload = verifyCustomerToken(bearerToken);
+    if (!tokenPayload?.customerId) {
       return NextResponse.json(
         { success: false, requiresAuth: true, error: 'Inicia sesión para jugar con tus créditos.' },
         { status: 401 }
       );
     }
 
-    // Ejecución rápida en una sola transacción; solo sincronizar órdenes si no hay saldo local suficiente
+    const customerId = tokenPayload.customerId;
+    const customerEmail = tokenPayload.email || null;
+
+    // Ejecución rápida en una sola transacción; solo consulta Customer si gana premio físico o necesita sincronizar órdenes
     const runSpinTransaction = async () =>
       prisma.$transaction(async (tx) => {
         const lockedGrants = await tx.$queryRaw<
@@ -341,7 +346,7 @@ export async function POST(request: Request) {
         >`
           SELECT "id", "orderNumber", "spinsGranted", "spinsUsed", "bonusHalfCredits"
           FROM "roulette_order_grants"
-          WHERE "customerId" = ${customer.id}
+          WHERE "customerId" = ${customerId}
           ORDER BY "createdAt" ASC, "id" ASC
           FOR UPDATE
         `;
@@ -385,8 +390,17 @@ export async function POST(request: Request) {
 
         const isPhysicalPrize = isPhysicalPrizeOutcome(roll.outcome);
         let claimCode: string | null = null;
+        let resolvedName = customerEmail ? customerEmail.split('@')[0] : 'Cliente Aromaniak';
+        let resolvedPhone: string | null = null;
 
         if (isPhysicalPrize) {
+          const custInfo = await tx.customer.findUnique({
+            where: { id: customerId },
+            select: { name: true, phone: true },
+          });
+          if (custInfo?.name) resolvedName = custInfo.name;
+          if (custInfo?.phone) resolvedPhone = custInfo.phone;
+
           for (let attempt = 0; attempt < 6; attempt++) {
             const candidate = generateClaimCode();
             const exists = await tx.rouletteSpin.findUnique({
@@ -407,10 +421,10 @@ export async function POST(request: Request) {
           data: {
             grantId: targetGrant.id,
             spinIndex: nextSpinIndex,
-            customerId: customer.id,
-            customerName: customer.name || 'Cliente Aromaniak',
-            customerEmail: customer.email || null,
-            customerPhone: customer.phone || null,
+            customerId,
+            customerName: resolvedName,
+            customerEmail,
+            customerPhone: resolvedPhone,
             orderNumber: targetGrant.orderNumber,
             outcome: roll.outcome,
             prizeLabel: roll.prizeLabel,
@@ -442,7 +456,7 @@ export async function POST(request: Request) {
       spinResult = await runSpinTransaction();
     } catch (err: any) {
       if (err?.message === 'NO_CREDITS_AVAILABLE') {
-        await syncCustomerOrderGrants(customer);
+        await syncCustomerOrderGrants({ id: customerId, email: customerEmail });
         spinResult = await runSpinTransaction();
       } else {
         throw err;
