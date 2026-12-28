@@ -61,6 +61,8 @@ export const metadata: Metadata = {
     "dpg perfumeria el salvador",
     "galaxolide 50% dep el salvador",
     "galaxolide fijador de perfume",
+    "etilen brasilato el salvador",
+    "etilen brasilato fijador de perfume",
     "almizcle fijador para perfumes",
     "solvente para perfumeria el salvador",
     "venta de esencias por onza",

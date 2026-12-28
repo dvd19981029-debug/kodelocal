@@ -92,9 +92,10 @@ export async function generateMetadata({
   const isEssence = product.category === 'Esencias para Perfume';
   const isDipropilenglicol = product.id.includes('dipropilenglicol') || product.name.toLowerCase().includes('dipropilenglicol');
   const isGalaxolide = product.id.includes('galaxolide') || product.name.toLowerCase().includes('galaxolide');
+  const isEtilenBrasilato = product.id.includes('etilen-brasilato') || product.name.toLowerCase().includes('etilen brasilato');
   const isGiftBox = product.id.includes('caja-') || product.name.toLowerCase().includes('caja');
   const isFestiveBox = product.id === 'caja-regalo-edicion-fiestas';
-  const isFixativeOrSolvent = isDipropilenglicol || isGalaxolide;
+  const isFixativeOrSolvent = isDipropilenglicol || isGalaxolide || isEtilenBrasilato;
 
   const title = isSticker
     ? `${product.name} - Etiqueta Adhesiva para Frasco de Perfume`
@@ -106,6 +107,8 @@ export async function generateMetadata({
     ? `Fijador / Humectante (20 ml) - MP-191 Dipropilenglicol (DPG)`
     : isGalaxolide
     ? `Fijador Almizclado (20 ml) - Galaxolide 50% DEP`
+    : isEtilenBrasilato
+    ? `Fijador Almizclado Puro (20 ml) - MP-0501 Etilen Brasilato 100%`
     : isFestiveBox
     ? `Caja de Regalo Edición Fiestas para Perfume 100ml - Empaque de Presentación`
     : isGiftBox
@@ -124,6 +127,8 @@ export async function generateMetadata({
     ? `MP-191 Dipropilenglicol (DPG, CAS 25265-71-8) en gotero de 20 ml: fijador de perfumería, solvente, cosolvente y humectante 100% inodoro para aumentar la fijación y duración de perfumes en El Salvador. Entregas a domicilio o retiro en local.`
     : isGalaxolide
     ? `Galaxolide 50% DEP (MP-99, CAS 1222-05-5) en gotero de 20 ml: fijador de perfumería almizclado (musk dulce floral) y potenciador de estela para perfumería fina en El Salvador. Norma IFRA sin alérgenos. Entregas a domicilio o retiro en local.`
+    : isEtilenBrasilato
+    ? `MP-0501 Etilen Brasilato 100% (Musk T, CAS 105-95-3) en gotero de 20 ml: fijador almizclado macrocíclico puro de larga duración para perfumes florales, amaderados, dulces y cálidos en El Salvador. Entregas a domicilio o retiro en local.`
     : isFestiveBox
     ? `Caja de Regalo Edición Fiestas (10 cm ancho × 14 cm alto × 5.5 cm profundidad) en cartulina blanca mate con ilustraciones en tinta violeta y recuadro frontal para sticker o dedicatoria. Caben todos los modelos de botes de 100 ml dentro ($0.60 c/u). Entregas a domicilio en El Salvador o retiro en C.C. El Rosal.`
     : isGiftBox
@@ -154,6 +159,18 @@ export async function generateMetadata({
         'potenciador de estela perfume',
         'cas 1222-05-5',
         'mp-99 galaxolide',
+        'insumos de perfumeria el salvador',
+      ]
+    : isEtilenBrasilato
+    ? [
+        'etilen brasilato el salvador',
+        'etilen brasilato fijador de perfume',
+        'ethylene brassylate el salvador',
+        'musk t perfumeria',
+        'fijador almizclado puro',
+        'fijador de perfumeria el salvador',
+        'cas 105-95-3',
+        'mp-0501 etilen brasilato',
         'insumos de perfumeria el salvador',
       ]
     : isGiftBox
@@ -228,9 +245,10 @@ export default async function ProductLayout({
   const isBottle = product && !isSticker ? (product.category?.toLowerCase().includes('bote') || product.name.toLowerCase().includes('bote')) : false;
   const isDipropilenglicol = product ? (product.id.includes('dipropilenglicol') || product.name.toLowerCase().includes('dipropilenglicol')) : false;
   const isGalaxolide = product ? (product.id.includes('galaxolide') || product.name.toLowerCase().includes('galaxolide')) : false;
+  const isEtilenBrasilato = product ? (product.id.includes('etilen-brasilato') || product.name.toLowerCase().includes('etilen brasilato')) : false;
   const isGiftBox = product ? (product.id.includes('caja-') || product.name.toLowerCase().includes('caja')) : false;
   const isFestiveBox = product?.id === 'caja-regalo-edicion-fiestas';
-  const isFixativeOrSolvent = isDipropilenglicol || isGalaxolide;
+  const isFixativeOrSolvent = isDipropilenglicol || isGalaxolide || isEtilenBrasilato;
 
   const jsonLd = product ? {
     '@context': 'https://schema.org',
@@ -243,6 +261,8 @@ export default async function ProductLayout({
       ? `${displayName} - Fijador y Solvente de Perfumería`
       : isGalaxolide
       ? `${displayName} - Fijador de Perfumería Almizclado`
+      : isEtilenBrasilato
+      ? `${displayName} - Fijador Almizclado Puro 100%`
       : displayName,
     category: isFixativeOrSolvent ? 'Fijadores e Insumos de Perfumería' : product.category,
     description: isSticker
@@ -253,6 +273,8 @@ export default async function ProductLayout({
       ? `MP-191 Dipropilenglicol (DPG, CAS 25265-71-8) en gotero de 20 ml: fijador de perfumería, solvente, cosolvente y humectante 100% inodoro para aumentar la fijación y duración de perfumes en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
       : isGalaxolide
       ? `Galaxolide 50% DEP (MP-99, CAS 1222-05-5) en gotero de 20 ml: fijador de perfumería almizclado (musk dulce floral) y potenciador de estela para perfumería fina en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
+      : isEtilenBrasilato
+      ? `MP-0501 Etilen Brasilato 100% (Musk T, CAS 105-95-3) en gotero de 20 ml: fijador almizclado macrocíclico puro de larga duración para perfumes florales, amaderados, dulces y cálidos en El Salvador. Entregas a domicilio a todo El Salvador o retiro en local.`
       : isFestiveBox
       ? `Caja de Regalo Edición Fiestas (10 cm ancho × 14 cm alto × 5.5 cm profundidad) en cartulina blanca mate con diseño fino en tinta violeta y recuadro frontal para etiqueta o dedicatoria. Caben todos nuestros modelos de botes de 100 ml dentro ($0.60 c/u). Entregas a domicilio a todo El Salvador o retiro en local.`
       : isGiftBox

@@ -1545,7 +1545,7 @@ export default function ProductDetailPage() {
                   <span className="text-slate-400">
                     {isSticker
                       ? 'Inspirado en:'
-                      : (product.id.includes('dipropilenglicol') || product.id.includes('galaxolide'))
+                      : (product.id.includes('dipropilenglicol') || product.id.includes('galaxolide') || product.id.includes('etilen-brasilato') || product.name.toLowerCase().includes('etilen brasilato'))
                       ? 'Compuesto:'
                       : 'Categoría:'}
                   </span>
@@ -1556,6 +1556,8 @@ export default function ProductDetailPage() {
                       ? 'MP-191 Dipropilenglicol (DPG)'
                       : product.id.includes('galaxolide')
                       ? 'Galaxolide 50% DEP (MP-99)'
+                      : (product.id.includes('etilen-brasilato') || product.name.toLowerCase().includes('etilen brasilato'))
+                      ? 'MP-0501 Etilen Brasilato 100% (Musk T)'
                       : 'Insumos de Perfumería'}
                   </strong>
                   <span className="text-slate-300">•</span>
@@ -2319,6 +2321,84 @@ export default function ProductDetailPage() {
                     </ul>
                   </div>
                 </>
+              ) : (product.id.includes('etilen-brasilato') || product.name.toLowerCase().includes('etilen brasilato')) ? (
+                <>
+                  {/* Tarjeta 1: Ficha Técnica Oficial (APAESA MP-0501) */}
+                  <div className="clay-card p-4 sm:p-5 rounded-3xl bg-white border border-slate-100 space-y-4 shadow-xs">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
+                      <h3 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                        <Sparkles className="w-4 h-4 text-amber-500" />
+                        <span>Ficha Técnica Oficial (Etilen Brasilato 100%)</span>
+                      </h3>
+                      <span className="text-[10.5px] font-bold text-slate-400 font-mono">
+                        MP-0501 · CAS 105-95-3
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Código & CAS</span>
+                        <strong className="text-xs sm:text-sm font-bold text-slate-800">MP-0501 · 105-95-3</strong>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Perfil Olfativo</span>
+                        <strong className="text-xs sm:text-sm font-bold text-slate-800">Musk Limpio, Dulce, Cremoso</strong>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Pureza</span>
+                        <strong className="text-xs sm:text-sm font-bold text-slate-800">100% Puro (Macrocíclico)</strong>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Densidad</span>
+                        <strong className="text-xs sm:text-sm font-bold text-slate-800">~1.018 g/mL (20°C)</strong>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Solubilidad</span>
+                        <strong className="text-xs sm:text-sm font-bold text-slate-800">Alcohol y Esencias</strong>
+                      </div>
+                      <div className="p-3 rounded-2xl bg-slate-50 border border-slate-100 flex flex-col">
+                        <span className="text-[10px] font-black uppercase text-slate-400">Presentación</span>
+                        <strong className="text-xs sm:text-sm font-bold text-indigo-700">Gotero 20 ml · 12m</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Tarjeta 2: Recomendaciones de Uso y Dosificación */}
+                  <div className="clay-card p-4 sm:p-5 rounded-3xl bg-white border border-slate-100 space-y-3 shadow-xs">
+                    <h4 className="text-xs sm:text-sm font-black text-slate-900 uppercase tracking-wider flex items-center gap-2">
+                      <Droplets className="w-4 h-4 text-indigo-600" />
+                      <span>Recomendaciones de Uso y Dosificación (Para 100 ml)</span>
+                    </h4>
+                    <p className="text-xs text-slate-600 leading-relaxed">
+                      El <strong>Etilen Brasilato 100%</strong> (<em>Musk T</em>) es un fijador almizclado macrocíclico puro y líquido que prolonga la duración en piel, suaviza la salida del alcohol y redondea las notas de fondo. Al ser <strong>puro al 100%</strong>, se agrega directamente junto a la esencia y el alcohol perfumero sin necesidad de dilución previa; mezcla suavemente y deja <strong>macerar de 48 a 72 horas</strong> en un lugar fresco y oscuro.
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                      <div className="p-2.5 rounded-xl bg-indigo-50/60 border border-indigo-100/80 text-[11px] font-bold text-indigo-950 flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-indigo-600 shrink-0 mt-0.5" />
+                        <span><strong>Máx. 10 gotas / 100 ml:</strong> perfumes florales, amaderados, dulces y cálidos.</span>
+                      </div>
+                      <div className="p-2.5 rounded-xl bg-amber-50/60 border border-amber-100/80 text-[11px] font-bold text-amber-950 flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-amber-600 shrink-0 mt-0.5" />
+                        <span><strong>Máx. 5 gotas / 100 ml:</strong> perfumes frescos, cítricos y acuáticos (para mantener su frescura).</span>
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-slate-500 leading-relaxed pt-0.5">
+                      <strong>Tip importante:</strong> si preparas tu perfume con alcohol perfumero que ya contiene fijador (DPG), respeta este máximo de gotas y <strong>no agregues DPG adicional</strong> para conservar una excelente proyección.
+                    </p>
+                  </div>
+
+                  {/* Tarjeta 3: Seguridad y Almacenamiento */}
+                  <div className="clay-card p-4 sm:p-5 rounded-3xl bg-amber-50/40 border border-amber-200/80 space-y-2.5 shadow-xs">
+                    <h4 className="text-xs sm:text-sm font-black text-amber-950 uppercase tracking-wider flex items-center gap-2">
+                      <ShieldAlert className="w-4 h-4 text-amber-600 shrink-0" />
+                      <span>Seguridad, Manipulación y Almacenamiento</span>
+                    </h4>
+                    <ul className="text-[11.5px] text-slate-700 space-y-1.5 leading-relaxed font-medium">
+                      <li>• <strong>Uso exclusivo en perfumería:</strong> No ingerir ni aplicar puro directamente sobre la piel sin diluir en alcohol perfumero.</li>
+                      <li>• <strong>Primeros auxilios:</strong> <em>Ojos:</em> enjuagar con abundante agua limpia durante 15 minutos y consultar al médico si persiste irritación. <em>Piel:</em> lavar con agua y jabón.</li>
+                      <li>• <strong>Almacenamiento:</strong> Conservar bien cerrado en un lugar fresco y ventilado (<strong>15 °C a 25 °C</strong>), alejado de la luz solar directa y fuera del alcance de niños (Vida útil: 12 meses).</li>
+                    </ul>
+                  </div>
+                </>
               ) : (product.id.includes('piseta') || product.name.toLowerCase().includes('piseta') || product.id.includes('embudo') || product.name.toLowerCase().includes('embudo')) ? (
                 <div className="clay-card p-4 sm:p-5 rounded-3xl bg-white border border-slate-100 space-y-4 shadow-xs">
                   <div className="flex items-center justify-between border-b border-slate-100 pb-2.5">
@@ -2521,6 +2601,21 @@ export default function ProductDetailPage() {
               <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
                 <span className="text-[9.5px] font-black uppercase text-slate-400 block">Almacenaje</span>
                 <span className="text-xs font-bold text-indigo-700">15–25 °C · IFRA OK</span>
+              </div>
+            </div>
+          ) : (product.id.includes('etilen-brasilato') || product.name.toLowerCase().includes('etilen brasilato')) ? (
+            <div className="grid grid-cols-3 gap-2 pt-1 text-center">
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Código CAS</span>
+                <span className="text-xs font-bold text-slate-800">105-95-3 (MP-0501)</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Pureza</span>
+                <span className="text-xs font-bold text-slate-800">100% Puro · Musk</span>
+              </div>
+              <div className="p-2.5 rounded-2xl bg-slate-50 border border-slate-100">
+                <span className="text-[9.5px] font-black uppercase text-slate-400 block">Dosis / 100 ml</span>
+                <span className="text-xs font-bold text-indigo-700">Máx. 5–10 gotas</span>
               </div>
             </div>
           ) : (product.id.includes('piseta') || product.name.toLowerCase().includes('piseta') || product.id.includes('embudo') || product.name.toLowerCase().includes('embudo')) ? (

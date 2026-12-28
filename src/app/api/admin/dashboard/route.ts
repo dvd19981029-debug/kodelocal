@@ -207,7 +207,7 @@ export async function GET(request: Request) {
       { key: 'botes', label: 'Botes', subtitle: 'Frascos de vidrio 100ml' },
       { key: 'alcohol', label: 'Alcohol', subtitle: '1L, ½L y alcohol perfumero' },
       { key: 'equipo', label: 'Equipo', subtitle: 'Piseta, embudo' },
-      { key: 'fijadores', label: 'Fijadores', subtitle: 'Galaxolide, Dipropilenglicol' },
+      { key: 'fijadores', label: 'Fijadores', subtitle: 'Galaxolide, Dipropilenglicol, Etilen Brasilato' },
       { key: 'cajas', label: 'Cajas', subtitle: 'Edición Fiestas y genéricas' },
       { key: 'stickers', label: 'Stickers', subtitle: 'Etiquetas de fragancias' },
     ];
@@ -264,8 +264,10 @@ export async function GET(request: Request) {
       if (
         pid.includes('galaxolide') ||
         pid.includes('dipropilenglicol') ||
+        pid.includes('etilen-brasilato') ||
         rawLower.includes('galaxolide') ||
         rawLower.includes('dipropilenglicol') ||
+        rawLower.includes('etilen brasilato') ||
         (rawLower.includes('fijador') && !rawLower.includes('alcohol') && !rawLower.includes('litro'))
       ) {
         return 'fijadores';

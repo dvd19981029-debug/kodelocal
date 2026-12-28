@@ -2070,6 +2070,26 @@ export const INITIAL_PRODUCTS: ProductItem[] = [
     "stockHalf": 0
   },
   {
+    "id": "etilen-brasilato-20ml",
+    "sku": "MP-0501",
+    "barcode": "741999000MP-0501",
+    "name": "MP-0501 Etilen Brasilato 100% (20 ml)",
+    "officialName": "Fijador Almizclado Puro (20 ml)",
+    "brand": "",
+    "gender": "Unisex",
+    "category": "Insumos y Materia Prima",
+    "unit": "20 ML",
+    "price": 2.25,
+    "cost": 0.56,
+    "stock": 0,
+    "minStock": 10,
+    "imageUrl": "/images/insumos/etilen_brasilato_20ml.jpg",
+    "description": "MP-0501 Etilen Brasilato 100% (Musk T) • Fijador almizclado puro de larga duración (Máx. 10 gotas en florales, amaderados, dulces y cálidos; máx. 5 gotas en frescos/cítricos)",
+    "isAvailableOnline": true,
+    "puesto": "D3",
+    "stockHalf": 0
+  },
+  {
     "id": "decant-10ml-tapa-plateada",
     "sku": "INS-DEC-10-P",
     "barcode": "741999000INS-DEC-10-P",
