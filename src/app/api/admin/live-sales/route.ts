@@ -84,11 +84,23 @@ function cleanPreviewItemName(rawName: string, rawPres?: string | null): string 
   return shortBase.length > 34 ? `${shortBase.slice(0, 32)}…` : shortBase;
 }
 
-function getPeriodStart(period: string): Date {
+let cachedLiveProducts: { ts: number; data: any[] } | null = null;
+const LIVE_PRODUCTS_TTL_MS = 90_000;
+
+function getPeriodRange(period: string): { gte: Date; lt?: Date } {
   const productionStart = new Date('2026-10-14T00:00:00-06:00');
   const now = new Date();
   const svDateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
   const [year, month] = svDateStr.split('-');
+
+  if (period === 'ayer') {
+    const todayStart = new Date(`${svDateStr}T00:00:00-06:00`);
+    const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
+    return {
+      gte: yesterdayStart < productionStart ? productionStart : yesterdayStart,
+      lt: todayStart,
+    };
+  }
 
   let start = productionStart;
   if (period === 'hoy') {
@@ -101,7 +113,7 @@ function getPeriodStart(period: string): Date {
     start = new Date(`${year}-01-01T00:00:00-06:00`);
   }
 
-  return start < productionStart ? productionStart : start;
+  return { gte: start < productionStart ? productionStart : start };
 }
 
 export async function GET(request: Request) {
@@ -115,15 +127,35 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const period = (searchParams.get('period') || 'hoy') as 'hoy' | '7d' | 'mes' | 'anio' | 'todo';
+    const period = (searchParams.get('period') || 'hoy') as 'hoy' | 'ayer' | '7d' | 'mes' | 'anio' | 'todo';
 
     const now = new Date();
     const svDateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
-    const startOfPeriodSv = getPeriodStart(period);
+    const periodRange = getPeriodRange(period);
+
+    const productsPromise =
+      cachedLiveProducts && Date.now() - cachedLiveProducts.ts < LIVE_PRODUCTS_TTL_MS
+        ? Promise.resolve(cachedLiveProducts.data)
+        : prisma.product
+            .findMany({
+              select: {
+                id: true,
+                name: true,
+                officialName: true,
+                unit: true,
+                price: true,
+                cost: true,
+                category: { select: { name: true } },
+              },
+            })
+            .then((rows) => {
+              cachedLiveProducts = { ts: Date.now(), data: rows };
+              return rows;
+            });
 
     const [orders, sales, products] = await Promise.all([
       prisma.ecommerceOrder.findMany({
-        where: { createdAt: { gte: startOfPeriodSv } },
+        where: { createdAt: periodRange },
         include: {
           items: true,
           customer: {
@@ -137,7 +169,7 @@ export async function GET(request: Request) {
         orderBy: { createdAt: 'desc' },
       }),
       prisma.sale.findMany({
-        where: { createdAt: { gte: startOfPeriodSv } },
+        where: { createdAt: periodRange },
         include: {
           items: true,
           customer: {
@@ -158,17 +190,7 @@ export async function GET(request: Request) {
         },
         orderBy: { createdAt: 'desc' },
       }),
-      prisma.product.findMany({
-        select: {
-          id: true,
-          name: true,
-          officialName: true,
-          unit: true,
-          price: true,
-          cost: true,
-          category: { select: { name: true } },
-        },
-      }),
+      productsPromise,
     ]);
 
     // Mapas de costos reales por producto y catálogo de botes para kits "Arma tu propio perfume"

@@ -45,7 +45,7 @@ interface LiveSalesApiResponse {
 }
 
 interface ElSalvadorLiveSalesHeroProps {
-  period?: 'hoy' | '7d' | 'mes' | 'anio' | 'todo';
+  period?: 'hoy' | 'ayer' | '7d' | 'mes' | 'anio' | 'todo';
   onLiveSaleArrived?: () => void;
 }
 
@@ -85,6 +85,8 @@ export default function ElSalvadorLiveSalesHero({
   const knownOrderIdsRef = useRef<Set<string> | null>(null);
   const reducedMotionRef = useRef(false);
   const onLiveSaleArrivedRef = useRef(onLiveSaleArrived);
+  const periodCacheRef = useRef<Record<string, { ts: number; data: LiveSalesApiResponse }>>({});
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     onLiveSaleArrivedRef.current = onLiveSaleArrived;
@@ -122,13 +124,30 @@ export default function ElSalvadorLiveSalesHero({
 
   const fetchLiveSales = useCallback(
     async (opts: { silent?: boolean } = {}) => {
-      if (!opts.silent) setIsInitialLoading(true);
+      if (abortRef.current) {
+        abortRef.current.abort();
+      }
+      const controller = new AbortController();
+      abortRef.current = controller;
+
+      const cached = periodCacheRef.current[period];
+      const hasFreshCache = Boolean(cached && Date.now() - cached.ts < 120_000);
+      if (hasFreshCache && cached && !opts.silent) {
+        setLiveData(cached.data);
+        setIsInitialLoading(false);
+      } else if (!opts.silent) {
+        setIsInitialLoading(true);
+      }
+
       try {
         const res = await fetch(`/api/admin/live-sales?period=${encodeURIComponent(period)}`, {
           cache: 'no-store',
+          signal: controller.signal,
         });
         const json: LiveSalesApiResponse = await res.json();
-        if (!json?.success) return;
+        if (!json?.success || controller.signal.aborted) return;
+
+        periodCacheRef.current[period] = { ts: Date.now(), data: json };
 
         const incomingIds = new Set(json.orders.map((o) => o.id));
         const previousKnown = knownOrderIdsRef.current;
@@ -179,10 +198,12 @@ export default function ElSalvadorLiveSalesHero({
         if (newlyArrivedOrders.length > 0) {
           onLiveSaleArrivedRef.current?.();
         }
-      } catch (err) {
-        console.warn('Error consultando ventas en vivo:', err);
+      } catch (err: any) {
+        if (err?.name !== 'AbortError') {
+          console.warn('Error consultando ventas en vivo:', err);
+        }
       } finally {
-        if (!opts.silent) setIsInitialLoading(false);
+        if (!opts.silent && !controller.signal.aborted) setIsInitialLoading(false);
       }
     },
     [period]
@@ -288,6 +309,8 @@ export default function ElSalvadorLiveSalesHero({
   const periodLabel =
     period === 'hoy'
       ? 'Hoy'
+      : period === 'ayer'
+      ? 'Ayer'
       : period === '7d'
       ? 'Últimos 7 días'
       : period === 'mes'

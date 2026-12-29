@@ -6,11 +6,203 @@ import { RULETA_PROMO_START_DATE, PHYSICAL_PRIZE_OUTCOMES } from '@/lib/ruletaMa
 
 export const dynamic = 'force-dynamic';
 
-function getPeriodFilter(period: string) {
+interface GlobalDashboardSnapshot {
+  ts: number;
+  products: any[];
+  blogPosts: any[];
+  allHistoricalOrders: any[];
+  allHistoricalSales: any[];
+  rouletteAgg: {
+    _sum: {
+      spinsGranted: number | null;
+      spinsUsed: number | null;
+      bonusHalfCredits: number | null;
+    };
+  };
+  rouletteOrdersCount: number;
+  rouletteSpinsAll: any[];
+}
+
+let cachedGlobalSnapshot: GlobalDashboardSnapshot | null = null;
+const GLOBAL_SNAPSHOT_TTL_MS = 90_000;
+
+async function getGlobalDashboardSnapshot(
+  productionStartDate: Date,
+  forceRefresh: boolean
+): Promise<GlobalDashboardSnapshot> {
+  if (!forceRefresh && cachedGlobalSnapshot && Date.now() - cachedGlobalSnapshot.ts < GLOBAL_SNAPSHOT_TTL_MS) {
+    return cachedGlobalSnapshot;
+  }
+
+  const [products, blogPosts, allHistoricalOrders, allHistoricalSales] = await Promise.all([
+    prisma.product.findMany({
+      where: { isActive: true },
+      select: {
+        id: true,
+        name: true,
+        officialName: true,
+        description: true,
+        unit: true,
+        stock: true,
+        stockHalf: true,
+        minStock: true,
+        price: true,
+        priceHalfOunce: true,
+        cost: true,
+        supplier: true,
+        gender: true,
+        isAvailableOnline: true,
+        puesto: true,
+        category: {
+          select: { name: true },
+        },
+      },
+    }),
+    prisma.blogPost.findMany({
+      where: { isPublished: true },
+      select: {
+        id: true,
+        title: true,
+        slug: true,
+        category: true,
+        readingTimeMin: true,
+        viewsCount: true,
+        publishedAt: true,
+        createdAt: true,
+      },
+      orderBy: { viewsCount: 'desc' },
+    }),
+    prisma.ecommerceOrder.findMany({
+      where: { createdAt: { gte: productionStartDate } },
+      select: {
+        id: true,
+        orderNumber: true,
+        customerId: true,
+        customerName: true,
+        customerPhone: true,
+        customerEmail: true,
+        department: true,
+        subtotal: true,
+        total: true,
+        paymentMethod: true,
+        paymentStatus: true,
+        orderStatus: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+    prisma.sale.findMany({
+      where: { createdAt: { gte: productionStartDate } },
+      select: {
+        id: true,
+        saleNumber: true,
+        total: true,
+        paymentMethod: true,
+        paymentStatus: true,
+        orderStatus: true,
+        createdAt: true,
+        customer: {
+          select: {
+            id: true,
+            name: true,
+            phone: true,
+            email: true,
+            department: true,
+          },
+        },
+      },
+      orderBy: { createdAt: 'desc' },
+    }),
+  ]);
+
+  // Sincronizar grants de Ruleta Maniaka solo cuando se renueva el snapshot global (máx cada 90s)
+  const eligibleRouletteOrders = allHistoricalOrders.filter((o) => {
+    if (!o.customerId) return false;
+    if (o.createdAt < RULETA_PROMO_START_DATE) return false;
+    if (o.orderStatus === 'CANCELADO') return false;
+    return (
+      o.paymentStatus === 'COMPLETED' ||
+      o.orderStatus === 'CONFIRMADO' ||
+      o.orderStatus === 'EN_PREPARACION' ||
+      o.orderStatus === 'EN_RUTA' ||
+      o.orderStatus === 'ENTREGADO'
+    );
+  });
+
+  if (eligibleRouletteOrders.length > 0) {
+    const grantsPayload = eligibleRouletteOrders
+      .map((o) => {
+        const amount = Number(o.subtotal) > 0 ? Number(o.subtotal) : Number(o.total || 0);
+        const spins = Math.floor(amount);
+        return {
+          orderId: o.id,
+          orderNumber: o.orderNumber,
+          customerId: o.customerId as string,
+          orderAmount: Number(amount.toFixed(2)),
+          spinsGranted: spins,
+        };
+      })
+      .filter((g) => g.spinsGranted >= 1);
+
+    if (grantsPayload.length > 0) {
+      try {
+        await prisma.rouletteOrderGrant.createMany({
+          data: grantsPayload,
+          skipDuplicates: true,
+        });
+      } catch {
+        // Ignorar colisiones concurrentes
+      }
+    }
+  }
+
+  const [rouletteAgg, rouletteOrdersCount, rouletteSpinsAll] = await Promise.all([
+    prisma.rouletteOrderGrant.aggregate({
+      _sum: {
+        spinsGranted: true,
+        spinsUsed: true,
+        bonusHalfCredits: true,
+      },
+    }),
+    prisma.rouletteOrderGrant.count(),
+    prisma.rouletteSpin.findMany({
+      where: {
+        outcome: { in: PHYSICAL_PRIZE_OUTCOMES },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 150,
+    }),
+  ]);
+
+  const snapshot: GlobalDashboardSnapshot = {
+    ts: Date.now(),
+    products,
+    blogPosts,
+    allHistoricalOrders,
+    allHistoricalSales,
+    rouletteAgg,
+    rouletteOrdersCount,
+    rouletteSpinsAll,
+  };
+  cachedGlobalSnapshot = snapshot;
+  return snapshot;
+}
+
+function getPeriodFilter(period: string): { gte: Date; lt?: Date } {
   const productionStart = new Date('2026-10-14T00:00:00-06:00');
   const now = new Date();
   const svDateStr = now.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
   const [year, month] = svDateStr.split('-');
+
+  if (period === 'ayer') {
+    const todayStart = new Date(`${svDateStr}T00:00:00-06:00`);
+    const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000);
+    return {
+      gte: yesterdayStart < productionStart ? productionStart : yesterdayStart,
+      lt: todayStart,
+    };
+  }
 
   let start = productionStart;
   if (period === 'hoy') {
@@ -37,114 +229,47 @@ export async function GET(request: Request) {
     }
 
     const { searchParams } = new URL(request.url);
-    const period = (searchParams.get('period') || 'hoy') as 'hoy' | '7d' | 'mes' | 'anio' | 'todo';
+    const period = (searchParams.get('period') || 'hoy') as 'hoy' | 'ayer' | '7d' | 'mes' | 'anio' | 'todo';
+    const forceRefresh = searchParams.get('refresh') === '1';
     const dateCondition = getPeriodFilter(period);
 
     const whereDate = dateCondition ? { createdAt: dateCondition } : {};
 
     const productionStartDate = new Date('2026-10-14T00:00:00-06:00');
 
-    // 1. Consultas simultáneas a Prisma (período + histórico ligero para LTV, colas activas y logística)
-    const [orders, sales, purchases, products, dteCount, blogPosts, allHistoricalOrders, allHistoricalSales] =
-      await Promise.all([
-        prisma.ecommerceOrder.findMany({
-          where: whereDate,
-          include: { items: true },
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.sale.findMany({
-          where: whereDate,
-          include: { items: true, customer: true },
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.purchase.findMany({
-          where: whereDate,
-          include: { items: true },
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.product.findMany({
-          where: { isActive: true },
-          select: {
-            id: true,
-            name: true,
-            officialName: true,
-            description: true,
-            unit: true,
-            stock: true,
-            stockHalf: true,
-            minStock: true,
-            price: true,
-            priceHalfOunce: true,
-            cost: true,
-            supplier: true,
-            gender: true,
-            isAvailableOnline: true,
-            puesto: true,
-            category: {
-              select: { name: true },
-            },
-          },
-        }),
-        prisma.dteDocument.count({
-          where: dateCondition ? { createdAt: dateCondition } : {},
-        }),
-        prisma.blogPost.findMany({
-          where: { isPublished: true },
-          select: {
-            id: true,
-            title: true,
-            slug: true,
-            category: true,
-            readingTimeMin: true,
-            viewsCount: true,
-            publishedAt: true,
-            createdAt: true,
-          },
-          orderBy: { viewsCount: 'desc' },
-        }),
-        prisma.ecommerceOrder.findMany({
-          where: { createdAt: { gte: productionStartDate } },
-          select: {
-            id: true,
-            orderNumber: true,
-            customerId: true,
-            customerName: true,
-            customerPhone: true,
-            customerEmail: true,
-            department: true,
-            subtotal: true,
-            total: true,
-            paymentMethod: true,
-            paymentStatus: true,
-            orderStatus: true,
-            createdAt: true,
-            updatedAt: true,
-          },
-          orderBy: { createdAt: 'desc' },
-        }),
-        prisma.sale.findMany({
-          where: { createdAt: { gte: productionStartDate } },
-          select: {
-            id: true,
-            saleNumber: true,
-            total: true,
-            paymentMethod: true,
-            paymentStatus: true,
-            orderStatus: true,
-            createdAt: true,
-            customer: {
-              select: {
-                id: true,
-                name: true,
-                phone: true,
-                email: true,
-                department: true,
-              },
-            },
-          },
-          orderBy: { createdAt: 'desc' },
-        }),
-      ]);
+    // 1. Consultas simultáneas en 1 solo round-trip (período + visitas + snapshot global cacheado 90s)
+    const [orders, sales, purchases, dteCount, visitMetricsRaw, globalSnapshot] = await Promise.all([
+      prisma.ecommerceOrder.findMany({
+        where: whereDate,
+        include: { items: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.sale.findMany({
+        where: whereDate,
+        include: { items: true, customer: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.purchase.findMany({
+        where: whereDate,
+        include: { items: true },
+        orderBy: { createdAt: 'desc' },
+      }),
+      prisma.dteDocument.count({
+        where: dateCondition ? { createdAt: dateCondition } : {},
+      }),
+      getVisitMetricsForPeriod(period, 0),
+      getGlobalDashboardSnapshot(productionStartDate, forceRefresh),
+    ]);
+
+    const {
+      products,
+      blogPosts,
+      allHistoricalOrders,
+      allHistoricalSales,
+      rouletteAgg,
+      rouletteOrdersCount,
+      rouletteSpinsAll,
+    } = globalSnapshot;
 
     // Excluir productos virtuales/servicios (como ENVIO-DOM con stock 999999)
     const physicalProducts = products.filter(
@@ -313,11 +438,11 @@ export async function GET(request: Request) {
     );
 
     const granularity: 'hour' | 'day' | 'month' =
-      period === 'hoy' ? 'hour' : spanDays <= 75 ? 'day' : 'month';
+      period === 'hoy' || period === 'ayer' ? 'hour' : spanDays <= 75 ? 'day' : 'month';
 
     const timeBuckets: Array<{ key: string; label: string }> = [];
     if (granularity === 'hour') {
-      const endHour = Math.max(19, Math.min(23, svCurrentHour));
+      const endHour = period === 'ayer' ? 23 : Math.max(19, Math.min(23, svCurrentHour));
       for (let h = 8; h <= endHour; h++) {
         const hh = String(h).padStart(2, '0');
         timeBuckets.push({ key: hh, label: `${hh}:00` });
@@ -750,8 +875,14 @@ export async function GET(request: Request) {
       .sort((a, b) => a.stock - b.stock)
       .slice(0, 6);
 
-    // 10. Tráfico y Visitas Web Reales (Sin estimaciones ni placeholders)
-    const visitMetrics = await getVisitMetricsForPeriod(period, validOrders.length);
+    // 10. Tráfico y Visitas Web Reales (ya cargadas en paralelo arriba; solo calculamos conversión)
+    const visitMetrics = {
+      ...visitMetricsRaw,
+      tasaConversion:
+        visitMetricsRaw.totalVisitas > 0
+          ? Math.min(100, Number(((validOrders.length / visitMetricsRaw.totalVisitas) * 100).toFixed(2)))
+          : 0,
+    };
 
     // Fuentes reales registradas a partir de referencias web, ordenadas de mayor a menor
     const totalSourcesCount = Object.values(visitMetrics.fuentes).reduce((a, b) => a + b, 0);
@@ -888,65 +1019,7 @@ export async function GET(request: Request) {
       compradores: compradoresArmaTuPerfume.slice(0, 10),
     };
 
-    // 11.5 Estadísticas de Promoción "Ruleta Maniaka" (1 giro por cada $1 en Ecommerce para usuarios registrados)
-    const eligibleRouletteOrders = allHistoricalOrders.filter((o) => {
-      if (!o.customerId) return false;
-      if (o.createdAt < RULETA_PROMO_START_DATE) return false;
-      if (o.orderStatus === 'CANCELADO') return false;
-      return (
-        o.paymentStatus === 'COMPLETED' ||
-        o.orderStatus === 'CONFIRMADO' ||
-        o.orderStatus === 'EN_PREPARACION' ||
-        o.orderStatus === 'EN_RUTA' ||
-        o.orderStatus === 'ENTREGADO'
-      );
-    });
-
-    if (eligibleRouletteOrders.length > 0) {
-      const grantsPayload = eligibleRouletteOrders
-        .map((o) => {
-          const amount = Number(o.subtotal) > 0 ? Number(o.subtotal) : Number(o.total || 0);
-          const spins = Math.floor(amount);
-          return {
-            orderId: o.id,
-            orderNumber: o.orderNumber,
-            customerId: o.customerId as string,
-            orderAmount: Number(amount.toFixed(2)),
-            spinsGranted: spins,
-          };
-        })
-        .filter((g) => g.spinsGranted >= 1);
-
-      if (grantsPayload.length > 0) {
-        try {
-          await prisma.rouletteOrderGrant.createMany({
-            data: grantsPayload,
-            skipDuplicates: true,
-          });
-        } catch {
-          // Ignorar colisiones concurrentes
-        }
-      }
-    }
-
-    const [rouletteAgg, rouletteOrdersCount, rouletteSpinsAll] = await Promise.all([
-      prisma.rouletteOrderGrant.aggregate({
-        _sum: {
-          spinsGranted: true,
-          spinsUsed: true,
-          bonusHalfCredits: true,
-        },
-      }),
-      prisma.rouletteOrderGrant.count(),
-      prisma.rouletteSpin.findMany({
-        where: {
-          outcome: { in: PHYSICAL_PRIZE_OUTCOMES },
-        },
-        orderBy: { createdAt: 'desc' },
-        take: 150,
-      }),
-    ]);
-
+    // 11.5 Estadísticas de Promoción "Ruleta Maniaka" (ya cargadas en el snapshot global)
     const creditosCompras = rouletteAgg._sum.spinsGranted || 0;
     const creditosBono = (rouletteAgg._sum.bonusHalfCredits || 0) / 2;
     const totalGirosOtorgados = Number((creditosCompras + creditosBono).toFixed(1));

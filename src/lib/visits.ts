@@ -22,6 +22,9 @@ export interface VisitChartPoint {
 
 const VISITS_FILE = path.join(process.cwd(), 'src', 'lib', 'visitsData.json');
 
+let cachedDbVisitRows: { ts: number; rows: any[] } | null = null;
+const VISITS_CACHE_TTL_MS = 60_000;
+
 export function getTodayString(): string {
   const now = new Date();
   return now.toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
@@ -104,6 +107,7 @@ export async function recordVisit(
         sources: JSON.stringify(currentSources),
       },
     });
+    cachedDbVisitRows = null;
   } catch (error) {
     // Si Supabase no responde o falla la red, no bloquea el request
     console.error('Error recording visit to Supabase:', error);
@@ -144,7 +148,7 @@ export async function recordVisit(
 }
 
 export async function getVisitMetricsForPeriod(
-  period: 'hoy' | '7d' | 'mes' | 'anio' | 'todo',
+  period: 'hoy' | 'ayer' | '7d' | 'mes' | 'anio' | 'todo',
   ordersCount: number = 0
 ): Promise<{
   totalVisitas: number;
@@ -155,16 +159,24 @@ export async function getVisitMetricsForPeriod(
   graficaVisitas: VisitChartPoint[];
 }> {
   const today = getTodayString();
+  const yesterday = new Date(
+    new Date(`${today}T12:00:00-06:00`).getTime() - 24 * 60 * 60 * 1000
+  ).toLocaleDateString('en-CA', { timeZone: 'America/El_Salvador' });
   const now = new Date();
 
-  // Intentar cargar desde Supabase (1 sola consulta indexada con < 35 filas)
+  // Intentar cargar desde Supabase con caché en memoria de 60s para cambios de período instantáneos
   let dbRows: any[] = [];
-  try {
-    dbRows = await prisma.dailyVisit.findMany({
-      orderBy: { date: 'asc' },
-    });
-  } catch (err) {
-    console.error('Error fetching visits from Supabase:', err);
+  if (cachedDbVisitRows && Date.now() - cachedDbVisitRows.ts < VISITS_CACHE_TTL_MS) {
+    dbRows = cachedDbVisitRows.rows;
+  } else {
+    try {
+      dbRows = await prisma.dailyVisit.findMany({
+        orderBy: { date: 'asc' },
+      });
+      cachedDbVisitRows = { ts: Date.now(), rows: dbRows };
+    } catch (err) {
+      console.error('Error fetching visits from Supabase:', err);
+    }
   }
 
   // Si Supabase devolvió registros, convertirlos a formato estándar
@@ -217,6 +229,8 @@ export async function getVisitMetricsForPeriod(
 
   if (period === 'hoy') {
     filteredDays = filteredDays.filter((r) => r.date === today);
+  } else if (period === 'ayer') {
+    filteredDays = filteredDays.filter((r) => r.date === yesterday);
   } else if (period === '7d') {
     const sevenDaysAgoStr = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toLocaleDateString('en-CA', {
       timeZone: 'America/El_Salvador',
@@ -254,9 +268,10 @@ export async function getVisitMetricsForPeriod(
   // Generar Puntos de la Gráfica (por Día/Horas, Semana o Mes)
   const graficaVisitas: VisitChartPoint[] = [];
 
-  if (period === 'hoy') {
-    // Gráfica de 24 horas para el día de hoy (de 00:00 a 23:00)
-    const todayRecord = records[today];
+  if (period === 'hoy' || period === 'ayer') {
+    // Gráfica de 24 horas para el día seleccionado (de 00:00 a 23:00)
+    const targetDayKey = period === 'ayer' ? yesterday : today;
+    const todayRecord = records[targetDayKey];
     const todayHours = todayRecord?.hours || {};
     for (let h = 0; h < 24; h++) {
       const hourStr = String(h).padStart(2, '0');

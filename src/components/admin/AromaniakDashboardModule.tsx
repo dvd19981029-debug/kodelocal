@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import ElSalvadorLiveSalesHero from './ElSalvadorLiveSalesHero';
 import RuletaManiakaAdminPanel, { type RuletaManiakaDashboardStats } from './RuletaManiakaAdminPanel';
 import {
@@ -45,7 +45,7 @@ import {
   FileText,
 } from 'lucide-react';
 
-export type DashboardPeriod = 'hoy' | '7d' | 'mes' | 'anio' | 'todo';
+export type DashboardPeriod = 'hoy' | 'ayer' | '7d' | 'mes' | 'anio' | 'todo';
 
 export interface StockExhaustionItem {
   id: string;
@@ -275,26 +275,51 @@ export default function AromaniakDashboardModule({
     'esencias' | 'botes' | 'alcohol' | 'equipo' | 'fijadores' | 'cajas' | 'stickers' | null
   >(null);
   const [hoveredPointIdx, setHoveredPointIdx] = useState<number | null>(null);
+  const periodCacheRef = useRef<Partial<Record<DashboardPeriod, { ts: number; data: AromaniakDashboardData }>>>({});
+  const abortControllerRef = useRef<AbortController | null>(null);
 
-  const fetchDashboardData = useCallback(async (selectedPeriod: DashboardPeriod) => {
-    setIsLoading(true);
+  const fetchDashboardData = useCallback(async (selectedPeriod: DashboardPeriod, forceRefresh: boolean = false) => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    const cached = periodCacheRef.current[selectedPeriod];
+    const isFresh = Boolean(!forceRefresh && cached && Date.now() - cached.ts < 90_000);
+    if (isFresh && cached) {
+      setData(cached.data);
+      setIsLoading(false);
+    } else {
+      setIsLoading(true);
+    }
+
     try {
-      const res = await fetch(`/api/admin/dashboard?period=${selectedPeriod}`);
+      const url = `/api/admin/dashboard?period=${selectedPeriod}${forceRefresh ? '&refresh=1' : ''}`;
+      const res = await fetch(url, { signal: controller.signal });
       const json = await res.json();
-      if (json.success) {
+      if (json.success && !controller.signal.aborted) {
+        periodCacheRef.current[selectedPeriod] = { ts: Date.now(), data: json };
         setData(json);
         const now = new Date();
         setLastUpdated(now.toLocaleTimeString('es-SV', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
       }
-    } catch (err) {
-      console.error('Error fetching Aromaniak dashboard:', err);
+    } catch (err: any) {
+      if (err?.name !== 'AbortError') {
+        console.error('Error fetching Aromaniak dashboard:', err);
+      }
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted) {
+        setIsLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
     fetchDashboardData(period);
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, [period, fetchDashboardData]);
 
   // Exportar reporte contable a CSV
@@ -473,6 +498,14 @@ export default function AromaniakDashboardModule({
               Hoy
             </button>
             <button
+              onClick={() => setPeriod('ayer')}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
+                period === 'ayer' ? 'bg-white text-indigo-600 shadow-sm font-black' : 'hover:text-slate-900'
+              }`}
+            >
+              Ayer
+            </button>
+            <button
               onClick={() => setPeriod('7d')}
               className={`px-2.5 sm:px-3 py-1.5 rounded-lg transition-all cursor-pointer whitespace-nowrap ${
                 period === '7d' ? 'bg-white text-indigo-600 shadow-sm font-black' : 'hover:text-slate-900'
@@ -509,7 +542,7 @@ export default function AromaniakDashboardModule({
           <div className="flex items-center gap-2 flex-wrap">
             {/* Botón Refrescar */}
             <button
-              onClick={() => fetchDashboardData(period)}
+              onClick={() => fetchDashboardData(period, true)}
               title="Refrescar métricas"
               disabled={isLoading}
               className="p-2 rounded-xl bg-white border border-slate-200 text-slate-600 hover:text-indigo-600 hover:bg-slate-50 transition-all shadow-xs cursor-pointer shrink-0"
@@ -565,6 +598,8 @@ export default function AromaniakDashboardModule({
             <strong className="text-slate-700 uppercase">
               {period === 'hoy'
                 ? 'El Día de Hoy'
+                : period === 'ayer'
+                ? 'El Día de Ayer'
                 : period === '7d'
                 ? 'Últimos 7 Días'
                 : period === 'mes'
@@ -1245,6 +1280,8 @@ export default function AromaniakDashboardModule({
                   Gráfica de Visitantes (
                   {period === 'hoy'
                     ? 'Por Horas Hoy'
+                    : period === 'ayer'
+                    ? 'Por Horas Ayer'
                     : period === '7d'
                     ? 'Últimos 7 Días'
                     : period === 'mes'
@@ -1259,7 +1296,7 @@ export default function AromaniakDashboardModule({
             </div>
             <p className="text-xs text-slate-500 font-medium">
               Flujo de personas que han visitado la tienda en línea por{' '}
-              {period === 'hoy' ? 'hora' : period === '7d' ? 'día de la semana' : 'día del mes'}
+              {period === 'hoy' || period === 'ayer' ? 'hora' : period === '7d' ? 'día de la semana' : 'día del mes'}
             </p>
           </div>
 
@@ -1369,7 +1406,7 @@ export default function AromaniakDashboardModule({
             {graficaVisitas.length > 0 &&
               graficaVisitas.map((point, idx) => {
                 let showLabel = false;
-                if (period === 'hoy') {
+                if (period === 'hoy' || period === 'ayer') {
                   showLabel = idx % 3 === 0 || idx === graficaVisitas.length - 1; 
                 } else if (period === '7d') {
                   showLabel = true;
@@ -1383,7 +1420,7 @@ export default function AromaniakDashboardModule({
                   <div key={idx} className="flex-1 flex justify-center min-w-0">
                     {showLabel ? (
                       <span className="text-[9px] text-slate-400 font-mono truncate text-center block">
-                        {period === '7d' ? point.label.split(' ')[0] : period === 'hoy' ? point.label.replace(':00', 'h') : point.label.split(' ')[0]}
+                        {period === '7d' ? point.label.split(' ')[0] : period === 'hoy' || period === 'ayer' ? point.label.replace(':00', 'h') : point.label.split(' ')[0]}
                       </span>
                     ) : (
                       <span className="text-[9px] text-transparent hidden sm:block">-</span>
