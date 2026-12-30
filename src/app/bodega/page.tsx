@@ -435,11 +435,14 @@ export default function BodegaPage() {
           notes: o.notes || undefined,
           transferReceiptUrl: o.transferReceiptUrl || extractTransferReceiptUrl(o) || undefined,
           deliveryNotes: o.deliveryReference ? `Entrega: ${o.shippingAddress} (Ref: ${o.deliveryReference})` : `Entrega: ${o.shippingAddress}`,
-          status: o.orderStatus === 'NUEVO' || o.orderStatus === 'EN_PREPARACION'
-            ? 'PENDING_PREPARATION'
-            : o.orderStatus === 'EN_RUTA'
-            ? 'READY_AT_WINDOW'
-            : 'COMPLETED',
+          status:
+            o.orderStatus === 'ENTREGADO' ||
+            Boolean(o.sale?.dteDocuments?.length) ||
+            /\[Cobrado en Caja POS|\[Despachado a Logística/i.test(o.notes || '')
+              ? 'COMPLETED'
+              : o.orderStatus === 'EN_RUTA' || Boolean(o.readyAt) || Boolean(o.trackingNumber)
+              ? 'READY_AT_WINDOW'
+              : 'PENDING_PREPARATION',
           vendedor: 'Tienda Online (aromaniaksv.com)',
           cliente: {
             nombre: o.customerName,

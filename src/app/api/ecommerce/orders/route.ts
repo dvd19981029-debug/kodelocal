@@ -719,12 +719,15 @@ export async function PATCH(request: Request) {
     let resolvedCourier = courierName;
     let resolvedOrderStatus = isCancelling ? 'CANCELADO' : orderStatus;
 
+    const isPickupOrder =
+      /retiro/i.test(order.deliveryReference || '') ||
+      /retiro/i.test(order.shippingAddress || '') ||
+      /retiro/i.test(order.notes || '') ||
+      Number(order.shippingCost ?? 1) === 0;
+
+    let extraInternalNote: string | null = null;
+
     if (body.generarGuiaC807 && isStaff) {
-      const isPickupOrder =
-        /retiro/i.test(order.deliveryReference || '') ||
-        /retiro/i.test(order.shippingAddress || '') ||
-        /retiro/i.test(order.notes || '') ||
-        Number(order.shippingCost ?? 1) === 0;
       if (isPickupOrder) {
         return NextResponse.json(
           { success: false, error: 'No se permite generar guía C807 para pedidos con retiro en sucursal.' },
@@ -783,6 +786,24 @@ export async function PATCH(request: Request) {
       resolvedCourier = resolvedCourier || order.courierName || 'C807 Express';
       const c807Live = await c807Client.consultarEstadoGuia(cleanManualTrack);
       resolvedOrderStatus = c807Live.esEntregado ? 'ENTREGADO' : 'EN_RUTA';
+    } else if (!isPickupOrder && !isCancelling) {
+      // Protección para pedidos con ENVÍO A DOMICILIO:
+      // - Facturar en Caja POS o despachar en ventanilla NO significa que el cliente ya recibió el paquete.
+      // - Solo pasa a ENTREGADO cuando C807 confirma entrega (código 15) o con confirmarEntregaCliente=true.
+      const hasExistingTracking = Boolean(order.trackingNumber && String(order.trackingNumber).trim());
+      if (resolvedOrderStatus === 'ENTREGADO' && !body.confirmarEntregaCliente) {
+        resolvedOrderStatus = hasExistingTracking ? 'EN_RUTA' : 'EN_PREPARACION';
+        if (
+          !String(notes || '').includes('[Cobrado en Caja POS') &&
+          !String(order.notes || '').includes('[Despachado a Logística]')
+        ) {
+          extraInternalNote = '[Despachado a Logística]';
+        }
+      } else if (resolvedOrderStatus === 'EN_RUTA' && !hasExistingTracking) {
+        // Si Bodega lo marcó listo en ventanilla antes de generar guía C807,
+        // guardar readyAt para ventanilla pero mostrar EN_PREPARACION al cliente hasta tener guía.
+        resolvedOrderStatus = 'EN_PREPARACION';
+      }
     }
 
     const safePaymentStatus = (paymentStatus === 'REJECTED' || paymentStatus === 'CANCELLED' || isCancelling) ? 'CANCELLED' : paymentStatus;
@@ -792,12 +813,15 @@ export async function PATCH(request: Request) {
     if (notes) {
       mergedNotes = [mergedNotes, notes].filter(Boolean).join(' ');
     }
+    if (extraInternalNote) {
+      mergedNotes = [mergedNotes, extraInternalNote].filter(Boolean).join(' ');
+    }
     if (transferReceiptUrl) {
       mergedNotes = upsertTransferReceiptInNotes(mergedNotes, transferReceiptUrl);
     }
 
     const resolvedReadyAt =
-      safeOrderStatus === 'EN_RUTA'
+      safeOrderStatus === 'EN_RUTA' || body.readyAt
         ? (body.readyAt && !isNaN(new Date(body.readyAt).getTime()) ? new Date(body.readyAt) : ((order as any).readyAt || new Date()))
         : undefined;
 
@@ -817,7 +841,7 @@ export async function PATCH(request: Request) {
         ...(cleanMunicipality ? { municipality: cleanMunicipality } : {}),
         ...(cleanShippingAddress ? { shippingAddress: cleanShippingAddress } : {}),
         ...(cleanDeliveryReference !== undefined ? { deliveryReference: cleanDeliveryReference } : {}),
-        ...(notes || transferReceiptUrl ? { notes: mergedNotes } : {}),
+        ...(notes || extraInternalNote || transferReceiptUrl ? { notes: mergedNotes } : {}),
       },
       include: {
         items: {

@@ -1061,7 +1061,7 @@ function OrderDetailModal({
                 orderNumber: o.orderNumber,
                 trackingNumber: cleanGuide,
                 courierName: o.courierName || 'C807 Express',
-                orderStatus: o.orderStatus === 'ENTREGADO' ? 'ENTREGADO' : 'EN_RUTA',
+                orderStatus: 'EN_RUTA',
               }
         ),
       });
@@ -1071,7 +1071,7 @@ function OrderDetailModal({
           id: o.id,
           trackingNumber: cleanGuide,
           courierName: o.courierName || 'C807 Express',
-          orderStatus: data.order?.orderStatus || (o.orderStatus === 'ENTREGADO' ? 'ENTREGADO' : 'EN_RUTA'),
+          orderStatus: data.order?.orderStatus || 'EN_RUTA',
         });
         setIsEditingGuide(false);
       } else {

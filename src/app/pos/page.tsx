@@ -602,11 +602,14 @@ export default function PosPage() {
               notes: o.notes || undefined,
               transferReceiptUrl: o.transferReceiptUrl || extractTransferReceiptUrl(o) || undefined,
               deliveryNotes: o.deliveryReference ? `Entrega: ${o.shippingAddress} (Ref: ${o.deliveryReference})` : `Entrega: ${o.shippingAddress}`,
-              status: o.orderStatus === 'NUEVO' || o.orderStatus === 'EN_PREPARACION'
-                ? 'PENDING_PREPARATION'
-                : o.orderStatus === 'EN_RUTA'
-                ? 'READY_AT_WINDOW'
-                : 'COMPLETED',
+              status:
+                o.orderStatus === 'ENTREGADO' ||
+                Boolean(dteDoc) ||
+                /\[Cobrado en Caja POS|\[Despachado a Logística/i.test(o.notes || '')
+                  ? 'COMPLETED'
+                  : o.orderStatus === 'EN_RUTA' || Boolean(o.readyAt) || Boolean(o.trackingNumber)
+                  ? 'READY_AT_WINDOW'
+                  : 'PENDING_PREPARATION',
               vendedor: 'Tienda Online (aromaniaksv.com)',
               tipoComprobante: resolvedDoc,
               cliente: {
@@ -3489,6 +3492,10 @@ export default function PosPage() {
       // Sincronizar estado ENTREGADO / COMPLETED con Supabase para que Bodega en cualquier dispositivo lo vea al instante
       if (orderToInvoice) {
         if (orderToInvoice.channel === 'ONLINE') {
+          const isOnlinePickup =
+            Number(orderToInvoice.shippingCost ?? 1) === 0 ||
+            /retiro/i.test(orderToInvoice.deliveryNotes || '') ||
+            /retiro/i.test(orderToInvoice.notes || '');
           fetch('/api/ecommerce/orders', {
             method: 'PATCH',
             headers: {
@@ -3498,7 +3505,7 @@ export default function PosPage() {
             body: JSON.stringify({
               orderId: orderToInvoice.id,
               orderNumber: orderToInvoice.orderNumber || orderToInvoice.saleNumber,
-              orderStatus: 'ENTREGADO',
+              ...(isOnlinePickup ? { orderStatus: 'ENTREGADO' } : {}),
               paymentStatus: 'COMPLETED',
               notes: `[Cobrado en Caja POS - ${tipoComprobante}${dteResponseData?.codigoGeneracion ? ` - DTE: ${dteResponseData.codigoGeneracion}` : ''}]`
             }),
