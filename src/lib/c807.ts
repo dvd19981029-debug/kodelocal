@@ -43,8 +43,9 @@ export interface C807GuideInput {
   cliente_departamento: string;
   cliente_municipio: string;
   cliente_referencia?: string;
-  tipo_pago: string; // 'CONTRAENTREGA' | 'TRANSFERENCIA' | 'TARJETA'
+  tipo_pago: string; // 'CONTRAENTREGA' | 'MIXTO' | 'TRANSFERENCIA' | 'TARJETA'
   total: number;
+  monto_cobrar_cce?: number; // Monto exacto a cobrar contra entrega (obligatorio para MIXTO)
   observaciones?: string;
   peso_libras?: number;
 }
@@ -186,10 +187,22 @@ export class C807Client {
       const deptoId = DEPTO_TO_ID[input.cliente_departamento?.trim()] || 11; // Default San Salvador (11)
       const muniId = resolveC807MunicipioId(input.cliente_municipio, deptoId, input.cliente_direccion);
 
-      // 2. Determinar tipo de servicio y monto contra entrega
-      const esContraEntrega = input.tipo_pago === 'CONTRAENTREGA';
+      // 2. Determinar tipo de servicio y monto contra entrega (soporta CONTRAENTREGA y MIXTO)
+      const tipoPagoNorm = String(input.tipo_pago || '').trim().toUpperCase();
+      const hasExplicitCce =
+        input.monto_cobrar_cce !== undefined &&
+        input.monto_cobrar_cce !== null &&
+        !Number.isNaN(Number(input.monto_cobrar_cce));
+
+      let montoCce = 0;
+      if (hasExplicitCce) {
+        montoCce = Math.max(0, Number(Number(input.monto_cobrar_cce).toFixed(2)));
+      } else if (tipoPagoNorm === 'CONTRAENTREGA' || tipoPagoNorm === 'MIXTO') {
+        montoCce = Math.max(0, Number(Number(input.total || 0).toFixed(2)));
+      }
+
+      const esContraEntrega = montoCce > 0;
       const tipoServicio = esContraEntrega ? 'CCE' : 'SER';
-      const montoCce = esContraEntrega ? Number(input.total || 0) : 0;
 
       // 3. Formatear fecha de recolección (+24 horas)
       const fechaRecolecta = new Date(Date.now() + 24 * 60 * 60 * 1000);

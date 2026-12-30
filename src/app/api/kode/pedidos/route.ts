@@ -354,9 +354,11 @@ export async function POST(request: Request) {
       });
     }
 
-    // Procesar lista de pagos (soporte multi-pago / mixto)
+    // Procesar lista de pagos (soporte multi-pago / mixto, independiente del orden)
     interface PagoInputItem {
       forma_pago_id: string;
+      forma_pago_nombre?: string;
+      forma_pago_tipo?: string;
       monto: number;
       num_documento_auto?: string;
       comprobante_url?: string | null;
@@ -364,35 +366,51 @@ export async function POST(request: Request) {
       estado_pago?: string;
     }
 
+    const esPagoContraEntregaItem = (p: { forma_pago_id?: string; forma_pago_nombre?: string; forma_pago_tipo?: string }) => {
+      const fpId = String(p.forma_pago_id || '').trim();
+      const fpTipo = String(p.forma_pago_tipo || '').trim().toUpperCase();
+      const fpNombre = String(p.forma_pago_nombre || '').trim().toLowerCase();
+      return fpId === '1003' || fpTipo === 'CONTRA_ENTREGA' || fpNombre.includes('contra entrega');
+    };
+
     let listaPagos: PagoInputItem[] = [];
 
     if (Array.isArray(body.pagos) && body.pagos.length > 0) {
       listaPagos = body.pagos
-        .map((p: any) => ({
-          forma_pago_id: String(p.forma_pago_id || '').trim(),
-          monto: Math.max(0, parseFloat(p.monto) || 0),
-          num_documento_auto: String(p.num_documento_auto || '').trim(),
-          comprobante_url: p.comprobante_url ? String(p.comprobante_url).trim() : null,
-          observaciones: String(p.observaciones || '').trim(),
-          estado_pago: p.estado_pago || (String(p.forma_pago_id) === '1003' ? 'Pendiente' : 'Confirmado'),
-        }))
+        .map((p: any) => {
+          const itemBase = {
+            forma_pago_id: String(p.forma_pago_id || '').trim(),
+            forma_pago_nombre: String(p.forma_pago_nombre || '').trim(),
+            forma_pago_tipo: String(p.forma_pago_tipo || '').trim(),
+          };
+          const esCce = esPagoContraEntregaItem(itemBase);
+          return {
+            ...itemBase,
+            monto: Math.max(0, parseFloat(p.monto) || 0),
+            num_documento_auto: String(p.num_documento_auto || '').trim(),
+            comprobante_url: p.comprobante_url ? String(p.comprobante_url).trim() : null,
+            observaciones: String(p.observaciones || '').trim(),
+            estado_pago: p.estado_pago || (esCce ? 'Pendiente' : 'Confirmado'),
+          };
+        })
         .filter((p: PagoInputItem) => p.forma_pago_id && p.monto > 0);
     } else {
       // Compatibilidad con formulario previo o simple
       const anticipo = Math.max(0, parseFloat(body.anticipo_monto || body.monto_pagado) || 0);
       if (anticipo > 0 && body.forma_pago_id) {
+        const esCce = esPagoContraEntregaItem({ forma_pago_id: String(body.forma_pago_id) });
         listaPagos.push({
           forma_pago_id: body.forma_pago_id,
           monto: anticipo,
           num_documento_auto: (body.num_documento_auto || '').trim(),
           comprobante_url: body.comprobante_url ? String(body.comprobante_url).trim() : null,
           observaciones: 'Anticipo inicial registrado al crear pedido',
-          estado_pago: body.forma_pago_id === '1003' ? 'Pendiente' : 'Confirmado',
+          estado_pago: esCce ? 'Pendiente' : 'Confirmado',
         });
       }
     }
 
-    if ( listaPagos.length === 0) {
+    if (listaPagos.length === 0) {
       await client.query('ROLLBACK');
       return NextResponse.json(
         { success: false, error: 'Debes registrar al menos una forma de pago para guardar el pedido' },
@@ -400,44 +418,57 @@ export async function POST(request: Request) {
       );
     }
 
+    // Consultar tipos reales en formas_pago para clasificar CCE vs anticipo sin importar orden
+    const allFpIds = Array.from(new Set(listaPagos.map((p) => p.forma_pago_id)));
+    const fpCheckRes = await client.query(
+      `SELECT id, nombre, tipo FROM public.formas_pago WHERE id = ANY($1::varchar[])`,
+      [allFpIds]
+    );
+    const fpMap = new Map<string, { nombre: string; tipo: string }>();
+    for (const r of fpCheckRes.rows) {
+      fpMap.set(String(r.id), { nombre: r.nombre, tipo: r.tipo });
+    }
+
+    const isCceLine = (p: PagoInputItem) => {
+      const dbFp = fpMap.get(p.forma_pago_id);
+      return esPagoContraEntregaItem({
+        forma_pago_id: p.forma_pago_id,
+        forma_pago_nombre: p.forma_pago_nombre || dbFp?.nombre,
+        forma_pago_tipo: p.forma_pago_tipo || dbFp?.tipo,
+      });
+    };
+
     // Categorizar pagos: anticipados (bancos/efectivo) vs contraentrega
-    const pagosAnticipo = listaPagos.filter((p) => p.forma_pago_id !== '1003');
-    const pagosContraEntrega = listaPagos.filter((p) => p.forma_pago_id === '1003');
+    const pagosAnticipo = listaPagos.filter((p) => !isCceLine(p));
+    const pagosContraEntrega = listaPagos.filter((p) => isCceLine(p));
 
     // Validar que todo pago de tipo BANCO lleve comprobante_url
-    if (pagosAnticipo.length > 0) {
-      const fpIds = pagosAnticipo.map((p) => p.forma_pago_id);
-      const fpCheckRes = await client.query(
-        `SELECT id, nombre, tipo FROM public.formas_pago WHERE id = ANY($1::varchar[])`,
-        [fpIds]
-      );
-      const fpMap = new Map<string, { nombre: string; tipo: string }>();
-      for (const r of fpCheckRes.rows) {
-        fpMap.set(String(r.id), { nombre: r.nombre, tipo: r.tipo });
-      }
-      for (const p of pagosAnticipo) {
-        const fpInfo = fpMap.get(p.forma_pago_id);
-        if (fpInfo?.tipo === 'BANCO' && (!p.comprobante_url || !p.comprobante_url.trim())) {
-          await client.query('ROLLBACK');
-          return NextResponse.json(
-            {
-              success: false,
-              error: `Es obligatorio adjuntar la captura del comprobante para pagos en ${fpInfo.nombre}`,
-            },
-            { status: 400 }
-          );
-        }
+    for (const p of pagosAnticipo) {
+      const fpInfo = fpMap.get(p.forma_pago_id);
+      if (fpInfo?.tipo === 'BANCO' && (!p.comprobante_url || !p.comprobante_url.trim())) {
+        await client.query('ROLLBACK');
+        return NextResponse.json(
+          {
+            success: false,
+            error: `Es obligatorio adjuntar la captura del comprobante para pagos en ${fpInfo.nombre}`,
+          },
+          { status: 400 }
+        );
       }
     }
 
-    const totalAnticipo = pagosAnticipo.reduce((acc, p) => acc + p.monto, 0);
-    const totalContraEntrega = pagosContraEntrega.reduce((acc, p) => acc + p.monto, 0);
-    const montoCobrarCce = totalContraEntrega;
+    const totalAnticipo = Number(pagosAnticipo.reduce((acc, p) => acc + p.monto, 0).toFixed(2));
+    const totalContraEntrega = Number(pagosContraEntrega.reduce((acc, p) => acc + p.monto, 0).toFixed(2));
+    const saldoPendienteReal = Math.max(0, Number((total - totalAnticipo).toFixed(2)));
+    const montoCobrarCce =
+      totalContraEntrega > 0
+        ? Math.max(0, Number(Math.min(totalContraEntrega, saldoPendienteReal).toFixed(2)))
+        : 0;
 
     let finalTipoPago = 'CONTRAENTREGA';
-    if (pagosAnticipo.length > 0 && pagosContraEntrega.length > 0) {
+    if (pagosAnticipo.length > 0 && montoCobrarCce > 0) {
       finalTipoPago = 'MIXTO';
-    } else if (pagosContraEntrega.length > 0) {
+    } else if (montoCobrarCce > 0) {
       finalTipoPago = 'CONTRAENTREGA';
     } else if (pagosAnticipo.length > 0) {
       finalTipoPago = tipo_pago || 'TRANSFERENCIA';
@@ -731,23 +762,26 @@ export async function PUT(request: Request) {
         });
       }
 
-      if (sumaCce > 0 && sumaAnticipo > 0) {
+      const saldoRestanteReal = Math.max(0, Number((total - sumaAnticipo).toFixed(2)));
+      const cceEfectivo =
+        sumaCce > 0 ? Math.max(0, Number(Math.min(sumaCce, saldoRestanteReal).toFixed(2))) : 0;
+
+      if (cceEfectivo > 0 && sumaAnticipo > 0) {
         finalTipoPago = 'MIXTO';
         finalEstadoPago = 'PARCIAL';
-        montoCobrarCce = sumaCce;
-      } else if (sumaCce > 0 && sumaAnticipo === 0) {
+        montoCobrarCce = cceEfectivo;
+      } else if (cceEfectivo > 0 && sumaAnticipo === 0) {
         finalTipoPago = 'CONTRAENTREGA';
         finalEstadoPago = 'PENDIENTE';
-        montoCobrarCce = sumaCce;
+        montoCobrarCce = cceEfectivo;
       } else if (sumaAnticipo >= total) {
         finalTipoPago = tipo_pago || 'TRANSFERENCIA';
         finalEstadoPago = 'PAGADO';
         montoCobrarCce = 0;
       } else {
-        const resto = Math.max(0, total - sumaAnticipo);
         finalTipoPago = tipo_pago || 'TRANSFERENCIA';
-        finalEstadoPago = resto > 0 ? 'PARCIAL' : 'PAGADO';
-        montoCobrarCce = resto;
+        finalEstadoPago = saldoRestanteReal > 0 ? 'PARCIAL' : 'PAGADO';
+        montoCobrarCce = saldoRestanteReal;
       }
     } else {
       const esCce =

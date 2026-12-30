@@ -49,6 +49,7 @@ export async function POST(request: Request) {
         p.descuento,
         p.costo_envio,
         p.total,
+        p.monto_cobrar_cce,
         p.c807_guia_numero,
         p.c807_link_rastreo,
         p.dte_codigo_generacion,
@@ -155,6 +156,73 @@ export async function POST(request: Request) {
         );
       }
 
+      // Calcular el monto exacto a cobrar contra entrega (CCE) independientemente del orden
+      // en que se registraron las líneas de pago (primero, en medio o al final) y considerando abonos posteriores
+      const pagosRes = await queryKode(
+        `SELECT
+          pg.forma_pago_id,
+          pg.monto,
+          pg.estado_pago,
+          fp.nombre AS forma_pago_nombre,
+          fp.tipo AS forma_pago_tipo
+         FROM public.pagos pg
+         LEFT JOIN public.formas_pago fp ON fp.id = pg.forma_pago_id
+         WHERE pg.pedido_id = $1`,
+        [pedido_id]
+      );
+
+      let ccePendientePagos = 0;
+      let totalPagadoConfirmado = 0;
+      for (const pg of pagosRes.rows || []) {
+        const estadoPg = String(pg.estado_pago || '').trim().toLowerCase();
+        if (estadoPg === 'anulado' || estadoPg === 'cancelado') continue;
+        const montoPg = Math.max(0, Number(pg.monto) || 0);
+        if (montoPg <= 0) continue;
+
+        const fpId = String(pg.forma_pago_id || '').trim();
+        const fpTipo = String(pg.forma_pago_tipo || '').trim().toUpperCase();
+        const fpNombre = String(pg.forma_pago_nombre || '').trim().toLowerCase();
+        const esLineaCce =
+          fpId === '1003' ||
+          fpTipo === 'CONTRA_ENTREGA' ||
+          fpNombre.includes('contra entrega');
+
+        if (esLineaCce) {
+          if (estadoPg === 'confirmado') {
+            totalPagadoConfirmado += montoPg;
+          } else {
+            ccePendientePagos += montoPg;
+          }
+        } else {
+          totalPagadoConfirmado += montoPg;
+        }
+      }
+
+      const totalPedido = Math.max(0, Number(pedido.total || 0));
+      const saldoReal = Math.max(0, Number((totalPedido - totalPagadoConfirmado).toFixed(2)));
+      const tipoPagoNorm = String(pedido.tipo_pago || '').trim().toUpperCase();
+      const montoCceColumna =
+        pedido.monto_cobrar_cce !== null && pedido.monto_cobrar_cce !== undefined
+          ? Math.max(0, Number(pedido.monto_cobrar_cce) || 0)
+          : null;
+
+      let montoCobrarCceFinal = 0;
+      if (ccePendientePagos > 0) {
+        montoCobrarCceFinal = Math.max(0, Number(Math.min(ccePendientePagos, saldoReal).toFixed(2)));
+      } else if (tipoPagoNorm === 'MIXTO') {
+        montoCobrarCceFinal = Math.max(
+          0,
+          Number((montoCceColumna !== null ? Math.min(montoCceColumna, saldoReal) : saldoReal).toFixed(2))
+        );
+      } else if (tipoPagoNorm === 'CONTRAENTREGA') {
+        montoCobrarCceFinal = Math.max(
+          0,
+          Number((montoCceColumna !== null && montoCceColumna > 0 ? Math.min(montoCceColumna, saldoReal) : saldoReal).toFixed(2))
+        );
+      } else if (montoCceColumna !== null && montoCceColumna > 0 && saldoReal > 0) {
+        montoCobrarCceFinal = Math.max(0, Number(Math.min(montoCceColumna, saldoReal).toFixed(2)));
+      }
+
       const c807Result = await c807KodeClient.generarGuia({
         numero_pedido: pedido.numero_pedido,
         cliente_nombre: pedido.cliente_nombre,
@@ -164,7 +232,8 @@ export async function POST(request: Request) {
         cliente_municipio: pedido.cliente_municipio,
         cliente_referencia: pedido.cliente_referencia,
         tipo_pago: pedido.tipo_pago,
-        total: Number(pedido.total || 0),
+        total: totalPedido,
+        monto_cobrar_cce: montoCobrarCceFinal,
         observaciones: contenidoGuia,
       });
 
