@@ -452,11 +452,16 @@ export default function BodegaPage() {
               const prod = it.product || products.find((p: any) => p.id === it.productId || p.sku === it.productId);
               const origInfo = getOriginalFragranceInfo({ ...it, product: prod }, products);
               const kitParsed = parseKitOrderItem({ ...it, product: prod }, products);
+              const rawProdName = String(it.productName || '').trim();
+              const rawPres = String(it.presentation || '').trim();
+              const alreadyHasPres = rawPres && rawProdName.toLowerCase().includes(`(${rawPres.toLowerCase()})`);
               return {
                 productId: it.productId,
                 name: kitParsed
                   ? `Arma tu propio perfume: ${kitParsed.fragranceName}`
-                  : `${it.productName} (${it.presentation})`,
+                  : rawPres && !alreadyHasPres
+                  ? `${rawProdName} (${rawPres})`
+                  : rawProdName,
                 presentation: it.presentation,
                 quantity: it.quantity,
                 price: Number(it.unitPrice || 0),

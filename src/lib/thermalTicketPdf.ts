@@ -648,19 +648,157 @@ function renderDispatchOrderToDoc(doc: any, ticket: SaleRecord, products?: Produ
   drawSolidDivider(y, 0.35);
   y += 3.8;
 
-  // ================= 3. DETALLE DE PRODUCTOS Y ESTANTES =================
-  const hasAnyKitItem = items.some((it) => Boolean(parseKitOrderItem(it, products)));
-  doc.setFont('courier', 'bold');
-  doc.setFontSize(8);
-  doc.text(`PRODUCTOS A PREPARAR (${items.length}):`, leftM, y);
-  if (hasAnyKitItem) {
-    doc.setFontSize(7.5);
-    doc.text('POS.', rightM, y, { align: 'right' });
-  }
-  y += 2.5;
+  // ================= 3. DETALLE DE PRODUCTOS AGRUPADOS Y ORDENADOS =================
+  type DispatchBucket = 'ONZAS' | 'MEDIAS_ONZAS' | 'BOTES' | 'STICKERS' | 'INSUMOS' | 'KIT' | 'ENVIO';
 
-  drawDashedDivider(y);
-  y += 4;
+  const BUCKET_ORDER: Array<{ key: DispatchBucket; title: string; numbered: boolean }> = [
+    { key: 'ONZAS', title: 'ONZAS (1 OZ)', numbered: true },
+    { key: 'MEDIAS_ONZAS', title: 'MEDIAS ONZAS (1/2 OZ)', numbered: true },
+    { key: 'BOTES', title: 'BOTES', numbered: true },
+    { key: 'STICKERS', title: 'STICKERS / ETIQUETAS', numbered: true },
+    { key: 'INSUMOS', title: 'INSUMOS', numbered: true },
+    { key: 'KIT', title: 'ARMA TU PERFUME', numbered: true },
+    { key: 'ENVIO', title: 'ENVIO', numbered: false },
+  ];
+
+  const normalizeDispatchName = (raw: string): string => {
+    let cleaned = cleanPdfText(raw || 'PRODUCTO');
+    // Evitar presentaciones duplicadas al final: ej. "(½ Litro) (½ Litro)" -> "(½ Litro)"
+    cleaned = cleaned.replace(/(\([^()]+\))\s*\1$/i, '$1').trim();
+    return cleaned;
+  };
+
+  const classifyBucket = (it: any, kitInfo: any, prod: any): DispatchBucket => {
+    if (isEnvioItem(it)) return 'ENVIO';
+    if (kitInfo) return 'KIT';
+
+    const sku = String(prod?.sku || it.productSku || it.sku || '').trim().toUpperCase();
+    const pid = String(it.productId || prod?.id || '').trim().toLowerCase();
+    const catName = String(
+      typeof prod?.category === 'string' ? prod.category : prod?.category?.name || ''
+    ).trim().toLowerCase();
+    const nameLower = String(it.name || prod?.name || '').trim().toLowerCase();
+    const unitLower = String(it.unit || it.presentation || prod?.unit || '').trim().toLowerCase();
+
+    if (
+      catName === 'stickers' ||
+      sku.startsWith('STK-') ||
+      pid.startsWith('sticker-') ||
+      nameLower.startsWith('sticker ') ||
+      nameLower.startsWith('etiqueta ')
+    ) {
+      return 'STICKERS';
+    }
+
+    if (
+      catName === 'botes' ||
+      sku.startsWith('BOT-') ||
+      pid.startsWith('bote-') ||
+      pid.startsWith('bottle-') ||
+      nameLower.startsWith('bote ')
+    ) {
+      return 'BOTES';
+    }
+
+    const isEssence =
+      catName.includes('esencia') ||
+      pid.startsWith('esencia-') ||
+      /^\d+$/.test(sku) ||
+      /\b(onza|oz)\b/i.test(unitLower);
+
+    if (isEssence) {
+      const isHalf =
+        /(½|1\/2|0\.5|media\s*onza|media\s*oz)/i.test(unitLower) ||
+        /(½|1\/2|0\.5)\s*(onza|oz)/i.test(nameLower);
+      return isHalf ? 'MEDIAS_ONZAS' : 'ONZAS';
+    }
+
+    return 'INSUMOS';
+  };
+
+  const parseShelfKey = (pos: string): [string, number, number, string] => {
+    const clean = String(pos || '').trim().toUpperCase();
+    const m = clean.match(/^([A-Z]+)(\d+)?(?:\.(\d+))?/);
+    if (!m) return ['ZZZ', 9999, 9999, clean];
+    return [m[1] || 'ZZZ', m[2] ? parseInt(m[2], 10) : 9999, m[3] ? parseInt(m[3], 10) : 9999, clean];
+  };
+
+  const compareShelfPos = (aPos: string, bPos: string): number => {
+    const a = parseShelfKey(aPos);
+    const b = parseShelfKey(bPos);
+    if (a[0] !== b[0]) return a[0].localeCompare(b[0]);
+    if (a[1] !== b[1]) return a[1] - b[1];
+    if (a[2] !== b[2]) return a[2] - b[2];
+    return a[3].localeCompare(b[3]);
+  };
+
+  interface PreparedDispatchEntry {
+    it: any;
+    prod: any;
+    origInfo: any;
+    kitInfo: any;
+    bucket: DispatchBucket;
+    shelfLocation: string;
+    quantity: number;
+    unitPrice: number;
+    subtotal: number;
+  }
+
+  // Agrupar / consolidar líneas repetidas del mismo producto y presentación
+  const consolidatedMap = new Map<string, PreparedDispatchEntry>();
+  for (const rawIt of items) {
+    const prod =
+      (rawIt as any).product ||
+      products?.find((p) => p.id === rawIt.productId || p.sku === rawIt.productId);
+    const origInfo = getOriginalFragranceInfo(rawIt, products);
+    const kitInfo = parseKitOrderItem(rawIt, products);
+    const bucket = classifyBucket(rawIt, kitInfo, prod);
+    const shelfLocation = cleanPdfText(
+      kitInfo?.essencePuesto || rawIt.puesto || prod?.puesto || (bucket === 'ENVIO' ? 'LOG' : 'A1')
+    ).toUpperCase();
+
+    const qty = Number(rawIt.quantity) || 1;
+    const unitPrice = Number(rawIt.price || 0);
+    const subtotal = Number(rawIt.total) || unitPrice * qty;
+
+    const unitNorm = cleanPdfText(rawIt.unit || (rawIt as any).presentation || '').toLowerCase();
+    const groupKey = kitInfo
+      ? `KIT|${kitInfo.fragranceName.toLowerCase()}|${kitInfo.isPlus ? 'P' : 'N'}|${kitInfo.bottleName.toLowerCase()}|${unitPrice.toFixed(2)}`
+      : `STD|${bucket}|${String(rawIt.productId || '').trim().toLowerCase() || normalizeDispatchName(rawIt.name || '').toLowerCase()}|${unitNorm}|${unitPrice.toFixed(2)}`;
+
+    const existing = consolidatedMap.get(groupKey);
+    if (existing) {
+      existing.quantity += qty;
+      existing.subtotal = Number((existing.subtotal + subtotal).toFixed(2));
+    } else {
+      consolidatedMap.set(groupKey, {
+        it: rawIt,
+        prod,
+        origInfo,
+        kitInfo,
+        bucket,
+        shelfLocation,
+        quantity: qty,
+        unitPrice,
+        subtotal: Number(subtotal.toFixed(2)),
+      });
+    }
+  }
+
+  const consolidatedEntries = Array.from(consolidatedMap.values());
+
+  const drawSectionBar = (title: string, rightLabel: string) => {
+    doc.setFillColor(0, 0, 0);
+    doc.rect(leftM, y - 3.6, rightM - leftM, 4.9, 'F');
+    doc.setTextColor(255, 255, 255);
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(8.2);
+    doc.text(cleanPdfText(title), leftM + 1.5, y - 0.3);
+    doc.setFontSize(7.8);
+    doc.text(cleanPdfText(rightLabel), rightM - 1.5, y - 0.3, { align: 'right' });
+    doc.setTextColor(0, 0, 0);
+    y += 4.8;
+  };
 
   const drawDottedPosRow = (leftText: string, rightPos?: string, fontSize = 7.8) => {
     const xStart = leftM + 1;
@@ -710,139 +848,160 @@ function renderDispatchOrderToDoc(doc: any, ticket: SaleRecord, products?: Produ
     }
   };
 
-  for (let idx = 0; idx < items.length; idx++) {
-    const it = items[idx];
-    const origInfo = getOriginalFragranceInfo(it, products);
-    const kitInfo = parseKitOrderItem(it, products);
-    const shelfLocation = cleanPdfText(
-      kitInfo?.essencePuesto || it.puesto || products?.find(p => p.id === it.productId)?.puesto || 'A1'
-    ).toUpperCase();
+  let globalItemIdx = 0;
+  let visibleSectionNum = 0;
 
-    if (kitInfo) {
-      // Encabezado limpio para Arma tu Perfume con recuadro de cantidad
-      const qtyBoxW = 16.5;
-      const qtyBoxH = 4.8;
-      doc.setLineWidth(0.35);
-      doc.setDrawColor(0, 0, 0);
-      doc.rect(rightM - qtyBoxW, y - 3.5, qtyBoxW, qtyBoxH);
-      doc.setFont('courier', 'bold');
-      doc.setFontSize(8.0);
-      doc.text(`CANT: ${it.quantity}`, rightM - qtyBoxW / 2, y - 0.3, { align: 'center' });
+  for (const bucketDef of BUCKET_ORDER) {
+    const groupEntries = consolidatedEntries
+      .filter((e) => e.bucket === bucketDef.key)
+      .sort((a, b) => compareShelfPos(a.shelfLocation, b.shelfLocation));
 
-      doc.setFont('courier', 'bold');
-      doc.setFontSize(8.6);
-      doc.text(`[ ] ${idx + 1}. ARMA TU PERFUME`, leftM, y);
-      y += 4.3;
+    if (groupEntries.length === 0) continue;
 
-      const shortBottleName = kitInfo.bottleName
-        .replace(/^(?:Bote|Frasco)\s+/i, '')
-        .replace(/\s*100\s*ml(?:\s+Rosca)?$/i, '')
-        .trim() || kitInfo.bottleName;
-      const effectiveOriginal = kitInfo.originalName || origInfo?.originalName;
-
-      drawDottedPosRow(`Esencia: ${kitInfo.fragranceName}`, shelfLocation);
-      if (effectiveOriginal) {
-        drawDottedPosRow(`Inspiracion: ${effectiveOriginal}`);
-      }
-      drawDottedPosRow(`Version: ${kitInfo.isPlus ? 'Plus (Onza y media)' : 'Normal (Una Onza)'}`);
-      drawDottedPosRow(`Bote: ${shortBottleName}`, kitInfo.bottlePuesto);
-      drawDottedPosRow('Etiqueta: Si', kitInfo.labelPuesto);
-      drawDottedPosRow('Caja: Si', kitInfo.boxPuesto || 'C2');
-
-      y += 0.4;
-      const lineUnitPrice = Number(it.price || 0);
-      const lineSubtotal = Number(it.total) || lineUnitPrice * Number(it.quantity || 1);
-      if (lineSubtotal > 0 || lineUnitPrice > 0) {
-        doc.setFont('courier', 'normal');
-        doc.setFontSize(7.5);
-        doc.text(`P.Unit: $${lineUnitPrice.toFixed(2)}`, leftM + 1, y);
-        doc.setFont('courier', 'bold');
-        doc.text(`Subtotal: $${lineSubtotal.toFixed(2)}`, rightM, y, { align: 'right' });
-        y += 3.1;
-      }
-
+    if (bucketDef.numbered) {
+      visibleSectionNum += 1;
+      const groupUnits = groupEntries.reduce((acc, e) => acc + e.quantity, 0);
+      const rightTag = bucketDef.key === 'KIT' ? `${groupUnits} u. | POS.` : `${groupUnits} u.`;
+      drawSectionBar(`${visibleSectionNum}. ${bucketDef.title}`, rightTag);
+    } else {
       drawDashedDivider(y);
       y += 3.8;
-      continue;
     }
 
-    const unitStr = cleanPdfText(it.unit || 'Oz');
-    const qtyFormatted = /^\d/.test(unitStr)
-      ? `${it.quantity} x ${unitStr}`
-      : `${it.quantity} ${unitStr}`;
+    for (let j = 0; j < groupEntries.length; j++) {
+      const entry = groupEntries[j];
+      const { it, origInfo, kitInfo, shelfLocation, quantity, unitPrice, subtotal } = entry;
+      globalItemIdx += 1;
 
-    const perfumeName = cleanPdfText(it.name || 'PRODUCTO');
+      if (kitInfo) {
+        // Encabezado limpio para Arma tu Perfume con recuadro de cantidad
+        const qtyBoxW = 16.5;
+        const qtyBoxH = 4.8;
+        doc.setLineWidth(0.35);
+        doc.setDrawColor(0, 0, 0);
+        doc.rect(rightM - qtyBoxW, y - 3.5, qtyBoxW, qtyBoxH);
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(8.0);
+        doc.text(`CANT: ${quantity}`, rightM - qtyBoxW / 2, y - 0.3, { align: 'center' });
 
-    // Caja destacada de PUESTO / ESTANTE a la derecha
-    const boxW = 22;
-    const boxH = 5.4;
-    const boxX = rightM - boxW;
-    const boxY = y - 3.8;
-    doc.setLineWidth(0.35);
-    doc.setDrawColor(0, 0, 0);
-    doc.rect(boxX, boxY, boxW, boxH);
-    doc.setFont('courier', 'bold');
-    doc.setFontSize(8.2);
-    doc.text(`PUESTO: ${shelfLocation}`, boxX + boxW / 2, y - 0.3, { align: 'center' });
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(8.6);
+        doc.text(`[ ] ${globalItemIdx}. ARMA TU PERFUME`, leftM, y);
+        y += 4.3;
 
-    // Nombre del perfume con casilla de chequeo
-    doc.setFont('courier', 'bold');
-    doc.setFontSize(8.5);
-    const splitName = doc.splitTextToSize(`[ ] ${idx + 1}. ${perfumeName}`, 41);
-    for (let i = 0; i < splitName.length; i++) {
-      doc.text(splitName[i], leftM, y);
-      y += 3.4;
-    }
+        const shortBottleName =
+          kitInfo.bottleName
+            .replace(/^(?:Bote|Frasco)\s+/i, '')
+            .replace(/\s*100\s*ml(?:\s+Rosca)?$/i, '')
+            .trim() || kitInfo.bottleName;
+        const effectiveOriginal = kitInfo.originalName || origInfo?.originalName;
 
-    // Si el nombre solo ocupó 1 línea, asegurar espacio debajo de la caja del puesto
-    if (splitName.length === 1) {
-      y += 0.8;
-    }
+        drawDottedPosRow(`Esencia: ${kitInfo.fragranceName}`, shelfLocation);
+        if (effectiveOriginal) {
+          drawDottedPosRow(`Inspiracion: ${effectiveOriginal}`);
+        }
+        drawDottedPosRow(`Version: ${kitInfo.isPlus ? 'Plus (Onza y media)' : 'Normal (Una Onza)'}`);
+        drawDottedPosRow(`Bote: ${shortBottleName}`, kitInfo.bottlePuesto);
+        drawDottedPosRow('Etiqueta: Si', kitInfo.labelPuesto);
+        drawDottedPosRow('Caja: Si', kitInfo.boxPuesto || 'C2');
 
-    // Inspiración / Original bien claro
-    const effectiveOriginal = origInfo?.originalName;
-    const effectiveBrand = origInfo?.brand;
-    if (effectiveOriginal) {
-      const inspText = `Inspiracion: ${cleanPdfText(effectiveOriginal)}${
-        effectiveBrand ? ` (${cleanPdfText(effectiveBrand)})` : ''
-      }`;
-      doc.setFont('courier', 'bold');
-      doc.setFontSize(7.8);
-      const splitInsp = doc.splitTextToSize(inspText, 62);
-      for (const line of splitInsp) {
-        doc.text(line, leftM + 2, y);
-        y += 3.2;
+        y += 0.4;
+        if (subtotal > 0 || unitPrice > 0) {
+          doc.setFont('courier', 'normal');
+          doc.setFontSize(7.5);
+          doc.text(`P.Unit: $${unitPrice.toFixed(2)}`, leftM + 1, y);
+          doc.setFont('courier', 'bold');
+          doc.text(`Subtotal: $${subtotal.toFixed(2)}`, rightM, y, { align: 'right' });
+          y += 3.1;
+        }
+      } else {
+        const unitStr = cleanPdfText(it.unit || 'Oz');
+        const qtyFormatted = /^[\d½]/.test(unitStr)
+          ? `${quantity} x ${unitStr}`
+          : unitStr.toLowerCase() === 'unidad' && quantity > 1
+          ? `${quantity} Unidades`
+          : `${quantity} ${unitStr}`;
+
+        const perfumeName = normalizeDispatchName(it.name || 'PRODUCTO');
+
+        // Caja destacada de PUESTO / ESTANTE ajustada al ancho real del código
+        const puestoLabel = `PUESTO: ${shelfLocation}`;
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(8.0);
+        const boxW = Math.max(22, doc.getTextWidth(puestoLabel) + 3.0);
+        const boxH = 5.2;
+        const boxX = rightM - boxW;
+        const boxY = y - 3.7;
+        doc.setLineWidth(0.35);
+        doc.setDrawColor(0, 0, 0);
+        doc.rect(boxX, boxY, boxW, boxH);
+        doc.text(puestoLabel, boxX + boxW / 2, y - 0.3, { align: 'center' });
+
+        // Nombre del producto con casilla de chequeo
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(8.4);
+        const nameMaxW = Math.max(34, rightM - leftM - boxW - 2);
+        const splitName = doc.splitTextToSize(`[ ] ${globalItemIdx}. ${perfumeName}`, nameMaxW);
+        for (let i = 0; i < splitName.length; i++) {
+          doc.text(splitName[i], leftM, y);
+          y += 3.3;
+        }
+
+        if (splitName.length === 1) {
+          y += 0.8;
+        }
+
+        // Inspiración / Original bien claro
+        const effectiveOriginal = origInfo?.originalName;
+        const effectiveBrand = origInfo?.brand;
+        if (effectiveOriginal) {
+          const inspText = `Inspiracion: ${cleanPdfText(effectiveOriginal)}${
+            effectiveBrand ? ` (${cleanPdfText(effectiveBrand)})` : ''
+          }`;
+          doc.setFont('courier', 'bold');
+          doc.setFontSize(7.6);
+          const splitInsp = doc.splitTextToSize(inspText, 62);
+          for (const line of splitInsp) {
+            doc.text(line, leftM + 2, y);
+            y += 3.1;
+          }
+        }
+
+        // Cantidad y Posición en Estante claramente expresadas
+        y += 0.4;
+        doc.setFont('courier', 'bold');
+        doc.setFontSize(8.5);
+        doc.text(`CANTIDAD: ${qtyFormatted}`, leftM + 2, y);
+        doc.text(`ESTANTE: ${shelfLocation}`, rightM, y, { align: 'right' });
+        y += 3.1;
+
+        if (subtotal > 0 || unitPrice > 0) {
+          doc.setFont('courier', 'normal');
+          doc.setFontSize(7.4);
+          doc.text(`P.Unit: $${unitPrice.toFixed(2)}`, leftM + 2, y);
+          doc.setFont('courier', 'bold');
+          doc.text(`Subtotal: $${subtotal.toFixed(2)}`, rightM, y, { align: 'right' });
+          y += 2.9;
+        }
+      }
+
+      if (j < groupEntries.length - 1) {
+        drawDashedDivider(y);
+        y += 3.6;
+      } else {
+        y += 1.4;
       }
     }
-
-    // Cantidad y Posición en Estante claramente expresadas
-    y += 0.5;
-    doc.setFont('courier', 'bold');
-    doc.setFontSize(8.8);
-    doc.text(`CANTIDAD: ${qtyFormatted}`, leftM + 2, y);
-    doc.text(`ESTANTE: ${shelfLocation}`, rightM, y, { align: 'right' });
-    y += 3.2;
-
-    const lineUnitPrice = Number(it.price || 0);
-    const lineSubtotal = Number(it.total) || lineUnitPrice * Number(it.quantity || 1);
-    if (lineSubtotal > 0 || lineUnitPrice > 0) {
-      doc.setFont('courier', 'normal');
-      doc.setFontSize(7.5);
-      doc.text(`P.Unit: $${lineUnitPrice.toFixed(2)}`, leftM + 2, y);
-      doc.setFont('courier', 'bold');
-      doc.text(`Subtotal: $${lineSubtotal.toFixed(2)}`, rightM, y, { align: 'right' });
-      y += 3.1;
-    }
-
-    drawDashedDivider(y);
-    y += 3.8;
   }
 
   // ================= 4. RESUMEN Y CONTROL DE DESPACHO =================
-  const totalUnidades = items.reduce((acc, it) => acc + (Number(it.quantity) || 1), 0);
+  drawSolidDivider(y, 0.35);
+  y += 3.8;
+
+  const totalUnidades = consolidatedEntries.reduce((acc, e) => acc + e.quantity, 0);
   doc.setFont('courier', 'bold');
   doc.setFontSize(8.0);
-  doc.text(`TOTAL LINEAS: ${items.length}`, leftM, y);
+  doc.text(`TOTAL LINEAS: ${consolidatedEntries.length}`, leftM, y);
   doc.text(`VOLUMEN TOTAL: ${totalUnidades}`, rightM, y, { align: 'right' });
   y += 3.5;
 
