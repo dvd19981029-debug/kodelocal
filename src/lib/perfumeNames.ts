@@ -978,6 +978,8 @@ export interface ParsedKitOrderItem {
   bottleImageUrl?: string;
   hasLabel: boolean;
   labelTitle: string;
+  labelPuesto?: string;
+  boxPuesto?: string;
 }
 
 /**
@@ -1140,7 +1142,7 @@ export function parseKitOrderItem(
   const bottlePuesto = explicitBottlePuesto || bottleProd?.puesto || resolvedBottleImg?.puesto || 'B6';
   const bottleImageUrl = resolvedBottleImg?.imageUrl || '/images/botes/bote_100ml_rey_luis.jpg';
 
-  // 5. Selección de Etiqueta
+  // 5. Selección de Etiqueta y posición de Sticker + Caja
   const hasLabel =
     typeof kitDetails?.hasLabel === 'boolean'
       ? kitDetails.hasLabel
@@ -1148,6 +1150,43 @@ export function parseKitOrderItem(
       ? false
       : true;
   const labelTitle = hasLabel ? 'Con Etiqueta (Nombre impreso)' : 'Sin Etiqueta (Frasco liso)';
+
+  const rawEssenceSku = String(essenceProd?.sku || '').trim();
+  const idNumMatch = String(essenceProd?.id || targetEssenceId || '').match(/(\d+)$/);
+  const numericEssenceSku = rawEssenceSku || (idNumMatch ? String(Number(idNumMatch[1])) : '');
+  const targetStickerSku = numericEssenceSku ? `STK-${numericEssenceSku}`.toUpperCase() : '';
+  const targetStickerId = numericEssenceSku ? `sticker-${numericEssenceSku}`.toLowerCase() : '';
+  const cleanOrigForSticker = (origInfo?.originalName || inlineOriginalName || '')
+    .replace(/\s+[HFUM]$/i, '')
+    .trim()
+    .toLowerCase();
+
+  const stickerProd = Array.isArray(allProducts)
+    ? allProducts.find((p) => {
+        const pSku = String(p?.sku || '').trim().toUpperCase();
+        const pId = String(p?.id || '').trim().toLowerCase();
+        return (targetStickerSku && pSku === targetStickerSku) || (targetStickerId && pId === targetStickerId);
+      }) ||
+      (cleanOrigForSticker
+        ? allProducts.find((p) => {
+            const pSku = String(p?.sku || '').trim().toUpperCase();
+            const pId = String(p?.id || '').trim().toLowerCase();
+            if (!pSku.startsWith('STK-') && !pId.startsWith('sticker-')) return false;
+            return String(p?.name || '').toLowerCase().includes(cleanOrigForSticker);
+          })
+        : undefined)
+    : undefined;
+
+  const labelPuesto = stickerProd?.puesto ? String(stickerProd.puesto).trim() : undefined;
+
+  const boxProd = Array.isArray(allProducts)
+    ? allProducts.find(
+        (p) =>
+          String(p?.sku || '').trim().toUpperCase() === 'EMP-CAJ-FIE' ||
+          String(p?.id || '').trim().toLowerCase() === 'caja-regalo-edicion-fiestas'
+      )
+    : undefined;
+  const boxPuesto = boxProd?.puesto ? String(boxProd.puesto).trim() : 'C2';
 
   return {
     isKit: true,
@@ -1162,6 +1201,8 @@ export function parseKitOrderItem(
     bottleImageUrl,
     hasLabel,
     labelTitle,
+    labelPuesto,
+    boxPuesto,
   };
 }
 

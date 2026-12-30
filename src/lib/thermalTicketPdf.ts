@@ -649,13 +649,66 @@ function renderDispatchOrderToDoc(doc: any, ticket: SaleRecord, products?: Produ
   y += 3.8;
 
   // ================= 3. DETALLE DE PRODUCTOS Y ESTANTES =================
+  const hasAnyKitItem = items.some((it) => Boolean(parseKitOrderItem(it, products)));
   doc.setFont('courier', 'bold');
   doc.setFontSize(8);
   doc.text(`PRODUCTOS A PREPARAR (${items.length}):`, leftM, y);
+  if (hasAnyKitItem) {
+    doc.setFontSize(7.5);
+    doc.text('POS.', rightM, y, { align: 'right' });
+  }
   y += 2.5;
 
   drawDashedDivider(y);
   y += 4;
+
+  const drawDottedPosRow = (leftText: string, rightPos?: string, fontSize = 7.8) => {
+    const xStart = leftM + 1;
+    const availW = rightM - xStart;
+    const cleanLeft = cleanPdfText(leftText);
+    const cleanPos = rightPos ? cleanPdfText(rightPos).toUpperCase().trim() : '';
+
+    doc.setFont('courier', 'bold');
+    doc.setFontSize(fontSize);
+
+    if (!cleanPos) {
+      const lines = doc.splitTextToSize(cleanLeft, availW);
+      for (const ln of lines) {
+        doc.text(ln, xStart, y);
+        y += 3.3;
+      }
+      return;
+    }
+
+    const posW = doc.getTextWidth(cleanPos);
+    const dotW = Math.max(0.8, doc.getTextWidth('.'));
+    const spaceW = Math.max(0.8, doc.getTextWidth(' '));
+    const minLeaderW = spaceW * 2 + dotW * 2;
+    const maxLastLineW = Math.max(20, availW - posW - minLeaderW);
+
+    const lines = doc.splitTextToSize(cleanLeft, maxLastLineW);
+    for (let i = 0; i < lines.length; i++) {
+      const ln = lines[i];
+      if (i < lines.length - 1) {
+        doc.setFont('courier', 'bold');
+        doc.text(ln, xStart, y);
+        y += 3.2;
+      } else {
+        doc.setFont('courier', 'bold');
+        doc.text(ln, xStart, y);
+
+        const leftW = doc.getTextWidth(ln);
+        const gapW = availW - leftW - posW - spaceW * 2;
+        const dotsCount = Math.max(2, Math.floor(gapW / dotW));
+        doc.setFont('courier', 'normal');
+        doc.text('.'.repeat(dotsCount), xStart + leftW + spaceW, y);
+
+        doc.setFont('courier', 'bold');
+        doc.text(cleanPos, rightM, y, { align: 'right' });
+        y += 3.4;
+      }
+    }
+  };
 
   for (let idx = 0; idx < items.length; idx++) {
     const it = items[idx];
@@ -665,16 +718,60 @@ function renderDispatchOrderToDoc(doc: any, ticket: SaleRecord, products?: Produ
       kitInfo?.essencePuesto || it.puesto || products?.find(p => p.id === it.productId)?.puesto || 'A1'
     ).toUpperCase();
 
+    if (kitInfo) {
+      // Encabezado limpio para Arma tu Perfume con recuadro de cantidad
+      const qtyBoxW = 16.5;
+      const qtyBoxH = 4.8;
+      doc.setLineWidth(0.35);
+      doc.setDrawColor(0, 0, 0);
+      doc.rect(rightM - qtyBoxW, y - 3.5, qtyBoxW, qtyBoxH);
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(8.0);
+      doc.text(`CANT: ${it.quantity}`, rightM - qtyBoxW / 2, y - 0.3, { align: 'center' });
+
+      doc.setFont('courier', 'bold');
+      doc.setFontSize(8.6);
+      doc.text(`[ ] ${idx + 1}. ARMA TU PERFUME`, leftM, y);
+      y += 4.3;
+
+      const shortBottleName = kitInfo.bottleName
+        .replace(/^(?:Bote|Frasco)\s+/i, '')
+        .replace(/\s*100\s*ml(?:\s+Rosca)?$/i, '')
+        .trim() || kitInfo.bottleName;
+      const effectiveOriginal = kitInfo.originalName || origInfo?.originalName;
+
+      drawDottedPosRow(`Esencia: ${kitInfo.fragranceName}`, shelfLocation);
+      if (effectiveOriginal) {
+        drawDottedPosRow(`Inspiracion: ${effectiveOriginal}`);
+      }
+      drawDottedPosRow(`Version: ${kitInfo.isPlus ? 'Plus (Onza y media)' : 'Normal (Una Onza)'}`);
+      drawDottedPosRow(`Bote: ${shortBottleName}`, kitInfo.bottlePuesto);
+      drawDottedPosRow('Etiqueta: Si', kitInfo.labelPuesto);
+      drawDottedPosRow('Caja: Si', kitInfo.boxPuesto || 'C2');
+
+      y += 0.4;
+      const lineUnitPrice = Number(it.price || 0);
+      const lineSubtotal = Number(it.total) || lineUnitPrice * Number(it.quantity || 1);
+      if (lineSubtotal > 0 || lineUnitPrice > 0) {
+        doc.setFont('courier', 'normal');
+        doc.setFontSize(7.5);
+        doc.text(`P.Unit: $${lineUnitPrice.toFixed(2)}`, leftM + 1, y);
+        doc.setFont('courier', 'bold');
+        doc.text(`Subtotal: $${lineSubtotal.toFixed(2)}`, rightM, y, { align: 'right' });
+        y += 3.1;
+      }
+
+      drawDashedDivider(y);
+      y += 3.8;
+      continue;
+    }
+
     const unitStr = cleanPdfText(it.unit || 'Oz');
-    const qtyFormatted = kitInfo
-      ? `${it.quantity} Perfume(s) 100ml`
-      : /^\d/.test(unitStr)
+    const qtyFormatted = /^\d/.test(unitStr)
       ? `${it.quantity} x ${unitStr}`
       : `${it.quantity} ${unitStr}`;
 
-    const perfumeName = kitInfo
-      ? cleanPdfText(`ARMA TU PERFUME: ${kitInfo.fragranceName}`)
-      : cleanPdfText(it.name || 'PRODUCTO');
+    const perfumeName = cleanPdfText(it.name || 'PRODUCTO');
 
     // Caja destacada de PUESTO / ESTANTE a la derecha
     const boxW = 22;
@@ -703,8 +800,8 @@ function renderDispatchOrderToDoc(doc: any, ticket: SaleRecord, products?: Produ
     }
 
     // Inspiración / Original bien claro
-    const effectiveOriginal = kitInfo?.originalName || origInfo?.originalName;
-    const effectiveBrand = kitInfo?.brand || origInfo?.brand;
+    const effectiveOriginal = origInfo?.originalName;
+    const effectiveBrand = origInfo?.brand;
     if (effectiveOriginal) {
       const inspText = `Inspiracion: ${cleanPdfText(effectiveOriginal)}${
         effectiveBrand ? ` (${cleanPdfText(effectiveBrand)})` : ''
@@ -716,26 +813,6 @@ function renderDispatchOrderToDoc(doc: any, ticket: SaleRecord, products?: Produ
         doc.text(line, leftM + 2, y);
         y += 3.2;
       }
-    }
-
-    // Si es un pedido de Arma tu propio perfume, imprimir Fórmula, Bote 100ml y Etiqueta
-    if (kitInfo) {
-      doc.setFont('courier', 'bold');
-      doc.setFontSize(7.8);
-      const formulaLine = `Concentracion: ${kitInfo.isPlus ? 'PLUS 1.5 Oz (1 Oz + 1/2 Oz)' : 'Estandar 1 Oz'}`;
-      doc.text(cleanPdfText(formulaLine), leftM + 2, y);
-      y += 3.2;
-
-      const bottleLine = `Bote 100ml: ${kitInfo.bottleName} [Estante ${kitInfo.bottlePuesto}]`;
-      const splitBottle = doc.splitTextToSize(cleanPdfText(bottleLine), 62);
-      for (const bLine of splitBottle) {
-        doc.text(bLine, leftM + 2, y);
-        y += 3.2;
-      }
-
-      const labelLine = `Etiqueta: ${kitInfo.hasLabel ? 'CON ETIQUETA (Impresa)' : 'SIN ETIQUETA (Frasco liso)'}`;
-      doc.text(cleanPdfText(labelLine), leftM + 2, y);
-      y += 3.2;
     }
 
     // Cantidad y Posición en Estante claramente expresadas
