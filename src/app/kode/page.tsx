@@ -21,6 +21,7 @@ import {
   EditarFraganciaModal,
   NuevaFraganciaModal,
   ClienteDuplicadoModal,
+  EntregaManualModal,
 } from './components/modals';
 import {
   VentasHub,
@@ -154,6 +155,7 @@ export default function KodeSystemPage() {
 
   // Modales
   const [modalAbonoPedido, setModalAbonoPedido] = useState<Pedido | null>(null);
+  const [modalEntregaManualPedido, setModalEntregaManualPedido] = useState<Pedido | null>(null);
   const [modalComprobanteUrl, setModalComprobanteUrl] = useState<string | null>(null);
   const [clienteFichaModal, setClienteFichaModal] = useState<ClienteDirectorioItem | null>(null);
   const [clienteDuplicadoModal, setClienteDuplicadoModal] = useState<{
@@ -1218,6 +1220,11 @@ export default function KodeSystemPage() {
                   onViewComprobante={(url) => setModalComprobanteUrl(url)}
                   onEliminarAbono={handleEliminarAbono}
                   onEditarPedido={handleEditarPedido}
+                  onConfirmarEntregaManual={
+                    String(currentUser?.rol || '').toUpperCase() === 'ADMIN'
+                      ? (p) => setModalEntregaManualPedido(p)
+                      : undefined
+                  }
                   onCancelarPedido={handleCancelarPedidoKode}
                   cancelandoPedidoId={cancelandoPedidoId}
                 />
@@ -1357,6 +1364,11 @@ export default function KodeSystemPage() {
               onAsignarGuiaManual={(pedido) => setGuiaModalPedido(pedido)}
               onEmitirDte={handleEmitirDte}
               emitiendoDteId={emitiendoDteId}
+              onConfirmarEntregaManual={
+                String(currentUser?.rol || '').toUpperCase() === 'ADMIN'
+                  ? (p) => setModalEntregaManualPedido(p)
+                  : undefined
+              }
               onCancelarPedido={handleCancelarPedidoKode}
               cancelandoPedidoId={cancelandoPedidoId}
               onRefreshPedidos={fetchPedidos}
@@ -1461,6 +1473,19 @@ export default function KodeSystemPage() {
         onClose={() => setModalAbonoPedido(null)}
         onSuccess={fetchPedidos}
         onViewComprobante={(url) => setModalComprobanteUrl(url)}
+        showToast={showToast}
+      />
+
+      {/* MODAL: CONFIRMAR ENTREGA MANUAL (SOLO ADMIN) */}
+      <EntregaManualModal
+        pedido={modalEntregaManualPedido}
+        formasPago={formasPago}
+        onClose={() => setModalEntregaManualPedido(null)}
+        onSuccess={async () => {
+          await fetchPedidos();
+          await fetchInsumos();
+        }}
+        onEmitirDte={handleEmitirDte}
         showToast={showToast}
       />
 

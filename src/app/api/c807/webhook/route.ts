@@ -162,7 +162,7 @@ export async function POST(request: Request) {
 
     // 1. Buscar el pedido en la base de datos de Kode (insensible a mayúsculas/minúsculas)
     const res = await queryKode(
-      `SELECT p.id, p.numero_pedido, p.estado, p.tipo_pago, p.total, p.c807_guia_numero,
+      `SELECT p.id, p.numero_pedido, p.estado, p.tipo_pago, p.total, p.c807_guia_numero, p.c807_estado,
               c.nombre_completo AS cliente_nombre, c.telefono_whatsapp
        FROM public.pedidos p
        LEFT JOIN public.clientes c ON p.cliente_id = c.id
@@ -193,6 +193,21 @@ export async function POST(request: Request) {
     }
 
     const pedido = res.rows[0];
+
+    // Si un administrador ya confirmó entrega manual, no sobreescribir estado ni c807_estado desde C807
+    const esEntregaManualConfirmada =
+      String(pedido.estado || '').trim().toLowerCase() === 'entregado' &&
+      String(pedido.c807_estado || '').trim().toLowerCase().startsWith('entrega manual');
+
+    if (esEntregaManualConfirmada) {
+      return NextResponse.json({
+        success: true,
+        guia: numGuia,
+        estatus: pedido.c807_estado,
+        estado_general: 'Entregado',
+        nota: 'Pedido ya confirmado con entrega manual; evento C807 omitido.',
+      });
+    }
 
     let nuevoEstadoGeneral = pedido.estado;
     if (esEntregado) {
