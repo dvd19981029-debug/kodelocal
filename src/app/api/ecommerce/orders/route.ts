@@ -273,6 +273,7 @@ export async function GET(request: Request) {
       transferReceiptUrl: extractTransferReceiptUrl(o),
       createdAt: o.createdAt.toISOString(),
       updatedAt: o.updatedAt.toISOString(),
+      readyAt: (o as any).readyAt ? new Date((o as any).readyAt).toISOString() : null,
       customer: isStaff ? o.customer : undefined,
       sale: isStaff ? o.sale : undefined,
       items: (o.items || []).map((it) => {
